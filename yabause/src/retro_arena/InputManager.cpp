@@ -1208,9 +1208,13 @@ void InputManager::writeDeviceConfig(InputConfig* config)
 
 std::string InputManager::getConfigPath()
 {
+#if defined(YAB_INPUT_CONFIG_PATH)
+  return YAB_INPUT_CONFIG_PATH;
+#else
   std::string path = getenv("HOME");
   path += "/.emulationstation/es_temporaryinput.cfg";
   return path;
+#endif
 }
 
 bool InputManager::initialized() const
