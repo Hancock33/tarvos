@@ -59,7 +59,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "vidogl.h"
 #include "vidsoft.h"
 #include <atomic>
+#if defined(HAVE_VULKAN)
 #include "vulkan/VIDVulkanCInterface.h"
+#endif
 
 u8 * Vdp2Ram;
 u8 * Vdp2ColorRam;
