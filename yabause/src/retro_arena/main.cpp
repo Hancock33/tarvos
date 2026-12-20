@@ -416,19 +416,6 @@ int main(int argc, char** argv)
     return -1;
   }
 
-  // Ask for vsync so frames are not torn. If the driver gives it, the
-  // frame limiter leaves the pacing to it when the refresh rate matches.
-  if( SDL_GL_SetSwapInterval(1) == 0 && SDL_GL_GetSwapInterval() == 1 ){
-    SDL_DisplayMode cur;
-    int hz = 0;
-    if( SDL_GetWindowDisplayMode(wnd,&cur) == 0 ) hz = cur.refresh_rate;
-    if( hz <= 0 && SDL_GetCurrentDisplayMode(0,&cur) == 0 ) hz = cur.refresh_rate;
-    printf("vsync on, display refresh %d Hz\n", hz);
-    VDP2SetVsyncRefreshRate(hz);
-  }else{
-    printf("vsync not available (%s)\n", SDL_GetError());
-  }
-
   printf("context renderer string: \"%s\"\n", glGetString(GL_RENDERER));
   printf("context vendor string: \"%s\"\n", glGetString(GL_VENDOR));
   printf("version string: \"%s\"\n", glGetString(GL_VERSION));
