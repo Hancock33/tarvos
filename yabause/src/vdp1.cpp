@@ -248,7 +248,7 @@ extern "C" int Vdp1Init(void) {
    Vdp1External.status = VDP1_STATUS_IDLE;
    Vdp1External.disptoggle = 1;
 
-   memset(Vdp1Regs, 0, sizeof(Vdp1Regs));
+   memset(Vdp1Regs, 0, sizeof(Vdp1));
    Vdp1Regs->TVMR = 0;
    Vdp1Regs->FBCR = 0;
    Vdp1Regs->PTMR = 0;
