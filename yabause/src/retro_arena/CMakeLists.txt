@@ -75,7 +75,6 @@ set(yabause_ra_SOURCES
     ../about.h
     ../about.c
 ) 
-link_directories( ${link_directories} ${LIBCHDR_LIB_DIR} )
 include_directories( ${PORT_INCLUDE_DIRS} ${Boost_INCLUDE_DIR} "nanogui-sdl/include" "nanogui-sdl/ext/eigen" )
 add_executable(yabause-retro-arena ${yabause_ra_SOURCES})
 # Where the EmulationStation input config is read from.
@@ -85,7 +84,6 @@ if(YAB_INPUT_CONFIG_PATH)
   target_compile_definitions(yabause-retro-arena PRIVATE YAB_INPUT_CONFIG_PATH="${YAB_INPUT_CONFIG_PATH}")
 endif()
 target_link_libraries(yabause-retro-arena yabause  ${Boost_LIBRARIES} pugixml ${YABAUSE_LIBRARIES} ${PORT_LIBRARIES} nanogui stdc++fs  ${LIBCHDR_LIBRARIES} )
-target_link_libraries( yabause-retro-arena ${LIBCHDR_LIBRARIES} )
 target_link_libraries( yabause-retro-arena ${zlib_STATIC_LIBRARIES} )
 # png and zlib are only targets when the bundled copies are built
 foreach(dep Json png zlib libchdr)

@@ -1727,7 +1727,7 @@ static void ISOCDReadAheadFAD(UNUSED u32 FAD)
 
 //////////////////////////////////////////////////////////////////////////////
 
-#include "chd.h"
+#include <libchdr/chd.h>
 
 #define CD_MAX_SECTOR_DATA      (2352)
 #define CD_MAX_SUBCODE_DATA     (96)
@@ -1738,7 +1738,7 @@ static void ISOCDReadAheadFAD(UNUSED u32 FAD)
 typedef struct ChdInfo_ {
   chd_file *chd;
   core_file * image_file;
-  chd_header * header;
+  const chd_header * header;
   char * hunk_buffer;
   int current_hunk_id;
 } ChdInfo;

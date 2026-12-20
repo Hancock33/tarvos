@@ -987,7 +987,7 @@ find_package(ZLIB)
 if(NOT ZLIB_FOUND OR WIN32)
 	include( ${CMAKE_SOURCE_DIR}/CMake/Packages/external_zlib.cmake )
 endif()
-add_dependencies(yabause libchdr)
+target_link_libraries(yabause ${LIBCHDR_LIBRARIES})
 
 if(WIN32)
 	# Windows need to build zlib
