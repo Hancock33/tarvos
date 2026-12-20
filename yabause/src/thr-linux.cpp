@@ -363,23 +363,11 @@ void YabThreadSetCurrentThreadAffinityMask(int mask)
     pid_t pid = gettid();
 #endif    
     
-#if defined(ANDROID) // it needs more than android-21    
-  cpu_set_t cpu_set;
-  CPU_ZERO(&cpu_set);
-  CPU_SET(mask, &cpu_set);
-  syscallres = syscall(__NR_sched_setaffinity, pid, sizeof(cpu_set), &cpu_set);
-  if (syscallres)
-  {
-      err = errno;
-      //LOG("Error in the syscall setaffinity: mask=%d=0x%x err=%d=0x%x", mask, mask, err, err);
-  }
-#else    
   cpu_set_t my_set;        /* Define your cpu_set bit mask. */
   CPU_ZERO(&my_set);       /* Initialize it all to 0, i.e. no CPUs selected. */
   CPU_SET(mask, &my_set);
 	CPU_SET(mask+4, &my_set);
   sched_setaffinity(pid,sizeof(my_set), &my_set);
-#endif
   return;
 }
 
@@ -411,7 +399,7 @@ int YabThreadGetCurrentThreadAffinityMask()
 int YabMakeCleanDir( const char * dirname ){
 #if defined(IOS)
   return 0;
-#elif defined(ANDROID) || defined(__PI4__)
+#elif defined(__PI4__)
   std::string cmd;
   cmd = "exec rm -r " + std::string(dirname) + "/*";
   system(cmd.c_str());
@@ -429,7 +417,7 @@ int YabMakeCleanDir( const char * dirname ){
 int YabCopyFile( const char * src, const char * dst) {
 #if defined(IOS)
   return 0;
-#elif defined(ANDROID) || defined(__PI4__)
+#elif defined(__PI4__)
   std::string cmd;
   cmd = "exec cp -f " + std::string(src) + " " + std::string(dst);
   system(cmd.c_str());

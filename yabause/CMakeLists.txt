@@ -1,6 +1,7 @@
+cmake_minimum_required(VERSION 4.0)
+
 project(YabaSanshiro)
 
-cmake_minimum_required(VERSION 2.8)
 
 #-------------------------------------------------------------------------------
 #add local find scripts to CMAKE path
@@ -45,7 +46,6 @@ if (WIN32)
 		set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "${CPACK_PACKAGE_NAME}${CPACK_PACKAGE_VERSION} (Win64)")
 	endif ()
 	set(CPACK_WIX_UPGRADE_GUID "A25AD461-7B7E-40A3-BCB5-390EAAEF10AE" )
-	set(CPACK_WIX_PRODUCT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" )
 	set(CPACK_WIX_UI_BANNER "${CMAKE_CURRENT_SOURCE_DIR}/res/banner.png")
 	set(CPACK_WIX_UI_DIALOG "${CMAKE_CURRENT_SOURCE_DIR}/res/dialog.png")
 	set(CPACK_WIX_CULTURES en-US ja-jp pt-BR fr-FR)
@@ -67,6 +67,4 @@ function(assign_source_group)
     endforeach()
 endfunction(assign_source_group)
 
-add_subdirectory(doc)
-add_subdirectory(l10n)
 add_subdirectory(src)

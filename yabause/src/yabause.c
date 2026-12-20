@@ -892,11 +892,7 @@ int YabauseEmulate(void) {
    if (yabsys.frame_count >= 4000 ) {
      static FILE * pfm = NULL;
      if (pfm == NULL) {
-#ifdef ANDROID
-       pfm = fopen("/mnt/sdcard/cpu.txt", "w");
-#else
        pfm = fopen("cpu.txt", "w");
-#endif
      }
      if (pfm) {
        fprintf(pfm, "%d\t%" PRId64 "\n", yabsys.frame_count, cpu_emutime);
@@ -1019,10 +1015,6 @@ s64 YabauseGetTicks(void) {
    return gettime();
 #elif defined(PSP)
    return sceKernelGetSystemTimeWide();
-#elif defined(ANDROID)
-	struct timespec clock_time;
-	clock_gettime(CLOCK_REALTIME , &clock_time);
-	return (s64)clock_time.tv_sec * 1000000 + clock_time.tv_nsec/1000;
 #elif defined(HAVE_GETTIMEOFDAY)
    struct timeval tv;
    gettimeofday(&tv, NULL);
@@ -1044,8 +1036,6 @@ void YabauseSetVideoFormat(int type) {
 #elif defined(GEKKO)
    yabsys.tickfreq = secs_to_ticks(1);
 #elif defined(PSP)
-   yabsys.tickfreq = 1000000;
-#elif defined(ANDROID)
    yabsys.tickfreq = 1000000;
 #elif defined(HAVE_GETTIMEOFDAY)
    yabsys.tickfreq = 1000000;

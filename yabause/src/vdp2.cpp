@@ -1380,11 +1380,7 @@ void vdp2VBlankOUT(void) {
 #if PROFILE_RENDERING
    static FILE * framefp = NULL;
    if( framefp == NULL ){
-#if defined(ANDROID)
-     framefp = fopen("/mnt/sdcard/frame.csv", "w");
-#else
      framefp = fopen("frame.csv","w");
-#endif
    }
 
    if( framefp != NULL ){

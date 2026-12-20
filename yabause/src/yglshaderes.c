@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 #if defined(__LIBRETRO__)
 #define YGLLOG YuiMsg
-#elif defined(__ANDROID__) || defined(_WINDOWS)
+#elif defined(_WINDOWS)
 #define YGLLOG yprintf
 #else
 #define YGLLOG printf

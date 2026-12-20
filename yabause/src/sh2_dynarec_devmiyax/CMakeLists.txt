@@ -1,4 +1,4 @@
-cmake_minimum_required (VERSION 2.8.11)
+cmake_minimum_required(VERSION 4.0)
 project (dynalib_test C CXX)
 
 set (COMMON_INCLUDES
@@ -40,7 +40,7 @@ target_link_libraries(dynalib_test ${LIBRARIES} pthread )
 #--------------------------------------------------------------
 # Google Unit Test Library
 #--------------------------------------------------------------
-cmake_minimum_required(VERSION 2.8.8)
+cmake_minimum_required(VERSION 4.0)
 project(gtest_builder C CXX)
 include(ExternalProject)
 

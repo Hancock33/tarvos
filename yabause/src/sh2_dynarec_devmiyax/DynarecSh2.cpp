@@ -1381,11 +1381,7 @@ int CompileBlocks::EmmitCode(Block *page, addrs * ParentT )
 
 #if 0 //defined(BUILD_INFO) // Dump code
   char fname[64];
-#if defined(ANDROID)
-  sprintf(fname,"/mnt/sdcard/yabause/%08X.bin",start_addr);
-#else
   sprintf(fname,"%08X.bin",start_addr);
-#endif
    FILE * fp = fopen(fname, "wb");
   if(fp){
     fwrite(page->code, sizeof(char), (uintptr_t)ptr - (uintptr_t)page->code, fp);

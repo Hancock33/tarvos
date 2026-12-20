@@ -1,3 +1,5 @@
+cmake_minimum_required(VERSION 4.0)
+
 project(yabause)
 
 #to compile sdl port, use "cmake -DYAB_PORTS=sdl -DYAB_ASYNC_RENDERING ../yabause"
@@ -6,7 +8,6 @@ include (CheckCSourceCompiles)
 include(CheckFunctionExists)
 include(CheckIncludeFile)
 
-cmake_minimum_required(VERSION 2.8)
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_SOURCE_DIR}/CMakeTests)
 
@@ -63,28 +64,6 @@ set(yabause_SOURCES
 	cd-web.cpp
 	PlayRecorder.cpp
 	sh2cache.c )
-
-if (ANDROID)
-	add_definitions(-D__ANDROID__)
-    add_definitions(-DANDROID=1)
-	add_definitions(-DYAB_PORT_OSD)
-	add_definitions(-D_OGLES3_)
-	add_definitions(-DYAB_ASYNC_RENDERING)
-	add_definitions(-DYAB_PORT_OSD)
-	include_directories( ./ ./nanovg )	
-	include_directories( ./vulkan/include )
-	#include_directories( ${ANDROID_NDK}/sources/third_party/vulkan/src/include)
-	set(yabause_SOURCES
-		${yabause_SOURCES}
-		yglcache.c
-		ygles.c
-		yglshaderes.c 
-		nanovg/nanovg.c 
-		nanovg/nanovg_osdcore.h 
-		nanovg/nanovg_osdcore.c
-	  )
-endif()
-
 
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "Switch")
 add_definitions(-DYAB_PORT_OSD)
@@ -442,9 +421,6 @@ if (YAB_WANT_OPENAL)
 	endif (OPENAL_FOUND)
 endif (YAB_WANT_OPENAL)
 
-# OpenSL (Android)
-option(YAB_WANT_OPENSL "use OpenSL sound core (for Android port)" ON)
-
 # mini18n
 find_path(MINI18N_INCLUDE_DIR mini18n.h)
 find_library(MINI18N_LIBRARY mini18n)
@@ -503,10 +479,6 @@ if (MSVC)
 	add_definitions(/MP -DHAVE_C99_VARIADIC_MACROS -D_CRT_SECURE_NO_WARNINGS -DC68K_NO_JUMP_TABLE
 			-D_UNICODE -DUNICODE -D_NO_DEBUG_HEAP=1)
 endif (MSVC)
-
-if ( ANDROID_NDK_HOST_SYSTEM_NAME2 MATCHES  "windows" )
- add_definitions(-DC68K_NO_JUMP_TABLE)
-endif (  )
 
 if (WIN32)
 
@@ -618,7 +590,7 @@ else ()
 endif()
 
 if (SH2_DYNAREC)
-	if( ("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux") OR ("${CMAKE_SYSTEM_NAME}" STREQUAL "Android") )
+	if("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
 		if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "i686")
 			enable_language(ASM-ATT)
 			set(yabause_SOURCES ${yabause_SOURCES}
@@ -677,7 +649,7 @@ if (SH2_DYNAREC)
 		#	set_source_files_properties(sh2_dynarec/sh2_dynarec.c PROPERTIES COMPILE_FLAGS "-Wno-pointer-to-int-cast -Wno-int-to-pointer-cast")
 		#	add_definitions(-DSH2_DYNAREC=1)			
 		endif()
-	endif( ("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux") OR ("${CMAKE_SYSTEM_NAME}" STREQUAL "Android") )
+	endif("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
 endif (SH2_DYNAREC)
 
 # c68k
@@ -769,14 +741,7 @@ if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 	include(vulkan/external_glfw.cmake)
 	set(LIBVULKAN_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/vulkan/include)
 	set(LIBVULKAN ${CMAKE_CURRENT_SOURCE_DIR}/vulkan/lib/x86/vulkan-1.lib )
-else()
-  set( SHADERC_INCLUDE_DIR ${ANDROID_NDK}/sources/third_party/shaderc/include  )
-  set( SHADERC_LIBRARY_DIR ${ANDROID_NDK}/sources/third_party/shaderc/libs/c++_shared/${ANDROID_ABI}  )
-	set( SHADERC_LIBRARIES ${ANDROID_NDK}/sources/third_party/shaderc/libs/c++_shared/${ANDROID_ABI}/libshaderc.a  )
-	set( LIBVULKAN vulkan )
 endif()
-
-#${ANDROID_NDK}/sources/third_party/shaderc/libshaderc/include 
 
 set(VULKAN_INCLUDE_DIRS ${GLM_INCLUDE_DIRS} ${GLFW_INCLUDE_DIR} ${SHADERC_INCLUDE_DIR} ${LIBVULKAN_INCLUDE} )
 set(VULKAN_LIBRARIES  ${GLFW_LIBRARIES} ${SHADERC_LIBRARIES} ${LIBVULKAN} )
@@ -909,25 +874,10 @@ elseif (${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "Switch")
 #	add_definitions(-DARCH_IS_FREEBSD=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-nx.c )
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux" OR ${CMAKE_SYSTEM_NAME} MATCHES "Android" )
+elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 	add_definitions(-DARCH_IS_LINUX=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-linux.c thr-linux.cpp cd-linux.c)
 
-        if (!ANDROID)
-          check_include_file("linux/joystick.h" LINUX_HAS_JOYSTICK)
-          if (LINUX_HAS_JOYSTICK)
-          	set(yabause_SOURCES ${yabause_SOURCES} perlinuxjoy.c)
-          	set(yabause_HEADERS ${yabause_HEADERS} perlinuxjoy.h)
-          endif()
-
-        check_c_source_compiles("
-				#include <linux/cdrom.h>
-				int main(int argc, char ** argv) { int i = CDSL_CURRENT; }
-			" LINUX_CDROM_H_OK)
-		if (NOT LINUX_CDROM_H_OK)
-				add_definitions(-DLINUX_CDROM_H_IS_BROKEN)
-		endif (NOT LINUX_CDROM_H_OK)
-	endif()
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "NetBSD")
 	add_definitions(-DARCH_IS_NETBSD=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c cd-netbsd.c)
@@ -1089,10 +1039,6 @@ endif()
 if (YAB_WANT_Q68)
 	set(HAVE_Q68 ON)
 endif()
-if (YAB_WANT_OPENSL)
-    set(HAVE_OPENSL ON)
-endif()
-
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/config.h)
 
 if (YAB_NETWORK AND UNIX)

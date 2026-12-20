@@ -2230,7 +2230,7 @@ namespace httplib {
       return ret;
     }
 
-#if !defined _WIN32 && !defined ANDROID
+#if !defined _WIN32
 #define USE_IF2IP
 #endif
 

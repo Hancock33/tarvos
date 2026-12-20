@@ -4,9 +4,9 @@ SET(CMAKE_C_COMPILER  "cl.exe"  )
 SET(CMAKE_RC_COMPILER  "cvtres.exe" )
 endif()
 
-project(gen68k)
+cmake_minimum_required(VERSION 4.0)
 
-cmake_minimum_required(VERSION 2.6)
+project(gen68k)
 
 
 include(CheckCSourceCompiles)

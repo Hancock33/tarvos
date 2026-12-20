@@ -41,7 +41,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 /*! \file vidogl.c
     \brief OpenGL video renderer
 */
-#if defined(HAVE_LIBGL) || defined(__ANDROID__) || defined(IOS) || defined(NX)
+#if defined(HAVE_LIBGL) || defined(IOS) || defined(NX)
 
 #include <math.h>
 #define EPSILON (1e-10 )
@@ -67,7 +67,6 @@ int fount = 0;
 FILE *ppfp = NULL;
 #endif
 
-#ifndef ANDROID
 int yprintf(const char * fmt, ...)
 {
   static FILE * dbugfp = NULL;
@@ -83,7 +82,6 @@ int yprintf(const char * fmt, ...)
   }
   return 0;
 }
-#endif
 
 #ifdef _WINDOWS
 void OSDPushMessageDirect(char * msg) {
@@ -6154,7 +6152,7 @@ static void Vdp2DrawBackScreen(void)
 
   ReadVdp2ColorOffset(fixVdp2Regs, &info, 0x20);
 
-#if defined(__ANDROID__) || defined(_OGLES3_) || defined(_OGL3_) || defined(NX)
+#if defined(_OGLES3_) || defined(_OGL3_) || defined(NX)
   dot = T1ReadWord(Vdp2Ram, scrAddr);
 
   if ((fixVdp2Regs->BKTAU & 0x8000) != 0 ) {
