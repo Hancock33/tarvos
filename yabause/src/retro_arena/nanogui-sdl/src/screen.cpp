@@ -111,6 +111,8 @@
 #endif
 #endif
 #include <SDL2/SDL.h>
+/* nvgCreateGLES3 and friends are built once, in yabause's nanovg_osdcore.c */
+#define NANOVG_GL_NO_IMPLEMENTATION
 #include <nanovg/nanovg_gl.h>
 
 NAMESPACE_BEGIN(nanogui)

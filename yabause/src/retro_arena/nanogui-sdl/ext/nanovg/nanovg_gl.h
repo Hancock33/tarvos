@@ -99,7 +99,7 @@ GLuint nvglImageHandle(NVGcontext* ctx, int image);
 
 #endif /* NANOVG_GL_H */
 
-#ifdef NANOVG_GL_IMPLEMENTATION
+#if defined(NANOVG_GL_IMPLEMENTATION) && !defined(NANOVG_GL_NO_IMPLEMENTATION)
 
 #include <stdlib.h>
 #include <stdio.h>
