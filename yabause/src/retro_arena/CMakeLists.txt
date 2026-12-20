@@ -96,7 +96,4 @@ set_target_properties(yabause-retro-arena PROPERTIES OUTPUT_NAME yabasanshiro)
 
 
 install(TARGETS yabause-retro-arena DESTINATION ".")
-install(FILES "README.md" DESTINATION "." )
 
-#install(TARGETS yabause-retoro-arena DESTINATION "bin")
-#install(FILES "README.md" DESTINATION "." )
