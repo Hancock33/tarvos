@@ -357,18 +357,18 @@ void DumpInstX( int i, u32 pc, u16 op  )
 #define NORMAL_CLOCK_OFFSET 6
 #define NORMAL_CLOCK_OFFSET_DEBUG 3
 #elif defined(AARCH64)
-#define PROLOGSIZE		     (11*4)    
+#define PROLOGSIZE		     (13*4)    
 #define SEPERATORSIZE_NORMAL (2*4)
 #define NORMAL_CLOCK_OFFSET 4
 #define NORMAL_CLOCK_OFFSET_DEBUG 4
-#define SEPERATORSIZE_DEBUG  (18*4)
-#define SEPERATORSIZE_DELAY_SLOT  (15*4)
-#define SEPERATORSIZE_DELAY_AFTER  (12*4)
+#define SEPERATORSIZE_DEBUG  (19*4)
+#define SEPERATORSIZE_DELAY_SLOT  (16*4)
+#define SEPERATORSIZE_DELAY_AFTER  (13*4)
 #define DALAY_CLOCK_OFFSET (2*4)
 #define DALAY_CLOCK_OFFSET_DEBUG (10*4)
-#define SEPERATORSIZE_DELAYD_DEBUG (20*4)
-#define EPILOGSIZE		      (10*4)
-#define DELAYJUMPSIZE	     (11*4)
+#define SEPERATORSIZE_DELAYD_DEBUG (21*4)
+#define EPILOGSIZE		      (11*4)
+#define DELAYJUMPSIZE	     (12*4)
 #else // ARMv7
 #define PROLOGSIZE		     16    
 #define SEPERATORSIZE_NORMAL 8
@@ -563,8 +563,8 @@ void internal_delay_jmp(void);
 void internal_jmp(void){ printf("nope"); }
 void internal_delay_jmp(void){ printf("nope"); }
 #endif
-int internal_jmp_size = 18*4;
-int internal_delay_jmp_size = 15*4;
+int internal_jmp_size = 19*4;
+int internal_delay_jmp_size = 16*4;
 const intptr_t internal_jmp_to_offset = 4*4;
 const intptr_t internal_delay_jmp_to_offset = 4*4;
  
@@ -1416,6 +1416,12 @@ DynarecSh2::DynarecSh2() {
   }
 
   m_pDynaSh2->eachclock = (uintptr_t)DebugEachClock;
+
+  // The aarch64 code reads HighWram inline through this pointer, so it must
+  // never be NULL. SH2DynExec points it at the real HighWram.
+  static u8 s_dummy_highwram[0x100000];
+  m_pDynaSh2->_pad_highwram = 0;
+  m_pDynaSh2->highwram = (uintptr_t)(HighWram != NULL ? HighWram : s_dummy_highwram);
 
   m_pCompiler = CompileBlocks::getInstance();
   m_ClockCounter = 0;

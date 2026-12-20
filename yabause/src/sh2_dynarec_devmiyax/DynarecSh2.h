@@ -127,6 +127,8 @@ struct tagSH2
   uintptr_t setmemlong;
   uintptr_t eachclock;
   u32 exitcount;
+  u32 _pad_highwram;  // keeps highwram 8-byte aligned
+  uintptr_t highwram; // HighWram base, read inline by dynalib_arm64.s (x27)
 };
 
 // Instruction

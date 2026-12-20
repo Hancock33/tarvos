@@ -191,6 +191,9 @@ void SH2DynDebugReset(SH2_struct *context) {
 
 void FASTCALL SH2DynExec(SH2_struct *context, u32 cycles){
   DynarecSh2* pctx = ((DynarecSh2*)context->ext);
+  // Base pointer for the inline HighWram reads in dynalib_arm64.s
+  if (HighWram != NULL)
+    pctx->getDynaSh()->highwram = (uintptr_t)HighWram;
   pctx->SetCurrentContext();
   pctx->ExecuteCount(cycles);
 }
