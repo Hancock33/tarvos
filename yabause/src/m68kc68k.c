@@ -271,6 +271,4 @@ M68K_struct M68KC68K = {
 	M68KC68KSetReadW,
 	M68KC68KSetWriteB,
 	M68KC68KSetWriteW,
-   M68KC68KSaveState,
-   M68KC68KLoadState
 };

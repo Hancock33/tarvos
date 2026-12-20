@@ -867,11 +867,13 @@ static void FASTCALL Vdp1ReadTexture(vdp1cmd_struct *cmd, YglSprite *sprite, Ygl
         } else if ((dot | colorBank) == nromal_shadow) {
           *texture->textdata++ = VDP1COLOR(1, 0, priority, 1, 0);
         } else {
-          const int colorindex = (dot | colorBank);
+          int colorindex = (dot | colorBank);
           if ((colorindex & 0x8000) && (fixVdp2Regs->SPCTL & 0x20)) {
             *texture->textdata++ = VDP1COLOR(0, colorcl, priority, 0, VDP1COLOR16TO24(colorindex));
           } else {
-            Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &colorindex,&colorcl);
+            u16 pixel = (u16)colorindex;
+            Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &pixel, &colorcl);
+            colorindex = (colorindex & ~0xFFFF) | pixel;
             *texture->textdata++ = VDP1COLOR(1, colorcl, priority, 0, colorindex);
           }
         }
@@ -915,7 +917,9 @@ static void FASTCALL Vdp1ReadTexture(vdp1cmd_struct *cmd, YglSprite *sprite, Ygl
              *texture->textdata++ = VDP1COLOR(0, colorcl, priority, 0, VDP1COLOR16TO24(dot));
           }
           else {
-            Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &dot, &colorcl);
+            u16 pixel = (u16)dot;
+            Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &pixel, &colorcl);
+            dot = (dot & ~0xFFFF) | pixel;
             *texture->textdata++ = VDP1COLOR(1, colorcl, priority, 0, dot );
           }
         }
@@ -3526,7 +3530,7 @@ static INLINE void ReadVdp2ColorOffset(Vdp2 * regs, vdp2draw_struct *info, int m
 /*------------------------------------------------------------------------------
  Rotate Screen drawing
  ------------------------------------------------------------------------------*/
-void Vdp2DrawRotationThread(void * p) {
+void * Vdp2DrawRotationThread(void * p) {
 #if RBG_PROFILE
   u64 before;
   u64 now;
@@ -3570,6 +3574,7 @@ void Vdp2DrawRotationThread(void * p) {
     YGL_THREAD_DEBUG("Vdp2DrawRotationThread out %d\n", curret_rbg->vdp2_sync_flg);
 
   }
+  return NULL;
 }
 
 static void FASTCALL Vdp2DrawRotation(RBGDrawInfo * rbg)

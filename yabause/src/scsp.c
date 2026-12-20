@@ -151,6 +151,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "sys/resource.h"
 #include <errno.h>
 #include <pthread.h>
+#include <time.h>
 pthread_cond_t  sync_cnd = PTHREAD_COND_INITIALIZER;
 pthread_mutex_t sync_mutex = PTHREAD_MUTEX_INITIALIZER;
 #endif
@@ -5476,7 +5477,7 @@ void ScspExec(){
 #include <inttypes.h>
 #define __STDC_FORMAT_MACROS
 
-void ScspAsynMainCpuTime( void * p ){
+void * ScspAsynMainCpuTime( void * p ){
 
   s64 before;
   s64 now;
@@ -5559,10 +5560,11 @@ void ScspAsynMainCpuTime( void * p ){
     setM68kDoneCounter(pre_m68k_cycle);
   }
   YabThreadWake(YAB_THREAD_SCSP);
+  return NULL;
 }
 
 
-void ScspAsynMainRealtime(void * p) {
+void * ScspAsynMainRealtime(void * p) {
 
   s64 before;
   s64 now;
@@ -5657,14 +5659,15 @@ void ScspAsynMainRealtime(void * p) {
         }
         if( sleeptime < 0 ) break;
 #if defined(ARCH_IS_LINUX)
-        time(&tm);    
-        long n = tm.tv_nsec;
+        // Wait until now + sleeptime (absolute CLOCK_REALTIME deadline)
+        clock_gettime(CLOCK_REALTIME, &tm);
         tm.tv_nsec += sleeptime;
-        if( n > tm.tv_nsec){
+        while (tm.tv_nsec >= 1000000000L) {
+          tm.tv_nsec -= 1000000000L;
           tm.tv_sec += 1;
         }
         pthread_mutex_lock(&sync_mutex);
-        int rtn = pthread_cond_timedwait(&sync_cnd,&sync_mutex,ctime(&tm));
+        int rtn = pthread_cond_timedwait(&sync_cnd,&sync_mutex,&tm);
         if(rtn == 0){
           for (i = 0; i < samplecnt; i += step) {
             MM68KExec(step);
@@ -5705,6 +5708,7 @@ void ScspAsynMainRealtime(void * p) {
     }
   }
   YabThreadWake(YAB_THREAD_SCSP);
+  return NULL;
 }
 
 
