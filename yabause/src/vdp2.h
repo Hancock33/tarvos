@@ -460,6 +460,7 @@ void * VdpProc( void *arg );
 #define VDPEV_DIRECT_DRAW 0x200
 #define VDPEV_MAKECURRENT 0x300
 #define VDPEV_REVOKE 0x400
+#define VDPEV_READ_VDP1 0x500
 #define VDPEV_FINSH 0xFF00
 
 extern YabEventQueue * evqueue;
@@ -475,6 +476,10 @@ void YglOnUpdateColorRamWord(u32 addr);
 void YglUpdateColorRam();
 void VdpResume( void );
 void VdpRevoke( void );
+// Has the render thread copy the VDP1 framebuffer into memory for the CPU to read
+// (see YglVdp1ReadBackOnRenderThread), after the drawing already queued, and waits
+// for it
+void VdpReadVdp1FrameBuffer( void );
 
 #ifdef __cplusplus
 }

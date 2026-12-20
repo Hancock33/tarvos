@@ -156,10 +156,24 @@ extern "C" u8 FASTCALL Vdp1FrameBufferReadByte(u32 addr) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+#if defined(YAB_ASYNC_RENDERING)
+extern "C" int YglVdp1ReadNeedsCopy(u32 addr);
+// Only the render thread holds the GL context: it makes this frame's copy of the
+// framebuffer first, before the VRAM lock is taken (the render thread may be
+// waiting for it)
+static void PrepareRead(u32 addr) {
+   if (VIDCore->id == 1 /* VIDCORE_OGL */ && YglVdp1ReadNeedsCopy(addr))
+     VdpReadVdp1FrameBuffer();
+}
+#else
+#define PrepareRead(addr)
+#endif
+
 extern "C" u16 FASTCALL Vdp1FrameBufferReadWord(u32 addr) {
    addr &= 0x3FFFF;
    if (VIDCore->Vdp1ReadFrameBuffer ){
      u16 val;
+     PrepareRead(addr);
      VdpLockVram();
      VIDCore->Vdp1ReadFrameBuffer(1, addr, &val);
      VdpUnLockVram();
@@ -174,6 +188,7 @@ extern "C" u32 FASTCALL Vdp1FrameBufferReadLong(u32 addr) {
    addr &= 0x3FFFF;
    if (VIDCore->Vdp1ReadFrameBuffer ){
      u32 val;
+     PrepareRead(addr);
      VdpLockVram();
      VIDCore->Vdp1ReadFrameBuffer(2, addr, &val);
      VdpUnLockVram();

@@ -111,6 +111,11 @@ static int frameLimitShift = 0;
 
 YabEventQueue * command_ = NULL;
 
+#if defined(YAB_ASYNC_RENDERING)
+// ygles.c: the render thread's copy of the VDP1 framebuffer for the CPU
+extern "C" void YglVdp1ReadBackOnRenderThread(void);
+#endif
+
 //---------------------------------------------------------------------------------------
 
 extern "C" void * VdpProc(void *arg);      // rendering thread.
@@ -550,6 +555,12 @@ extern "C" void * VdpProc( void *arg ){
       YuiRevokeOGLOnThisThread();
       YabAddEventQueue(command_,0);
       break;
+#if defined(YAB_ASYNC_RENDERING)
+    case VDPEV_READ_VDP1:
+      YglVdp1ReadBackOnRenderThread();
+      YabAddEventQueue(command_,0);
+      break;
+#endif
     case VDPEV_FINSH:
       vdp_proc_running = 0;
       break;
@@ -2569,6 +2580,13 @@ void VdpResume( void ){
 void VdpRevoke( void ){
 #if defined(YAB_ASYNC_RENDERING)
 	YabAddEventQueue(evqueue,VDPEV_REVOKE);
+  YabWaitEventQueue(command_);
+#endif
+}
+
+void VdpReadVdp1FrameBuffer( void ){
+#if defined(YAB_ASYNC_RENDERING)
+  YabAddEventQueue(evqueue, VDPEV_READ_VDP1);
   YabWaitEventQueue(command_);
 #endif
 }
