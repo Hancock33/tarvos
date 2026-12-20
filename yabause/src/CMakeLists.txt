@@ -9,7 +9,6 @@ include(CheckFunctionExists)
 include(CheckIncludeFile)
 
 
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_SOURCE_DIR}/CMakeTests)
 
 
 set(yabause_HEADERS
