@@ -12,7 +12,6 @@ if(NOT IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/ext/eigen/Eigen")
     "by calling \"git submodule update --init --recursive\"")
 endif()
 
-option(NANOGUISDL_BUILD_EXAMPLE "Build NanoGUI example application?" OFF)
 option(NANOGUISDL_BUILD_SHARED  "Build NanoGUI as a shared library?" OFF)
 
 #if(NANOGUI_GL_IMPLEMENTATION MATCHES "gl2" OR NOT DEFINED NANOGUI_GL_IMPLEMENTATION)
@@ -249,13 +248,3 @@ else()
 endif()
 
 
-# Build example application if desired
-#if(NANOGUISDL_BUILD_EXAMPLE)
- # add_executable(example1 src/example1.cpp)
- # add_executable(example2 src/example2.cpp)
- # target_link_libraries(example1 nanogui ${NANOGUI_EXTRA_LIBS})
- # target_link_libraries(example2 nanogui ${NANOGUI_EXTRA_LIBS})
-
-  # Copy icons for example application
-  #file(COPY resources/icons DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
-#endif()
