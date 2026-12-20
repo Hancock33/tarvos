@@ -130,7 +130,7 @@ add_custom_command(
   COMMAND ./bin2c ARGS ${bin2c_cmdline}
   DEPENDS bin2c ${resources}
   COMMENT "Running bin2c"
-  PRE_BUILD VERBATIM)
+  VERBATIM)
 
 # Needed to generated files
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
