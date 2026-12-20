@@ -1258,14 +1258,15 @@ void vdp2VBlankOUT(void) {
     //VIDCore = saved;
     if( saved != NULL ){
 
-      if (VIDCore->id == VIDCORE_VULKAN) {
 #if defined(HAVE_VULKAN)
+      if (VIDCore->id == VIDCORE_VULKAN) {
         VIDCore->Vdp2DrawStart = VIDVulkanVdp2DrawStart;
         VIDCore->Vdp2DrawEnd = VIDVulkanVdp2DrawEnd;
         VIDCore->Vdp2DrawScreens = VIDVulkanVdp2DrawScreens;
-#endif
       }
-      else if (VIDCore->id == VIDCORE_OGL) {
+      else
+#endif
+      if (VIDCore->id == VIDCORE_OGL) {
         VIDCore->Vdp2DrawStart = VIDOGLVdp2DrawStart;
         VIDCore->Vdp2DrawEnd = VIDOGLVdp2DrawEnd;
         VIDCore->Vdp2DrawScreens = VIDOGLVdp2DrawScreens;
