@@ -214,11 +214,11 @@ int yabauseinit()
 
   yinit.m68kcoretype = M68KCORE_MUSASHI;
   yinit.percoretype = PERCORE_DUMMY;
-#if defined(__PC__)
-  yinit.sh2coretype = 0;
+#if DYNAREC_DEVMIYAX
+  yinit.sh2coretype = 3; // devmiyax dynarec
 #else
-  yinit.sh2coretype = 3;
-#endif  
+  yinit.sh2coretype = 0; // interpreter, the only other core built
+#endif
   //yinit.vidcoretype = VIDCORE_SOFT;
   yinit.vidcoretype = 1;
   yinit.sndcoretype = SNDCORE_SDL;
