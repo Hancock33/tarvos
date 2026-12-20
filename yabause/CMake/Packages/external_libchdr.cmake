@@ -4,12 +4,14 @@ message(STATUS "Could not find libchdr.  This dependency will be downloaded.")
 #find_package(Git)
 #message("Git found: ${GIT_EXECUTABLE}")
 
-if(IOS)
+# Build libchdr with the same toolchain and compiler as yabause
+if(CMAKE_TOOLCHAIN_FILE)
 
   get_filename_component(TOOL_CHAIN_ABSOLUTE_PATH "${CMAKE_TOOLCHAIN_FILE}"
                        REALPATH BASE_DIR "${CMAKE_BINARY_DIR}")
   set( ADDITIONAL_CMAKE_ARGS 
     -DCMAKE_TOOLCHAIN_FILE=${TOOL_CHAIN_ABSOLUTE_PATH}
+    -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
   )
 
 else()

@@ -678,9 +678,17 @@ if (YAB_WANT_C68K)
 endif(YAB_WANT_C68K)
 
 option(YAB_WANT_MUSASHI "Enable musashi 68k" ON)
-#TODO cross compile builds m68kmake for the target platform instead
-#of the native one, making it impossible to generate the core
 if (YAB_WANT_MUSASHI)
+    # m68kmake runs during the build, so it is always built for the host.
+    # When cross-compiling, override the compiler with -DHOST_CC=...
+    set(M68KMAKE_CMAKE_ARGS -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+    if (CMAKE_CROSSCOMPILING)
+        if (NOT HOST_CC)
+            find_program(HOST_CC NAMES cc gcc clang HINTS /usr/bin NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+        endif()
+        list(APPEND M68KMAKE_CMAKE_ARGS -DCMAKE_C_COMPILER=${HOST_CC})
+    endif()
+
     set (MUSASHI_GENERATED_SOURCES 
         ${CMAKE_CURRENT_BINARY_DIR}/musashi/m68kopac.c
         ${CMAKE_CURRENT_BINARY_DIR}/musashi/m68kopdm.c
@@ -695,6 +703,7 @@ if (YAB_WANT_MUSASHI)
         DOWNLOAD_COMMAND ""
         SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/musashi
         CMAKE_GENERATOR "${CMAKE_GENERATOR}"
+        CMAKE_ARGS ${M68KMAKE_CMAKE_ARGS}
         INSTALL_COMMAND ""
         BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/musashi
     )

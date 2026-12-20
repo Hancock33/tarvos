@@ -117,8 +117,25 @@ endif()
 include_directories(SYSTEM ext/eigen)
 include_directories(ext include ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
-# Run simple C converter to put font files into the data segment
-add_executable(bin2c resources/bin2c.c)
+# Run simple C converter to put font files into the data segment.
+# bin2c runs during the build, so when cross-compiling it is built with
+# the host compiler (override with -DHOST_CC=...).
+if(CMAKE_CROSSCOMPILING)
+  if(NOT HOST_CC)
+    find_program(HOST_CC NAMES cc gcc clang HINTS /usr/bin NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+  endif()
+  set(BIN2C ${CMAKE_CURRENT_BINARY_DIR}/bin2c)
+  add_custom_command(
+    OUTPUT ${BIN2C}
+    COMMAND ${HOST_CC} ${CMAKE_CURRENT_SOURCE_DIR}/resources/bin2c.c -o ${BIN2C}
+    DEPENDS resources/bin2c.c
+    COMMENT "Building host bin2c"
+    VERBATIM)
+  add_custom_target(bin2c DEPENDS ${BIN2C})
+else()
+  add_executable(bin2c resources/bin2c.c)
+  set(BIN2C $<TARGET_FILE:bin2c>)
+endif()
 set(bin2c_cmdline nanogui_resources.cpp nanogui_resources.h)
 file(GLOB resources "${CMAKE_CURRENT_SOURCE_DIR}/resources/*.ttf")
 foreach(file ${resources})
@@ -128,8 +145,8 @@ endforeach()
 # Run bin2c on resource files
 add_custom_command(
   OUTPUT nanogui_resources.cpp nanogui_resources.h
-  COMMAND ./bin2c ARGS ${bin2c_cmdline}
-  DEPENDS bin2c ${resources}
+  COMMAND ${BIN2C} ARGS ${bin2c_cmdline}
+  DEPENDS bin2c ${BIN2C} ${resources}
   COMMENT "Running bin2c"
   VERBATIM)
 
