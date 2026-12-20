@@ -278,6 +278,55 @@ u16 FASTCALL Cs2ReadWord(u32 addr) {
                                 Cs2Area->infotranstype = -1;
                              }
                              break;
+                     case 5:
+                             // Sector data from Get Then Delete Sector Data, read
+                             // 16 bits at a time (libyaul based games do this).
+                             // From Kronos 2101164e.
+                             if (Cs2Area->datatranstype != CDB_DATATRANSTYPE_INVALID)
+                             {
+                                if (Cs2Area->datanumsecttrans < Cs2Area->datasectstotrans)
+                                {
+                                   block_struct *blk = Cs2Area->datatranspartition->block[Cs2Area->datatranssectpos + Cs2Area->datanumsecttrans];
+                                   if (blk == NULL)
+                                   {
+                                      CDLOG("cs2\t: datatranspartition->block[Cs2Area->datanumsecttrans] was NULL");
+                                      return 0;
+                                   }
+
+                                   val = (blk->data[Cs2Area->datatransoffset] << 8) |
+                                          blk->data[Cs2Area->datatransoffset + 1];
+
+                                   Cs2Area->cdwnum += 2;
+                                   Cs2Area->datatransoffset += 2;
+
+                                   // Move to the next sector at the end of this one
+                                   if (Cs2Area->datatransoffset >= blk->size)
+                                   {
+                                      Cs2Area->datatransoffset = 0;
+                                      Cs2Area->datanumsecttrans++;
+                                   }
+                                }
+                                else if (Cs2Area->datatranstype == CDB_DATATRANSTYPE_GETDELSECTOR)
+                                {
+                                   int i;
+
+                                   // All sectors transferred, so delete them
+                                   Cs2Area->datatranstype = CDB_DATATRANSTYPE_INVALID;
+
+                                   for (i = Cs2Area->datatranssectpos; i < (Cs2Area->datatranssectpos+Cs2Area->datasectstotrans); i++)
+                                   {
+                                      Cs2FreeBlock(Cs2Area->datatranspartition->block[i]);
+                                      Cs2Area->datatranspartition->block[i] = NULL;
+                                      Cs2Area->datatranspartition->blocknum[i] = 0xFF;
+                                   }
+
+                                   Cs2SortBlocks(Cs2Area->datatranspartition);
+
+                                   Cs2Area->datatranspartition->size -= Cs2Area->cdwnum;
+                                   Cs2Area->datatranspartition->numblocks -= Cs2Area->datasectstotrans;
+                                }
+                             }
+                             break;
                      default: break;
                   }
                   break;
@@ -2673,6 +2722,9 @@ void Cs2GetThenDeleteSectorData(void)
    Cs2Area->datanumsecttrans = 0;
    Cs2Area->datatranssectpos = (u16)gtdsdsectoffset;
    Cs2Area->datasectstotrans = (u16)gtdsdsectnum;
+
+   // Word reads of the data port return this data too (see Cs2ReadWord)
+   Cs2Area->infotranstype = 5;
 
    doCDReport(Cs2Area->status);
    Cs2SetIRQ(CDB_HIRQ_CMOK | CDB_HIRQ_DRDY | CDB_HIRQ_EHST);
