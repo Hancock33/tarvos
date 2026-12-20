@@ -640,7 +640,8 @@ if (SH2_DYNAREC)
 			endif()
 		endif ()
 		if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "aarch64")
-			# No SH2_DYNAREC here: the code tests "defined(SH2_DYNAREC)", so =0 would still pull it in
+			# There is no SH2_DYNAREC (the old dynarec) for aarch64; keep it out of config.h too
+			set(SH2_DYNAREC OFF)
 			#enable_language(ASM-ATT)
 			#set(yabause_SOURCES ${yabause_SOURCES}
 		#		sh2_dynarec/sh2_dynarec.c sh2_dynarec/linkage_arm64.s)
