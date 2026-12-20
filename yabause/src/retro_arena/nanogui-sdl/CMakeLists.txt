@@ -114,7 +114,8 @@ elseif(CMAKE_SYSTEM MATCHES "Linux")
   add_definitions(-DNANOGUI_LINUX)
 endif()
 
-include_directories(ext ext/eigen include ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
+include_directories(SYSTEM ext/eigen)
+include_directories(ext include ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 
 # Run simple C converter to put font files into the data segment
 add_executable(bin2c resources/bin2c.c)

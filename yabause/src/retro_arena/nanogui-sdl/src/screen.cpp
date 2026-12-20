@@ -194,6 +194,7 @@ Screen::Screen( SDL_Window* window, const Vector2i &size, const std::string &cap
                bool resizable, bool fullscreen)
     : Widget(nullptr), _window(nullptr), mNVGContext(nullptr), mCaption(caption)
 {
+    (void) size; (void) resizable; (void) fullscreen;
     __initGl();
     SDL_SetWindowTitle( window, caption.c_str() );
     initialize( window );
@@ -418,8 +419,8 @@ bool Screen::cursorPosCallbackEvent(double x, double y) {
         p -= Vector2i(1, 2);
 
         if (!mDragActive) {
-            Widget *widget = findWidget(p);
-            /*if (widget != nullptr && widget->cursor() != mCursor) {
+            /*Widget *widget = findWidget(p);
+            if (widget != nullptr && widget->cursor() != mCursor) {
                 mCursor = widget->cursor();
                 glfwSetCursor(mGLFWWindow, mCursors[(int) mCursor]);
             }*/

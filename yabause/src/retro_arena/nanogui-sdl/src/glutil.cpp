@@ -276,6 +276,7 @@ void GLShader::downloadAttrib(const std::string &name, uint32_t size, int /* dim
         throw std::runtime_error(mName + ": downloadAttrib: size mismatch!");
 
     size_t totalSize = (size_t) size * (size_t) compSize;
+    (void) totalSize; (void) data; // only used by the disabled glGetBufferSubData calls
 
     if (name == "indices") {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buf.id);
@@ -516,39 +517,39 @@ void GLFramebuffer::downloadTGA(const std::string &filename) {
 
 //  ----------------------------------------------------
 
-GLTexture::GLTexture() : mWidth(0), mHeight(0), mBpp(0), mTextureUnit(0), mTextureId(new GLTextureId()) {
+GLTexture::GLTexture() : mTextureId(new GLTextureId()), mTextureUnit(0), mWidth(0), mHeight(0), mBpp(0) {
 }
 
-GLTexture::GLTexture(const std::string &filename) : mWidth(0), mHeight(0), mBpp(0), mTextureUnit(0),
-                                                    mTextureId(new GLTextureId()) {
+GLTexture::GLTexture(const std::string &filename) : mTextureId(new GLTextureId()), mTextureUnit(0),
+                                                    mWidth(0), mHeight(0), mBpp(0) {
     load(filename);
 }
 
-GLTexture::GLTexture(int w, int h, GLubyte r, GLubyte g, GLubyte b) : mWidth(0), mHeight(0), mBpp(0), mTextureUnit(0),
-                                                            mTextureId(new GLTextureId()) {
+GLTexture::GLTexture(int w, int h, GLubyte r, GLubyte g, GLubyte b) : mTextureId(new GLTextureId()), mTextureUnit(0),
+                                                            mWidth(0), mHeight(0), mBpp(0) {
     createRGBTexture(w, h, r, g, b);
 }
 
-GLTexture::GLTexture(int w, int h, GLubyte r, GLubyte g, GLubyte b, GLubyte a) : mWidth(0), mHeight(0), mBpp(0), mTextureUnit(0),
-                                                                                 mTextureId(new GLTextureId()) {
+GLTexture::GLTexture(int w, int h, GLubyte r, GLubyte g, GLubyte b, GLubyte a) : mTextureId(new GLTextureId()), mTextureUnit(0),
+                                                                                 mWidth(0), mHeight(0), mBpp(0) {
     createRGBATexture(w, h, r, g, b, a);
 }
 
-GLTexture::GLTexture(int w, int h, Color color) : mWidth(0), mHeight(0), mBpp(0), mTextureUnit(0),
-                                                  mTextureId(new GLTextureId()) {
+GLTexture::GLTexture(int w, int h, Color color) : mTextureId(new GLTextureId()), mTextureUnit(0),
+                                                  mWidth(0), mHeight(0), mBpp(0) {
     createRGBATexture(w, h, color);
 }
 
 GLTexture::GLTexture(const GLTexture &texture) :
-        mWidth(texture.mWidth), mHeight(texture.mHeight), mBpp(texture.mBpp), mTextureUnit(texture.mTextureUnit),
-        mTextureId(texture.mTextureId), mTextureFileName(texture.mTextureFileName),
+        mTextureFileName(texture.mTextureFileName), mTextureId(texture.mTextureId),
+        mTextureUnit(texture.mTextureUnit), mWidth(texture.mWidth), mHeight(texture.mHeight), mBpp(texture.mBpp),
         mPixelData(texture.mPixelData) {
 
 }
 
 GLTexture::GLTexture(GLTexture &&texture) :
-        mWidth(texture.mWidth), mHeight(texture.mHeight), mBpp(texture.mBpp), mTextureUnit(texture.mTextureUnit),
-        mTextureId(std::move(texture.mTextureId)), mTextureFileName(std::move(texture.mTextureFileName)),
+        mTextureFileName(std::move(texture.mTextureFileName)), mTextureId(std::move(texture.mTextureId)),
+        mTextureUnit(texture.mTextureUnit), mWidth(texture.mWidth), mHeight(texture.mHeight), mBpp(texture.mBpp),
         mPixelData(std::move(texture.mPixelData)) {
 
 }
@@ -632,13 +633,13 @@ void GLTexture::createRGBTexture(int w, int h, GLubyte r, GLubyte g, GLubyte b) 
     mBpp = 3;
     std::size_t size = w * h * mBpp;
     stbi_uc *pData = new stbi_uc[size];
-    for (int i = 0; i < size; i+=mBpp) {
+    for (std::size_t i = 0; i < size; i+=mBpp) {
         stbi_uc *ptr = &pData[i];
         *ptr = r;
         *(ptr + 1) = g;
         *(ptr + 2) = b;
     }
-    mPixelData = pixelData (pData, [](void *data) {delete[] data;});
+    mPixelData = pixelData (pData, [](uint8_t *data) {delete[] data;});
     glActiveTexture(mTextureUnit);
     glBindTexture(GL_TEXTURE_2D, mTextureId->mTextureId);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -653,14 +654,14 @@ void GLTexture::createRGBATexture(int w, int h, GLubyte r, GLubyte g, GLubyte b,
     mBpp = 4;
     std::size_t size = w * h * mBpp;
     stbi_uc *pData = new stbi_uc[size];
-    for (int i = 0; i < size; i+=mBpp) {
+    for (std::size_t i = 0; i < size; i+=mBpp) {
         stbi_uc *ptr = &pData[i];
         *ptr = r;
         *(ptr + 1) = g;
         *(ptr + 2) = b;
         *(ptr + 3) = a;
     }
-    mPixelData = pixelData (pData, [](void *data) {delete[] data;});
+    mPixelData = pixelData (pData, [](uint8_t *data) {delete[] data;});
     glActiveTexture(mTextureUnit);
     glBindTexture(GL_TEXTURE_2D, mTextureId->mTextureId);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
