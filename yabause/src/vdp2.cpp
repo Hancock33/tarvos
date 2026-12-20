@@ -42,7 +42,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
     \brief VDP2 emulation functions
 */
 
-#include <stdio.h>
 #include <stdlib.h>
 #include "vdp2.h"
 #include "debug.h"
@@ -106,10 +105,6 @@ static u32 framecount = 0;
 static s64 onesecondticks = 0;
 static int enableFrameLimit = 1;
 static int vsyncRefreshRate = 0;
-// Some drivers report vsync but do not wait in the swap; then frames come
-// in faster than the frame time and the limiter has to pace them after all.
-static int vsyncFastFrames = 0;
-static s64 vsyncLastTicks = 0;
 static int frameLimitShift = 0;
 
 //#define LOG yprintf
@@ -744,8 +739,6 @@ void VDP2SetFrameLimit(int mode) {
 
 void VDP2SetVsyncRefreshRate(int hz) {
   vsyncRefreshRate = hz;
-  vsyncFastFrames = 0;
-  vsyncLastTicks = 0;
 }
 
 void frameSkipAndLimit() {
@@ -785,22 +778,8 @@ void frameSkipAndLimit() {
     // Waiting here as well as in the buffer swap makes two clocks pace the
     // frames, which drops or repeats one every so often. Leave the pacing
     // to vsync when the display runs at the emulated rate.
-    int vsyncPaced = vsyncRefreshRate > 0 && frameLimitShift == 0 &&
+    const int vsyncPaced = vsyncRefreshRate > 0 && frameLimitShift == 0 &&
       vsyncRefreshRate >= (int)fps - 1 && vsyncRefreshRate <= (int)fps + 1;
-    if (vsyncPaced) {
-      // A frame well under the frame time means the swap did not wait
-      if (vsyncLastTicks != 0 &&
-          (curticks - vsyncLastTicks) < (s64)(yabsys.OneFrameTime * 3 / 4)) {
-        if (++vsyncFastFrames >= 30) {
-          printf("vsync does not pace frames, using the frame limiter\n");
-          vsyncRefreshRate = 0;
-          vsyncPaced = 0;
-        }
-      } else {
-        vsyncFastFrames = 0;
-      }
-      vsyncLastTicks = curticks;
-    }
 
     // just wait for next vsync
     targetTime -= 1000;
