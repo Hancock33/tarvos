@@ -104,6 +104,7 @@ static s64 diffticks = 0;
 static u32 framecount = 0;
 static s64 onesecondticks = 0;
 static int enableFrameLimit = 1;
+static int vsyncRefreshRate = 0;
 static int frameLimitShift = 0;
 
 //#define LOG yprintf
@@ -736,6 +737,10 @@ void VDP2SetFrameLimit(int mode) {
   }
 }
 
+void VDP2SetVsyncRefreshRate(int hz) {
+  vsyncRefreshRate = hz;
+}
+
 void frameSkipAndLimit() {
   if (FrameAdvanceVariable == 0 && enableFrameLimit )
   {
@@ -770,9 +775,15 @@ void frameSkipAndLimit() {
 
     }
 
+    // Waiting here as well as in the buffer swap makes two clocks pace the
+    // frames, which drops or repeats one every so often. Leave the pacing
+    // to vsync when the display runs at the emulated rate.
+    const int vsyncPaced = vsyncRefreshRate > 0 && frameLimitShift == 0 &&
+      vsyncRefreshRate >= (int)fps - 1 && vsyncRefreshRate <= (int)fps + 1;
+
     // just wait for next vsync
     targetTime -= 1000;
-    if ( (onesecondticks + diffticks) < targetTime )
+    if ( !vsyncPaced && (onesecondticks + diffticks) < targetTime )
     {
 
       s64 sleeptime = (targetTime - (onesecondticks + diffticks));

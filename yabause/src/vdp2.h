@@ -448,6 +448,9 @@ void DisableAutoFrameSkip(void);
 void VdpResume(void);
 
 void VDP2SetFrameLimit(int mode);
+// Refresh rate (Hz) of a display that paces frames through vsync, 0 if none.
+// When it matches the emulated rate the frame limiter does not sleep as well.
+void VDP2SetVsyncRefreshRate(int hz);
 
 Vdp2 * Vdp2RestoreRegs(int line, Vdp2* lines);
 
