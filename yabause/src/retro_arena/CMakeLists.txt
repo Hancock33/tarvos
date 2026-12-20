@@ -10,7 +10,7 @@ find_package(SDL2 REQUIRED)
 find_package(OpenGLES)
 find_package(PkgConfig REQUIRED)
 
-find_package(Boost REQUIRED COMPONENTS system filesystem date_time locale)
+find_package(Boost REQUIRED COMPONENTS filesystem date_time locale)
 
 if (NOT OPENGLES2_FOUND)
 	return()
@@ -22,7 +22,14 @@ add_subdirectory(pugixml)
 add_subdirectory(nanogui-sdl)
 
 #include( ../glfw/external_zlib.cmake )
-include( ${CMAKE_SOURCE_DIR}/CMake/Packages/external_libpng.cmake )
+# Use the system libpng when there is one
+find_package(PNG)
+if(PNG_FOUND)
+  set(png_INCLUDE_DIR ${PNG_INCLUDE_DIRS})
+  set(png_STATIC_LIBRARIES ${PNG_LIBRARIES})
+else()
+  include( ${CMAKE_SOURCE_DIR}/CMake/Packages/external_libpng.cmake )
+endif()
 
 #------------------------------------------------------------------------------
 # nlohmann/json
