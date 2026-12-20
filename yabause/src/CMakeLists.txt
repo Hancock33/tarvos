@@ -163,6 +163,14 @@ if (YAB_WANT_DYNAREC_DEVMIYAX)
 				  ${yabause_SOURCES}
 					sh2_dynarec_devmiyax/dynalib_arm64.s)
 			endif ()
+			# clang assembles .s files without preprocessing, so it warns about
+			# every -D, -O and -M flag CMake passes; those flags do nothing here.
+			if (CMAKE_ASM_COMPILER_ID MATCHES "Clang")
+				set_source_files_properties(
+					sh2_dynarec_devmiyax/dynalib_arm.s
+					sh2_dynarec_devmiyax/dynalib_arm64.s
+					PROPERTIES COMPILE_OPTIONS "-Wno-unused-command-line-argument")
+			endif ()
 		endif ()
 
 endif()
