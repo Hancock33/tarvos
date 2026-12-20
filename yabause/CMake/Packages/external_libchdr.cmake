@@ -18,8 +18,19 @@ else()
   set(ADDITIONAL_CMAKE_ARGS "")
 endif()
 
+# The libraries are listed as byproducts so Ninja knows the libchdr
+# target creates them
+set(LIBCHDR_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/libchdr-prefix/src/libchdr-build)
+set(LIBCHDR_BYPRODUCTS)
+foreach(lib chdr flac crypto lzma)
+  list(APPEND LIBCHDR_BYPRODUCTS
+    ${LIBCHDR_BUILD_DIR}/${CMAKE_STATIC_LIBRARY_PREFIX}${lib}-static${CMAKE_STATIC_LIBRARY_SUFFIX})
+endforeach()
+
 ExternalProject_Add(
   libchdr
+  BINARY_DIR ${LIBCHDR_BUILD_DIR}
+  BUILD_BYPRODUCTS ${LIBCHDR_BYPRODUCTS}
   #GIT_REPOSITORY "https://github.com/devmiyax/libchdr.git"
   #GIT_TAG "074ff1614f2a685f2b5a95b0e788bff6297d5680"
   #PATCH_COMMAND  git apply "${CMAKE_SOURCE_DIR}/CMake/Packages/libchdr.patch"

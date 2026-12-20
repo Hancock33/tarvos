@@ -124,7 +124,8 @@ if(CMAKE_CROSSCOMPILING)
   if(NOT HOST_CC)
     find_program(HOST_CC NAMES cc gcc clang HINTS /usr/bin NO_CMAKE_FIND_ROOT_PATH REQUIRED)
   endif()
-  set(BIN2C ${CMAKE_CURRENT_BINARY_DIR}/bin2c)
+  # Not named bin2c: that path is the bin2c target itself (ninja rejects it)
+  set(BIN2C ${CMAKE_CURRENT_BINARY_DIR}/bin2c-host)
   add_custom_command(
     OUTPUT ${BIN2C}
     COMMAND ${HOST_CC} ${CMAKE_CURRENT_SOURCE_DIR}/resources/bin2c.c -o ${BIN2C}
