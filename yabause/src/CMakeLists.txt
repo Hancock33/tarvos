@@ -152,12 +152,12 @@ if (YAB_WANT_DYNAREC_DEVMIYAX)
 			  ${CMAKE_CURRENT_SOURCE_DIR}/sh2_dynarec_devmiyax/dynalib )
 		else() # UNIX(GAS)
 			if("${CMAKE_SYSTEM_PROCESSOR}" MATCHES  "arm")
-				enable_language(ASM-ATT)
+				enable_language(ASM)
 				set(yabause_SOURCES 
 				  ${yabause_SOURCES}
 					sh2_dynarec_devmiyax/dynalib_arm.s)
 			elseif("${CMAKE_SYSTEM_PROCESSOR}" MATCHES  "aarch64")
-				enable_language(ASM-ATT)
+				enable_language(ASM)
                                 add_definitions(-DAARCH64) 
 				set(yabause_SOURCES 
 				  ${yabause_SOURCES}
@@ -906,12 +906,6 @@ set(ENABLE_SANITIZER OFF CACHE STRING "Enable/Disable Sanitizer" )
 if(ENABLE_SANITIZER)
 set( CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fsanitize=address  -fsanitize=leak" )
 set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address  -fsanitize=leak" )
-endif()
-
-if( CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
-	set(CMAKE_TOOLCHAIN_PREFIX "llvm-")
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17 -stdlib=libc++")
-	set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -stdlib=libc++ -lc++")
 endif()
 
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "i686")
