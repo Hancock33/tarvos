@@ -101,28 +101,6 @@ static void *sound_update_thd(void *ptr __attribute__((unused)))    {
         printf("fail to makecurrent\n");
         return NULL;
     }
-#if 0
-    {
-        int i=0;
-        u16 * dst = (u16*)data;
-        int len = 1024;
-        int total_len=0;
-        for (i = 0; i < (len>>1); i++)   {
-
-            s16 wavedata;
-            if( (total_len % 600) < 300 ){
-                wavedata = 0x7FFF;
-            }else{
-                wavedata = -0x8000;
-            }
-            total_len++;
-            *dst = wavedata;
-            dst++;
-            *dst = wavedata;
-            dst++;
-        }
-    }    
-#endif
     while(!thd_done)    {
         /* See if the stream needs updating yet. */
         LOG("AL_BUFFERS_PROCESSED in\n");
@@ -176,19 +154,6 @@ static void sdlConvert32uto16s(s32 *srcL, s32 *srcR, s16 *dst, u32 len)    {
     u32 i;
 
     for (i = 0; i < len; i++)   {
-#if 0
-        s16 wavedata;
-        if( (total_len % 2400) < 1200 ){
-            wavedata = 0x7FFF;
-        }else{
-            wavedata = -0x8000;
-        }
-        total_len++;
-        *dst = wavedata;
-        dst++;
-        *dst = wavedata;
-        dst++;
-#else        
         // Left Channel
         *srcL = ( *srcL *soundvolume ) / 100;
         if (*srcL > 0x7FFF) *dst = 0x7FFF;
@@ -203,7 +168,6 @@ static void sdlConvert32uto16s(s32 *srcL, s32 *srcR, s16 *dst, u32 len)    {
         else *dst = *srcR;
         srcR++;
         dst++;
-#endif        
     } 
 }
 
@@ -299,29 +263,6 @@ int SNDALInit() {
     }
 
     memset(buffer, 0, soundbufsize);
-#if 0
-    {
-        int i=0;
-        u16 * dst = (u16*)buffer;
-        int len = soundlen * SOUND_BUFFERS;
-        total_len=0;
-        for (i = 0; i < len; i++)   {
-
-            s16 wavedata;
-            if( (total_len % 2400) < 1200 ){
-                wavedata = 0x7FFF;
-            }else{
-                wavedata = -0x8000;
-            }
-            total_len++;
-            *dst = wavedata;
-            dst++;
-            *dst = wavedata;
-            dst++;
-        }
-        total_len = 0;
-    }
-#endif
     for(i = 0; i < SOUND_BUFFERS; ++i)  {
         /* Fill the buffer with empty sound. */
         alBufferData(bufs[i], AL_FORMAT_STEREO16, buffer + i * 2048, 2048,

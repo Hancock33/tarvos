@@ -14,9 +14,6 @@
 #include "sh2core.h"
 #include "sh2d.h"
 
-#if 0
-#include <curses.h>
-#endif
 
 #define ZERO_F  0       /* 0 format */
 #define N_F     1       /* n format */

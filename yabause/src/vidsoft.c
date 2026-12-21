@@ -3456,16 +3456,7 @@ void VIDSoftVdp1ReadFrameBuffer(u32 type, u32 addr, void * out)
       *(u16*)out = val;
       break;
    case 2:
-#if 0 //enable when burning rangers is fixed
-      val = T1ReadLong(vdp1backframebuffer, addr);
-#ifndef WORDS_BIGENDIAN
-      val = BSWAP32(val);
-#endif
-      val = (val & 0xffff) << 16 | (val & 0xffff0000) >> 16;
-      *(u32*)out = val;
-#else
       *(u32*)out = 0;
-#endif
       break;
    default:
       break;

@@ -77,21 +77,7 @@ mutex vdp1_clock_mtx;
 
 
 void Vdp1_onHblank() {
-#if 0
-  {
-    std::unique_lock<std::mutex> lk(vdp1_clock_mtx);
-    vdp1_clock += 100;
-  }
-  if (Vdp1External.status == VDP1_STATUS_RUNNING) {
-#if defined(YAB_ASYNC_RENDERING)
-    vdp1_clock_cv.notify_one();
-#else
-    Vdp1DrawCommands(Vdp1Ram, Vdp1Regs, NULL);
-#endif
-  }
-#else
   vdp1_clock += 100;
-#endif
 }
 
 
@@ -542,16 +528,6 @@ extern "C" void Vdp1DrawCommands(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
    while (!(command & 0x8000) && command_count < 4096) { // fix me
       regs->COPR = regs->addr >> 3;
       u32 to = 0;
-#if 0
-#if defined(YAB_ASYNC_RENDERING)
-      vdp1_clock_cv.wait_for(lk, chrono::milliseconds(1000), [] { return (vdp1_clock > 0); });
-#else
-      if (vdp1_clock <= 0) {
-        return;
-      }
-#endif
-      vdp1_clock -= 10;
-#endif
       // First, process the command
       if (!(command & 0x4000)) { // if (!skip)
          switch (command & 0x000F) {

@@ -227,20 +227,6 @@ int mapKeys( const json & configs ){
         return 0;
       }
     }
-#if 0    
-    if( configs.find("player2") == configs.end() ){
-      return setDefalutSettings(padbits);
-    }    
-    p = configs["player2"];
-    if( p["DeviceID"].get<int>() == -1 ){
-      std::string guid = p["deviceGUID"];
-      if( configs.find(guid) != configs.end() ){
-        json dev = configs[ guid ];
-        setPlayerKeys( padbits, 0, -1, dev );
-        return 0;
-      }
-    }    
-#endif    
     return setDefalutSettings(padbits);
   }
 

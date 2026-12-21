@@ -129,9 +129,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #endif
 
 
-#if 0
-#include "windows/aviout.h"
-#endif
 
 #ifdef PSP
 # include "psp/common.h"
@@ -942,51 +939,6 @@ void keyon(struct Slot * slot)
         slot->regs.sa &= 0xFFFFFE ;
       }
 
-#if 0
-      LOG("kx:%d kb:%d sbctl:%d ssctl:%d lpctl:%d pcm8b:%d"
-        " sa:%X lsa:%d, lea:%d d2r:%d d1r:%d hold:%d"
-        " ar:%d ls:%d krs:%d dl:%d rr:%d si:%d sd:%d tl:%X"
-        " mdl:%d mdxsl:%d mdysl:%d oct:%d fns:%d re:%d lfof:%d"
-        " plfows:%d plfos:%d alfows:%d alfos:%d isel:%d imxl:%d disdl:%d"
-        " dipan:%d efsdl:%d efpan:%d",
-        slot->regs.kx,
-        slot->regs.kb,
-        slot->regs.sbctl,
-        slot->regs.ssctl,
-        slot->regs.lpctl,
-        slot->regs.pcm8b,
-        slot->regs.sa,
-        slot->regs.lsa,
-        slot->regs.lea,
-        slot->regs.d2r,
-        slot->regs.d1r,
-        slot->regs.hold,
-        slot->regs.ar,
-        slot->regs.ls,
-        slot->regs.krs,
-        slot->regs.dl,
-        slot->regs.rr,
-        slot->regs.si,
-        slot->regs.sd,
-        slot->regs.tl,
-        slot->regs.mdl,
-        slot->regs.mdxsl,
-        slot->regs.mdysl,
-        slot->regs.oct,
-        slot->regs.fns,
-        slot->regs.re,
-        slot->regs.lfof,
-        slot->regs.plfows,
-        slot->regs.plfos,
-        slot->regs.alfows,
-        slot->regs.alfos,
-        slot->regs.isel,
-        slot->regs.imxl,
-        slot->regs.disdl,
-        slot->regs.dipan,
-        slot->regs.efsdl,
-        slot->regs.efpan);
-#endif
 
       if (new_scsp.debug_mode)
          scsp_debug_add_instrument(slot->regs.sa);
@@ -1889,33 +1841,6 @@ scsp_trigger_sound_interrupt (u32 id)
    if (scsp.scilv0 & id) level |= 1;
    if (scsp.scilv1 & id) level |= 2;
    if (scsp.scilv2 & id) level |= 4;
-#if 0
-   unsigned mask_test;
-   unsigned lvmasked[3];
-   unsigned level = 0;
-
-   scsp.scipd |= id;
-
-   mask_test = scsp.scipd & scsp.scieb;
-   if (mask_test &~0xFF)
-     mask_test = (mask_test & 0xFF) | 0x80;
-
-   lvmasked[0] = (scsp.scilv0 & mask_test) << 0;
-   lvmasked[1] = (scsp.scilv1 & mask_test) << 1;
-   lvmasked[2] = (scsp.scilv2 & mask_test) << 2;
-
-   for (unsigned i = 0; i < 8; i++)
-   {
-     unsigned l = (lvmasked[0] & 0x1) | (lvmasked[1] & 0x2) | (lvmasked[2] & 0x4);
-
-     if (l > level)
-       level = l;
-
-     lvmasked[0] >>= 1;
-     lvmasked[1] >>= 1;
-     lvmasked[2] >>= 1;
-   }
-#endif
 
 #ifdef SCSP_DEBUG
    if (id == 0x8) SCSPLOG ("scsp sound interrupt accepted %.2X lev=%d\n", id, level);
@@ -4717,15 +4642,6 @@ scsp_init (u8 *scsp_ram, void (*sint_hand)(u32), void (*mint_hand)(void))
       scsp_decay_rate[i] = scsp_decay_rate[63];
       scsp_null_rate[i - 64] = 0;
     }
-#if 0
-  for(i = 0; i < 96; i++)
-    {
-      SCSPLOG ("attack rate[%d] = %.8X -> %.8X\n", i, scsp_attack_rate[i],
-               scsp_attack_rate[i] >> SCSP_ENV_LB);
-      SCSPLOG ("decay rate[%d] = %.8X -> %.8X\n", i, scsp_decay_rate[i],
-               scsp_decay_rate[i] >> SCSP_ENV_LB);
-    }
-#endif
   for(i = 0; i < 256; i++)
     scsp_tl_table[i] = scsp_round(pow(10, ((double)i * -0.3762) / 20) * 1024.0);
 
@@ -5771,12 +5687,6 @@ void ScspExecAsync() {
         &scspchannel[1].data32[outstart], audiosize);
      scspsoundoutleft -= audiosize;
 
-#if 0
-     ScspConvert32uto16s(&scspchannel[0].data32[outstart],
-        &scspchannel[1].data32[outstart],
-        (s16 *)stereodata16, audiosize);
-     DRV_AviSoundUpdate(stereodata16, audiosize);
-#endif
   }
 
   if (!use_new_scsp)
@@ -6146,99 +6056,6 @@ SoundSaveState(FILE *fp)
   // Sound RAM is important
   ywrite(&check, (void *)SoundRam, sizeof(u8), 0x80000, fp);
 
-#if 0
-  // Write slot internal variables
-  for (i = 0; i < 32; i++)
-  {
-    s32 einc;
-
-    ywrite(&check, (void *)&scsp.slot[i].swe, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].sdir, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].pcm8b, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].sbctl, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].ssctl, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lpctl, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].key, 1, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].keyx, sizeof(u8), 1, fp);
-    //buf8,16 get regenerated on state load
-
-    ywrite(&check, (void *)&scsp.slot[i].fcnt, 4, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].finc, sizeof(u32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].finct, sizeof(u32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].ecnt, 4, 1, fp);
-
-    if (scsp.slot[i].einc == &scsp.slot[i].einca)
-      einc = 0;
-    else if (scsp.slot[i].einc == &scsp.slot[i].eincd)
-      einc = 1;
-    else if (scsp.slot[i].einc == &scsp.slot[i].eincs)
-      einc = 2;
-    else if (scsp.slot[i].einc == &scsp.slot[i].eincr)
-      einc = 3;
-    else
-      einc = 4;
-
-    ywrite(&check, (void *)&einc, 4, 1, fp);
-
-    //einca,eincd,eincs,eincr
-
-    ywrite(&check, (void *)&scsp.slot[i].ecmp, 4, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].ecurp, 4, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].env, sizeof(s32), 1, fp);
-    if (scsp.slot[i].enxt == scsp_env_null_next)
-      nextphase = 0;
-    else if (scsp.slot[i].enxt == scsp_release_next)
-      nextphase = 1;
-    else if (scsp.slot[i].enxt == scsp_sustain_next)
-      nextphase = 2;
-    else if (scsp.slot[i].enxt == scsp_decay_next)
-      nextphase = 3;
-    else if (scsp.slot[i].enxt == scsp_attack_next)
-      nextphase = 4;
-    ywrite(&check, (void *)&nextphase, 1, 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].lfocnt, 4, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lfoinc, 4, 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].sa, sizeof(u32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lsa, sizeof(u32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lea, sizeof(u32), 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].tl, sizeof(s32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].sl, sizeof(s32), 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].ar, sizeof(s32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].dr, sizeof(s32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].sr, sizeof(s32), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].rr, sizeof(s32), 1, fp);
-
-    //arp
-    //drp
-    //srp
-    //rrp
-
-    ywrite(&check, (void *)&scsp.slot[i].krs, sizeof(u32), 1, fp);
-
-    //lfofmw
-    //lfoemw
-
-    ywrite(&check, (void *)&scsp.slot[i].lfofms, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lfoems, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].fsft, sizeof(u8), 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].mdl, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].mdx, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].mdy, sizeof(u8), 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].imxl, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].disll, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].dislr, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].efsll, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].efslr, sizeof(u8), 1, fp);
-
-    ywrite(&check, (void *)&scsp.slot[i].eghold, sizeof(u8), 1, fp);
-    ywrite(&check, (void *)&scsp.slot[i].lslnk, sizeof(u8), 1, fp);
-  }
-#endif
 
 
   // Write main internal variables
@@ -6484,149 +6301,6 @@ SoundLoadState (FILE *fp, int version, int size)
   // Lastly, sound ram
   yread (&check, (void *)SoundRam, sizeof(u8), 0x80000,  fp);
 
-#if 0
-      // Internal variables need to be regenerated
-      for(i = 0; i < 32; i++)
-        {
-          for (i2 = 0; i2 < 0x20; i2 += 2){
-            //scsp_slot_set_w (i, 0x1E - i2, scsp_slot_get_w (i, 0x1E - i2));
-            u32 addr = (i << 5) + 0x1E - i2;
-            u16 val = *(u16 *)&scsp_isr[addr ^ 2];
-            scsp_w_w(addr, val);
-          }
-        }
-
-      scsp_set_w (0x402, scsp_get_w (0x402));
-
-      // Read slot internal variables
-      for (i = 0; i < 32; i++)
-        {
-          s32 einc;
-          yread(&check, (void *)&scsp.slot[i].swe, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].sdir, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].pcm8b, sizeof(u8), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].sbctl, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].ssctl, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].lpctl, sizeof(u8), 1, fp);
-
-          yread (&check, (void *)&scsp.slot[i].key, 1, 1, fp);
-          yread(&check, (void *)&scsp.slot[i].keyx, sizeof(u8), 1, fp);
-          //buf8,16 regenerated at end
-
-          yread (&check, (void *)&scsp.slot[i].fcnt, 4, 1, fp);
-          yread(&check, (void *)&scsp.slot[i].finc, sizeof(u32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].finct, sizeof(u32), 1, fp);
-          yread (&check, (void *)&scsp.slot[i].ecnt, 4, 1, fp);
-
-          yread (&check, (void *)&einc, 4, 1, fp);
-          switch (einc)
-            {
-            case 0:
-              scsp.slot[i].einc = &scsp.slot[i].einca;
-              break;
-            case 1:
-              scsp.slot[i].einc = &scsp.slot[i].eincd;
-              break;
-            case 2:
-              scsp.slot[i].einc = &scsp.slot[i].eincs;
-              break;
-            case 3:
-              scsp.slot[i].einc = &scsp.slot[i].eincr;
-              break;
-            default:
-              scsp.slot[i].einc = NULL;
-              break;
-            }
-
-          //einca,eincd,eincs,eincr
-
-          yread (&check, (void *)&scsp.slot[i].ecmp, 4, 1, fp);
-          yread (&check, (void *)&scsp.slot[i].ecurp, 4, 1, fp);
-          yread(&check, (void *)&scsp.slot[i].env, sizeof(s32), 1, fp);
-          yread (&check, (void *)&nextphase, 1, 1, fp);
-          switch (nextphase)
-            {
-            case 0:
-              scsp.slot[i].enxt = scsp_env_null_next;
-              break;
-            case 1:
-              scsp.slot[i].enxt = scsp_release_next;
-              break;
-            case 2:
-              scsp.slot[i].enxt = scsp_sustain_next;
-              break;
-            case 3:
-              scsp.slot[i].enxt = scsp_decay_next;
-              break;
-            case 4:
-              scsp.slot[i].enxt = scsp_attack_next;
-              break;
-            default: break;
-            }
-
-          yread (&check, (void *)&scsp.slot[i].lfocnt, 4, 1, fp);
-          yread (&check, (void *)&scsp.slot[i].lfoinc, 4, 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].sa, sizeof(u32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].lsa, sizeof(u32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].lea, sizeof(u32), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].tl, sizeof(s32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].sl, sizeof(s32), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].ar, sizeof(s32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].dr, sizeof(s32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].sr, sizeof(s32), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].rr, sizeof(s32), 1, fp);
-
-          //arp
-          //drp
-          //srp
-          //rrp
-
-          yread(&check, (void *)&scsp.slot[i].krs, sizeof(u32), 1, fp);
-
-          //lfofmw
-          //lfoemw
-
-          yread(&check, (void *)&scsp.slot[i].lfofms, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].lfoems, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].fsft, sizeof(u8), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].mdl, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].mdx, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].mdy, sizeof(u8), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].imxl, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].disll, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].dislr, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].efsll, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].efslr, sizeof(u8), 1, fp);
-
-          yread(&check, (void *)&scsp.slot[i].eghold, sizeof(u8), 1, fp);
-          yread(&check, (void *)&scsp.slot[i].lslnk, sizeof(u8), 1, fp);
-
-          // depends on pcm8b, sa, lea being loaded first
-          // Rebuild the buf8/buf16 variables
-          if (scsp.slot[i].pcm8b)
-            {
-              scsp.slot[i].buf8 = (s8*)&(scsp.scsp_ram[scsp.slot[i].sa]);
-              if ((scsp.slot[i].sa + (scsp.slot[i].lea >> SCSP_FREQ_LB)) >
-                  SCSP_RAM_MASK)
-                scsp.slot[i].lea = (SCSP_RAM_MASK - scsp.slot[i].sa) <<
-                                   SCSP_FREQ_LB;
-            }
-          else
-            {
-              scsp.slot[i].buf16 = (s16*)&(scsp.scsp_ram[scsp.slot[i].sa & ~1]);
-              if ((scsp.slot[i].sa + (scsp.slot[i].lea >> (SCSP_FREQ_LB - 1))) >
-                  SCSP_RAM_MASK)
-                scsp.slot[i].lea = (SCSP_RAM_MASK - scsp.slot[i].sa) <<
-                                   (SCSP_FREQ_LB - 1);
-            }
-        }
-#endif
 
       // Read main internal variables
       yread (&check, (void *)&scsp.mem4b, 4, 1, fp);

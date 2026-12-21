@@ -137,20 +137,6 @@ int OSDNanovgUseBuffer() {
   return 0;
 }
 
-#if 0
-#define MAX_COL 80
-#define MAX_LOW 256
-char g_message[MAX_LOW][MAX_COL];
-int msgcnt = 0;
-
-void OSDPushMessageDirect(char * msg) {
-
-  if (msgcnt >= MAX_LOW) return;
-  strncpy(g_message[msgcnt], msg, MAX_COL);
-  msgcnt++;
-
-}
-#endif
 
 #define MAX_LOG_HISTORY (256)
 static char log_histroy[MAX_LOG_HISTORY][128];
@@ -371,12 +357,4 @@ void OSDNanovgDisplayMessage(OSDMessage_struct * message, pixel_t * buffer, int 
 }
 
 
-#if 0
-OSD_struct *OSDCoreList[] = {
-  &OSDNnovg,
-  &OSDSoft,
-  &OSDDummy,
-  NULL
-};
-#endif
 

@@ -54,34 +54,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 #define EXEC_FROM_CACHE
 
-#if 0 //def SH2_TRACE
-#include "sh2trace.h"
-# define MappedMemoryWriteByte(a,v)  do { \
-    uint32_t __a = (a), __v = (v);        \
-    sh2_trace_writeb(__a, __v);           \
-    MappedMemoryWriteByte(__a, __v);      \
-} while (0)
-# define MappedMemoryWriteWord(a,v)  do { \
-    uint32_t __a = (a), __v = (v);        \
-    sh2_trace_writew(__a, __v);           \
-    MappedMemoryWriteWord(__a, __v);      \
-} while (0)
-# define MappedMemoryWriteLong(a,v)  do { \
-    uint32_t __a = (a), __v = (v);        \
-    sh2_trace_writel(__a, __v);           \
-    MappedMemoryWriteLong(__a, __v);      \
-} while (0)
-
-void SetInsTracingToggle(int toggle)
-{
-	SH2SetInsTracing(toggle ? 1 : 0);
-}
-#else
 void SetInsTracingToggle(int toggle)
 {
 
 }
-#endif
 
 void SH2IOnFrame(SH2_struct *context) {
 
@@ -298,9 +274,6 @@ static u32 FASTCALL FetchInvalid(UNUSED u32 addr)
 
 static void FASTCALL SH2delay(SH2_struct * sh, u32 addr)
 {
-#if 0 //def SH2_TRACE
-   sh2_trace(sh, addr);
-#endif
 
    // Fetch Instruction
 #ifdef EXEC_FROM_CACHE
@@ -894,54 +867,6 @@ static void FASTCALL SH2dmuls(SH2_struct * sh)
 
    sh->regs.MACL = result >> 0;
    sh->regs.MACH = result >> 32;
-#if 0  
-   tempn = (s32)sh->regs.R[n];
-   tempm = (s32)sh->regs.R[m];
-   if (tempn < 0)
-      tempn = 0 - tempn;
-   if (tempm < 0)
-      tempm = 0 - tempm;
-   if ((s32) (sh->regs.R[n] ^ sh->regs.R[m]) < 0)
-      fnLmL = -1;
-   else
-      fnLmL = 0;
-  
-   temp1 = (u32) tempn;
-   temp2 = (u32) tempm;
-
-   RnL = temp1 & 0x0000FFFF;
-   RnH = (temp1 >> 16) & 0x0000FFFF;
-   RmL = temp2 & 0x0000FFFF;
-   RmH = (temp2 >> 16) & 0x0000FFFF;
-  
-   temp0 = RmL * RnL;
-   temp1 = RmH * RnL;
-   temp2 = RmL * RnH;
-   temp3 = RmH * RnH;
-
-   Res2 = 0;
-   Res1 = temp1 + temp2;
-   if (Res1 < temp1)
-      Res2 += 0x00010000;
-
-   temp1 = (Res1 << 16) & 0xFFFF0000;
-   Res0 = temp0 + temp1;
-   if (Res0 < temp0)
-      Res2++;
-  
-   Res2 = Res2 + ((Res1 >> 16) & 0x0000FFFF) + temp3;
-
-   if (fnLmL < 0)
-   {
-      Res2 = ~Res2;
-      if (Res0 == 0)
-         Res2++;
-      else
-         Res0 =(~Res0) + 1;
-   }
-   sh->regs.MACH = Res2;
-   sh->regs.MACL = Res0;
-#endif
    sh->regs.PC += 2;
    sh->cycles += 2;
 }
@@ -3076,12 +3001,6 @@ void SH2HandleBreakpoints(SH2_struct *context)
 FASTCALL void SH2DebugInterpreterExec(SH2_struct *context, u32 cycles)
 {
   int target_cycle = context->cycles + cycles - context->pre_cycle;
-#if 0 //def SH2_TRACE
-   /* Avoid accumulating leftover cycles multiple times, since the trace
-    * code automatically adds state->cycles to the cycle accumulator when
-    * printing a trace line */
-   sh2_trace_add_cycles(-((s32)context->cycles));
-#endif
 
    if( context->dma_ch0.penerly != 0 ){
 //      LOG("[%s] %d  add DMA Penerlty %d",CurrentSH2->isslave ? "SH2-S" : "SH2-M", CurrentSH2->cycles, context->dma_ch0.penerly);
@@ -3103,9 +3022,6 @@ FASTCALL void SH2DebugInterpreterExec(SH2_struct *context, u32 cycles)
 #endif
       SH2HandleBreakpoints(context);
 
-#if 0 //def SH2_TRACE
-      sh2_trace(context, context->regs.PC);
-#endif
 
 #ifdef SH2_UBC
       if (context->onchip.BBRA & (BBR_CPA_CPU | BBR_IDA_INST | BBR_RWA_READ)) // Break on cpu, instruction, read cycles
@@ -3172,9 +3088,6 @@ FASTCALL void SH2DebugInterpreterExec(SH2_struct *context, u32 cycles)
 #endif
    }
 
-#if 0 //def SH2_TRACE
-   sh2_trace_add_cycles(context->cycles);
-#endif
    context->pre_cycle = context->cycles - target_cycle;
 }
 

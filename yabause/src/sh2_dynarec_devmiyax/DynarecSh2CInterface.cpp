@@ -800,69 +800,10 @@ int DebugEachClock() {
   //CurrentSH2->cycles = DynarecSh2::CurrentContext->GET_COUNT(); // ->SysReg[4];
   //CurrentSH2->regs.PC = DynarecSh2::CurrentContext->GET_PC();
 
-#if 0
-  u32 pc = DynarecSh2::CurrentContext->GET_PC();
-  u16 inst = memGetWord(pc);
-  s32 m = INSTRUCTION_C(inst);
-  s32 n = INSTRUCTION_B(inst);
 
-  LOG("%08X: rotcrout R%d=%08X, SR=%08X\n", 
-    DynarecSh2::CurrentContext->GET_PC(), 
-    n,DynarecSh2::CurrentContext->GetGenRegPtr()[n], 
-    DynarecSh2::CurrentContext->GET_SR());
-#endif
 
-#if 0  
-  LOG("%08X: subc R%d=%08X R%d=%08X SR=%08X\n", 
-    DynarecSh2::CurrentContext->GET_PC(), 
-    m,DynarecSh2::CurrentContext->GetGenRegPtr()[m], 
-    n,DynarecSh2::CurrentContext->GetGenRegPtr()[n], 
-    DynarecSh2::CurrentContext->GET_SR());
-#endif
 
-#if 0
-if( DynarecSh2::CurrentContext->GET_PC() >= 0x0602E3C2 &&  DynarecSh2::CurrentContext->GET_PC() < 0x0602E468 ) {
-   u32 addrn = DynarecSh2::CurrentContext->GetGenRegPtr()[6]-4;
-   u32 addrm = DynarecSh2::CurrentContext->GetGenRegPtr()[7]-4;
-   printf("%08X: MACL R[%d]=%08X@%08X,R[%d]=%08X@%08X,MACH=%08X,MACL=%08X\n",
-      DynarecSh2::CurrentContext->GET_PC(),
-      6,addrn,MappedMemoryReadLong(addrn),
-      7,addrm,MappedMemoryReadLong(addrm),
-      DynarecSh2::CurrentContext->GET_MACH(),
-      DynarecSh2::CurrentContext->GET_MACL()
-   );
-}
-#endif
 
-#if 0
-  #define INSTRUCTION_B(x) ((x & 0x0F00) >> 8)
-  #define INSTRUCTION_C(x) ((x & 0x00F0) >> 4)
-
-  u32 pc = DynarecSh2::CurrentContext->GET_PC();
-  u16 inst = memGetWord(pc);
-  s32 m = INSTRUCTION_C(inst);
-  s32 n = INSTRUCTION_B(inst);
-  printf("%08X: DIV0S %04X R[%d]:%08X,R[%d]:%08X,SR:%08X\n", 
-    DynarecSh2::CurrentContext->GET_PC(), 
-    inst,
-    m,DynarecSh2::CurrentContext->GetGenRegPtr()[m], 
-    n,DynarecSh2::CurrentContext->GetGenRegPtr()[n], 
-    DynarecSh2::CurrentContext->GET_SR());
-#endif
-
-#if 0
-u32 pc = DynarecSh2::CurrentContext->GET_PC();
-if( pc == 0x060133C8 ) {
-  u16 inst = memGetWord(pc);
-  s32 m = INSTRUCTION_C(inst);
-  s32 n = INSTRUCTION_B(inst);
-  printf("%08X: DIV1(O) m:%08X,n:%08X,SR:%08X\n", 
-    DynarecSh2::CurrentContext->GET_PC(), 
-    DynarecSh2::CurrentContext->GetGenRegPtr()[m], 
-    DynarecSh2::CurrentContext->GetGenRegPtr()[n], 
-    DynarecSh2::CurrentContext->GET_SR());
-}
-#endif
 
 
 #ifdef DMPHISTORY

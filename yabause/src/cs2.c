@@ -2441,14 +2441,6 @@ void Cs2CalculateActualSize(void) {
   u16 cassectoffset;
   u16 casnumsect;
 
-#if 0
-  if (Cs2Area->status == CDB_STAT_SEEK){
-	  Cs2Area->calcsize = CDC_ACTSIZ_ERR;
-	  doCDReport(Cs2Area->status);
-	  Cs2Area->reg.HIRQ |= CDB_HIRQ_CMOK;
-	  return;
-  }
-#endif
 
   cassectoffset = Cs2Area->reg.CR2;
   casbufno = Cs2Area->reg.CR3 >> 8;

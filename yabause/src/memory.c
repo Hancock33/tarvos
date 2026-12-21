@@ -480,22 +480,6 @@ static void FASTCALL BiosRomMemoryWriteLong(UNUSED u32 addr, UNUSED u32 val)
 
 static u8 FASTCALL BupRamMemoryReadByte(u32 addr)
 {
-#if 0
-  // maped memory is better
-  if (BupRam == NULL) {
-    if ((addr&0x0FFFFFFF) >= tweak_backup_file_addr) {
-      addr = (addr & 0x0FFFFFFF) - tweak_backup_file_addr;
-      if (addr >= tweak_backup_file_size) {
-        return 0;
-      }
-    }
-    else {
-      addr = (addr & 0xFFFF);
-    }
-    fseek(pbackup, addr, 0);
-    return fgetc(pbackup);
-  }
-#endif
   if (yabsys.extend_backup ) {
 
      //if( yabsys.emulatebios == 1 ) {
@@ -536,23 +520,6 @@ static u32 FASTCALL BupRamMemoryReadLong(USED_IF_DEBUG u32 addr)
 //////////////////////////////////////////////////////////////////////////////
 static void FASTCALL BupRamMemoryWriteByte(u32 addr, u8 val)
 {
-#if 0
-  // maped memory is better
-  if (BupRam == NULL) {
-    if ((addr & 0x0FFFFFFF) >= tweak_backup_file_addr) {
-      addr = ((addr & 0x0FFFFFFF) - tweak_backup_file_addr)|0x01;
-    }else {
-      addr = (addr & 0xFFFF) | 0x1;
-    }
-    fseek(pbackup, addr, 0);
-    fputc(val, pbackup);
-    fflush(pbackup);
-  }
-  else {
-    T1WriteByte(BupRam, (addr & 0xFFFF) | 0x1, val);
-    BupRamWritten = 1;  
-  }
-#endif
   if (yabsys.extend_backup ) {
      //if( yabsys.emulatebios == 1 ) {
         addr = (addr&0x0FFFFFFF) - tweak_backup_file_addr;
@@ -742,10 +709,6 @@ void MappedMemoryInit()
      &BupRamMemoryWriteLong);
 }
 
-#if 0
-#define GET_MEM_CYCLE_W *cycle = 0;
-#define GET_MEM_CYCLE_R *cycle = 0;
-#else
 INLINE int getVramCycle(u32 addr) {
   if (yabsys.LineCount >= yabsys.VBlankLineCount) { 
     return 16;
@@ -802,48 +765,7 @@ INLINE u32 getMemClock(u32 addr) {
 }
 
 
-#endif
 
-#if 0
-inline u32 getMemCycle(u32 addr) {
-  switch (addr & 0xFFF00000) {
-  case 0x26000000: // High
-    return 7;
-    break;
-  case 0x20200000: // Low
-    return 7; 
-    break;
-  case 0x25A00000: // SOUND RAM
-  case 0x25B00000: // SOUND REG
-    return 30;
-    break;
-  case 0x25C00000: // VDP1 RAM
-    return 7;
-  case 0x25D00000: // VDP1 REG
-    return 7;
-    break;
-  case 0x25E00000: // VDP2 RAM
-    if (yabsys.LineCount >= yabsys.VBlankLineCount) {
-      return 7;
-    }
-    else {
-      return 80;
-    }
-    break;
-  case 0x25F00000: // VDP2 REG
-    return 2;
-    break;
-  case 0x06000000: // High
-  case 0x00200000: // Low
-    return 0;
-    break;
-  default:
-    return 0;
-    break;
-  }
-  return 1;
-}
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 #if CACHE_ENABLE
@@ -1193,9 +1115,6 @@ void FASTCALL MappedMemoryWriteWord(u32 addr, u16 val, u32 * cycle )
    }
 }
 
-#if 0  
-extern FILE * slogp;
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 #if CACHE_ENABLE
@@ -1207,14 +1126,6 @@ void FASTCALL MappedMemoryWriteLongNocache(u32 addr, u32 val , u32 * cycle)
 void FASTCALL MappedMemoryWriteLong(u32 addr, u32 val, u32 * cycle )
 #endif
 {
-#if 0   
-   if( (addr & 0x0FFFFFFF) == 0x060f9600){
-     LOG("[%s] %d Write %zu-byte write of 0x%08x to 0x%08x PC=%08X frame=%d:%d", CurrentSH2->isslave ? "SH2-S" : "SH2-M", CurrentSH2->cycles, 4, val, addr, CurrentSH2->regs.PC, yabsys.frame_count, yabsys.LineCount);
-      //if (slogp != NULL){
-      //   fprintf(slogp, "%08X: CPU write 0x%08X = %d(0x%08X)\n", CurrentSH2->regs.PC, addr, val,val );
-      //}
-   }
-#endif
 
    if (cycle != NULL) {
      *cycle = getMemClock(addr);

@@ -157,9 +157,6 @@ union ScspDspInstruction {
       u64 yrl : 1;
       u64 shift0 : 1;
       u64 shift1 : 1;
-#if 0
-      u64 shift : 2;
-#endif
       u64 frcl : 1;
       u64 adrl : 1;
       u64 ewa : 4;

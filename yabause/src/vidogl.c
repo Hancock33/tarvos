@@ -3459,14 +3459,6 @@ static u32 FASTCALL DoColorOffset(void *info, u32 pixel)
   return pixel;
 }
 
-#if 0
-static u32 FASTCALL DoColorOffset(void *info, u32 pixel)
-{
-  return COLOR_ADD(pixel, ((vdp2draw_struct *)info)->cor,
-    ((vdp2draw_struct *)info)->cog,
-    ((vdp2draw_struct *)info)->cob);
-}
-#endif
 
 
 
@@ -3980,19 +3972,8 @@ static void Vdp2DrawRotation_in(RBGDrawInfo * rbg) {
   j = 0.0f;
   for (int jj = 0; jj< rbg->vres; jj++)
   {
-#if 0 // PERLINE
-    Vdp2 * regs = Vdp2RestoreRegs(j, Vdp2Lines);
-#endif
 
     if (rgb_type == 0) {
-#if 0 // PERLINE
-      paraA.charaddr = (regs->MPOFR & 0x7) * 0x20000;
-      ReadPlaneSizeR(&paraA, regs->PLSZ >> 8);
-      for (i = 0; i < 16; i++) {
-        paraA.PlaneAddr(info, i, regs);
-        paraA.PlaneAddrv[i] = info->addr;
-      }
-#endif
       paraA.Xsp = paraA.A * ((paraA.Xst + paraA.deltaXst * j) - paraA.Px) +
       paraA.B * ((paraA.Yst + paraA.deltaYst * j) - paraA.Py) +
       paraA.C * (paraA.Zst - paraA.Pz);
@@ -4005,25 +3986,6 @@ static void Vdp2DrawRotation_in(RBGDrawInfo * rbg) {
     }
     if (rbg->useb)
     {
-#if 0 // PERLINE
-      Vdp2ReadRotationTable(1, &paraB, regs, Vdp2Ram);
-      paraB.dx = paraB.A * paraB.deltaX + paraB.B * paraB.deltaY;
-      paraB.dy = paraB.D * paraB.deltaX + paraB.E * paraB.deltaY;
-      paraB.Xp = paraB.A * (paraB.Px - paraB.Cx) + paraB.B * (paraB.Py - paraB.Cy)
-        + paraB.C * (paraB.Pz - paraB.Cz) + paraB.Cx + paraB.Mx;
-      paraB.Yp = paraB.D * (paraB.Px - paraB.Cx) + paraB.E * (paraB.Py - paraB.Cy)
-        + paraB.F * (paraB.Pz - paraB.Cz) + paraB.Cy + paraB.My;
-
-      ReadPlaneSize(info, regs->PLSZ >> 12);
-      ReadPatternData(info, regs->PNCN0, regs->CHCTLA & 0x1);
-
-      paraB.charaddr = (regs->MPOFR & 0x70) * 0x2000;
-      ReadPlaneSizeR(&paraB, regs->PLSZ >> 12);
-      for (i = 0; i < 16; i++) {
-        paraB.PlaneAddr(info, i, regs);
-        paraB.PlaneAddrv[i] = info->addr;
-      }
-#endif
       paraB.Xsp = paraB.A * ((paraB.Xst + paraB.deltaXst * j) - paraB.Px) +
         paraB.B * ((paraB.Yst + paraB.deltaYst * j) - paraB.Py) +
         paraB.C * (paraB.Zst - paraB.Pz);
@@ -5001,9 +4963,6 @@ void VIDOGLVdp1DistortedSpriteDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
   sprite.vertices[5] = (s16)cmd.CMDYC;
   sprite.vertices[6] = (s16)cmd.CMDXD;
   sprite.vertices[7] = (s16)cmd.CMDYD;
-#if 0
-  isSquare = 0;
-#else
 
   if (sprite.vertices[1] == sprite.vertices[3] &&
     sprite.vertices[3] == sprite.vertices[5] &&
@@ -5081,25 +5040,6 @@ void VIDOGLVdp1DistortedSpriteDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
       }
     }
   }
-#if 0
-  // Line Polygon
-  if ((sprite.vertices[1] == sprite.vertices[3]) &&
-    (sprite.vertices[3] == sprite.vertices[5]) &&
-    (sprite.vertices[5] == sprite.vertices[7])) {
-    sprite.vertices[5] += 1;
-    sprite.vertices[7] += 1;
-    isSquare = 1;
-  }
-  // Line Polygon
-  if ((sprite.vertices[0] == sprite.vertices[2]) &&
-    (sprite.vertices[2] == sprite.vertices[4]) &&
-    (sprite.vertices[4] == sprite.vertices[6])) {
-    sprite.vertices[4] += 1;
-    sprite.vertices[6] += 1;
-    isSquare = 1;
-  }
-#endif
-#endif
 
 
   sprite.vertices[0] = (sprite.vertices[0] + Vdp1Regs->localX) * vdp1wratio;
@@ -5315,67 +5255,8 @@ void VIDOGLVdp1PolygonDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
       sprite.vertices[(((lt_index + 3) & 0x03) << 1) + 1] += 0;
     }
 
-#if 0
-    for (i = 0; i < 4; i++) {
-      if (i != lt_index) {
-        // vectorize
-        float dx = sprite.vertices[(i << 1) + 0] - sprite.vertices[((lt_index) << 1) + 0];
-        float dy = sprite.vertices[(i << 1) + 1] - sprite.vertices[((lt_index) << 1) + 1];
-        float nx;
-        float ny;
-
-        if (sprite.vertices[(i << 1) + 1] == 78) {
-          int a = 0;
-        }
-
-        // normalize
-        float len = fabsf(sqrtf(dx*dx + dy*dy));
-        if (len <= EPSILON) {
-          continue;
-        }
-        nx = dx / len;
-        ny = dy / len;
-#if 0
-        if (nx >= EPSILON) { nx = 5.0f; }
-        else if (nx <= -EPSILON) { nx = -5.0f; }
-        else nx = 0.0f;
-
-        if (ny >= EPSILON) { ny = 5.0f; }
-        else if (ny <= -EPSILON) { ny = -5.0f; }
-        else ny = 0.0f;
-#endif
-
-        if (nx >= EPSILON &&  nx < 1.0) { nx = 1.0; }
-        else if (nx <= -EPSILON && nx > -1.0) { nx = -1.0; }
-        if (ny >= EPSILON &&  ny < 1.0) { ny = 1.0; }
-        else if (ny <= -EPSILON && ny > -1.0) { ny = -1.0; }
-
-        // expand vertex
-        sprite.vertices[(i << 1) + 0] += nx;
-        sprite.vertices[(i << 1) + 1] += ny;
-      }
-    }
-#endif
   }
 
-#if 0
-  // Line Polygon
-  if ((sprite.vertices[1] == sprite.vertices[3]) && // Y1 == Y2
-    (sprite.vertices[3] == sprite.vertices[5]) && // Y2 == Y3
-    (sprite.vertices[5] == sprite.vertices[7]))   // Y3 == Y4
-  {
-    sprite.vertices[7] += 1;
-    sprite.vertices[5] += 1;
-  }
-
-  // Line Polygon
-  if ((sprite.vertices[0] == sprite.vertices[2]) &&
-    (sprite.vertices[2] == sprite.vertices[4]) &&
-    (sprite.vertices[4] == sprite.vertices[6])) {
-    sprite.vertices[4] += 1;
-    sprite.vertices[6] += 1;
-  }
-#endif
 
 #ifdef PERFRAME_LOG
   if (ppfp != NULL) {
@@ -5438,41 +5319,6 @@ void VIDOGLVdp1PolygonDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
 
   int spd = ((CMDPMOD & 0x40) != 0);
 
-#if 0
-  // Pallet mode
-  if (IS_REPLACE(CMDPMOD) && color == 0)
-  {
-    if (spd) {
-      sprite.blendmode = VDP1_COLOR_SPD;
-    }
-
-    YglQuadGrowShading(&sprite, &texture, NULL, NULL);
-    alpha = 0x0;
-    alpha |= priority;
-    *texture.textdata = SAT2YAB1(alpha, color);
-    return;
-  }
-
-  // RGB mode
-  if (color & 0x8000) {
-
-    if (spd) {
-      sprite.blendmode = VDP1_COLOR_SPD;
-    }
-
-    int vdp1spritetype = fixVdp2Regs->SPCTL & 0xF;
-    if (color != 0x8000 || vdp1spritetype < 2 || (vdp1spritetype < 8 && !(fixVdp2Regs->SPCTL & 0x10))) {
-    }
-    else {
-      YglQuadGrowShading(&sprite, &texture, NULL, NULL);
-      alpha = 0;
-      alpha |= priority;
-      *texture.textdata = SAT2YAB1(alpha, color);
-      return;
-    }
-  }
-
-#endif
 
   alpha = 0xF8;
   if (IS_REPLACE(CMDPMOD)) {
@@ -5513,53 +5359,6 @@ void VIDOGLVdp1PolygonDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
   Vdp1ReadCommand(&cmd, Vdp1Regs->addr, Vdp1Ram);
   *texture.textdata = Vdp1ReadPolygonColor(&cmd);
 
-#if 0
-  if (fixVdp2Regs->SDCTL & 0x100) {
-  }
-
-  /*
-  if( (CMDPMOD & 0x100) || (CMDPMOD & 0x7) == 0x3)
-  {
-     alpha = 0x80;
-  }
-  */
-
-  int colorcl;
-  int nromal_shadow;
-  Vdp1ReadPriority(&cmd, &priority, &colorcl, &nromal_shadow);
-  if ((color & 0x8000) && (fixVdp2Regs->SPCTL & 0x20)) {
-
-    int SPCCCS = (fixVdp2Regs->SPCTL >> 12) & 0x3;
-    if (((fixVdp2Regs->CCCTL >> 6) & 0x01) == 0x01)
-    {
-      switch (SPCCCS)
-      {
-      case 0:
-        if (priority <= ((fixVdp2Regs->SPCTL >> 8) & 0x07))
-          alpha = 0xF8 - ((colorcl << 3) & 0xF8);
-        break;
-      case 1:
-        if (priority == ((fixVdp2Regs->SPCTL >> 8) & 0x07))
-          alpha = 0xF8 - ((colorcl << 3) & 0xF8);
-        break;
-      case 2:
-        if (priority >= ((fixVdp2Regs->SPCTL >> 8) & 0x07))
-          alpha = 0xF8 - ((colorcl << 3) & 0xF8);
-        break;
-      case 3:
-        alpha = 0xF8 - ((colorcl << 3) & 0xF8);
-        break;
-      }
-    }
-    alpha |= priority;
-    //*texture.textdata = SAT2YAB1(alpha, color);
-    *texture.textdata = VDP1COLOR(0, colorcl, priority, 0, VDP1COLOR16TO24(color));
-
-  }
-  else {
-    *texture.textdata = VDP1COLOR(1, colorcl, priority, 0, color);
-  }
-#endif
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -6008,43 +5807,6 @@ void VIDOGLVdp1LineDraw(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
   Vdp1ReadCommand(&cmd, Vdp1Regs->addr, Vdp1Ram);
   *texture.textdata = Vdp1ReadPolygonColor(&cmd);
 
-#if 0
-  if (color == 0)
-  {
-    alpha = 0;
-    priority = 0;
-  }
-  else {
-    alpha = 0xF8;
-    if (CMDPMOD & 0x100)
-    {
-      alpha = 0x80;
-    }
-  }
-  alpha |= priority;
-
-
-
-  if (color & 0x8000 && (fixVdp2Regs->SPCTL & 0x20)) {
-    int SPCCCS = (fixVdp2Regs->SPCTL >> 12) & 0x3;
-    if (SPCCCS == 0x03) {
-      int colorcl;
-      int nromal_shadow;
-      Vdp1ReadPriority(&cmd, &priority, &colorcl, &nromal_shadow);
-      u32 talpha = 0xF8 - ((colorcl << 3) & 0xF8);
-      talpha |= priority;
-      *texture.textdata = SAT2YAB1(talpha, color);
-    }
-    else {
-      alpha |= priority;
-      *texture.textdata = SAT2YAB1(alpha, color);
-    }
-  }
-  else {
-    Vdp1ReadCommand(&cmd, Vdp1Regs->addr, Vdp1Ram);
-    *texture.textdata = Vdp1ReadPolygonColor(&cmd);
-  }
-#endif
 }
 
 //////////////////////////////////////////////////////////////////////////////

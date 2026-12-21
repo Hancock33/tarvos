@@ -307,35 +307,6 @@ int YglCalcTextureQ(
   float q1, q3, q4, qw;
   float dx, w;
   float ww;
-#if 0
-   // fast calculation for triangle
-   if (( pnts[2*0+0] == pnts[2*1+0] ) && ( pnts[2*0+1] == pnts[2*1+1] )) {
-      q[0] = 1.0f;
-      q[1] = 1.0f;
-      q[2] = 1.0f;
-      q[3] = 1.0f;
-      return 0;
-
-   } else if (( pnts[2*1+0] == pnts[2*2+0] ) && ( pnts[2*1+1] == pnts[2*2+1] ))  {
-      q[0] = 1.0f;
-      q[1] = 1.0f;
-      q[2] = 1.0f;
-      q[3] = 1.0f;
-      return 0;
-   } else if (( pnts[2*2+0] == pnts[2*3+0] ) && ( pnts[2*2+1] == pnts[2*3+1] ))  {
-      q[0] = 1.0f;
-      q[1] = 1.0f;
-      q[2] = 1.0f;
-      q[3] = 1.0f;
-      return 0;
-   } else if (( pnts[2*3+0] == pnts[2*0+0] ) && ( pnts[2*3+1] == pnts[2*0+1] )) {
-      q[0] = 1.0f;
-      q[1] = 1.0f;
-      q[2] = 1.0f;
-      q[3] = 1.0f;
-      return 0;
-   }
-#endif
   p1[0] = pnts[0];
   p1[1] = pnts[1];
   p2[0] = pnts[2];
@@ -575,20 +546,6 @@ void YglTMReset(YglTextureManager *tm)
   tm->yMax = 0;
 }
 
-#if 0
-void YglTMReserve(YglTextureManager * tm, unsigned int w, unsigned int h){
-
-  if (tm->width < w){
-    YGLDEBUG("can't allocate texture: %dx%d\n", w, h);
-    YglTMRealloc(tm, w, tm->height);
-  }
-  if ((tm->height - tm->currentY) < h) {
-    YGLDEBUG("can't allocate texture: %dx%d\n", w, h);
-    YglTMRealloc(tm, tm->width, tm->height + (h * 2));
-    return;
-  }
-}
-#endif
 
 void YglTmPush(YglTextureManager *tm)
 {
@@ -1117,20 +1074,12 @@ static void YglVdp1ReadBack(void)
       _Ygl->sync = 0;
     }
 
-#if 0
-    glBindFramebuffer(GL_FRAMEBUFFER, _Ygl->vdp1fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _Ygl->vdp1FrameBuff[_Ygl->drawframe], 0);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, _Ygl->vdp1fbo);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _Ygl->smallfbo);
-    glBlitFramebuffer(0, 0, GlWidth, GlHeight, 0, 0, _Ygl->rwidth, _Ygl->rheight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-#else
     int params[4];
     glGetIntegerv(GL_VIEWPORT, params);
     glViewport(0, 0, _Ygl->rwidth, _Ygl->rheight);
     glScissor(0, 0, _Ygl->rwidth, _Ygl->rheight);
     glDisable(GL_SCISSOR_TEST);
     YglBlitFramebuffer(_Ygl->vdp1FrameBuff[_Ygl->drawframe], _Ygl->smallfbo, (float)_Ygl->rwidth / (float)_Ygl->width, (float)_Ygl->rheight / (float)_Ygl->height);
-#endif
     YGLLOG("VIDOGLVdp1ReadFrameBuffer %d\n", _Ygl->drawframe);
     FrameProfileAdd("ReadFrameBuffer unlock");
     glBindFramebuffer(GL_FRAMEBUFFER, _Ygl->smallfbo);
@@ -3277,16 +3226,6 @@ void YglEraseWriteVDP1(void) {
   {
     int shadow, normalshadow, colorcalc = 0;
     Vdp1ProcessSpritePixel(Vdp2Regs->SPCTL & 0xF, &color, &shadow, &normalshadow, &priority, &colorcalc);
-#if 0
-    priority = ((u8 *)&Vdp2Regs->PRISA)[priority] & 0x7;
-    if (color == 0) {
-      alpha = 0;
-      priority = 0;
-    }
-    else{
-      alpha = 0xF8;
-    }
-#endif
     alpha = VDP1COLOR(1, colorcalc, priority, 0, 0);
     alpha >>= 24;
   }
@@ -3988,15 +3927,6 @@ void YglRenderFrameBuffer(int from, int to)
   glVertexAttribPointer(_Ygl->renderfb.texcoordp, 2, GL_FLOAT, GL_FALSE, 0, (GLvoid *)texcord);
   glDrawArrays(GL_TRIANGLES, 0, 6);
 
-#if 0
-   if (is_addcolor == 1){
-     Ygl_uniformVDP2DrawFramebuffer_addcolor_shadow(&_Ygl->renderfb, (float)(from) / 10.0f, (float)(to) / 10.0f, offsetcol);
-     glUniformMatrix4fv(_Ygl->renderfb.mtxModelView, 1, GL_FALSE, (GLfloat*)result.m);
-     glVertexAttribPointer(_Ygl->renderfb.vertexp, 2, GL_INT, GL_FALSE, 0, (GLvoid *)vertices);
-     glVertexAttribPointer(_Ygl->renderfb.texcoordp, 2, GL_FLOAT, GL_FALSE, 0, (GLvoid *)texcord);
-     glDrawArrays(GL_TRIANGLES, 0, 6);
-   }
-#endif
 
   if (bwin0 || bwin1 || bwinsp)
   {
@@ -4179,27 +4109,6 @@ void YglRender(void)
 
   // This is workaround for Azel disc 2
   // Only top and second prioriy pixel is calculated
-#if 0 // There are many regressions...
-   int lowpri = -1;
-   int hitcnt = 0;
-   if ( (fixVdp2Regs->CCCTL & 0x500) == 0x100 ) {
-     for (i = _Ygl->depth; i > 0 ; i--)
-     {
-       level = _Ygl->levels + i;
-       if (level->prgcurrent != 0) {
-         for (j = (level->prgcurrent + 1); j > 0 ; j--) {
-           if (level->prg[j].blendmode & VDP2_CC_ADD) {
-             lowpri = i;
-             hitcnt++;
-           }
-         }
-       }
-     }
-     if (hitcnt < 3) {
-       lowpri = -1;
-     }
-   }
-#endif
 
   // 12.14 CCRTMD                               // TODO: MSB perpxel transparent is not uported yet
   if (((Vdp2Regs->CCCTL >> 9) & 0x01) == 0x01 /*&& ((Vdp2Regs->SPCTL >> 12) & 0x3 != 0x03)*/)
@@ -4817,12 +4726,6 @@ u32 *YglGetColorRamPointer()
   {
     glGetError();
     glGenTextures(1, &_Ygl->cram_tex);
-#if 0
-    glGenBuffers(1, &_Ygl->cram_tex_pbo);
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _Ygl->cram_tex_pbo);
-    glBufferData(GL_PIXEL_UNPACK_BUFFER, 2048 * 4, NULL, GL_DYNAMIC_DRAW);
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-#endif
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     glBindTexture(GL_TEXTURE_2D, _Ygl->cram_tex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
@@ -4842,17 +4745,6 @@ u32 *YglGetColorRamPointer()
 
   if (_Ygl->cram_tex_buf == NULL)
   {
-#if 0
-    glBindTexture(GL_TEXTURE_2D, _Ygl->cram_tex);
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _Ygl->cram_tex_pbo);
-    _Ygl->cram_tex_buf = (u32 *)glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, 2048 * 4, GL_MAP_WRITE_BIT /*| GL_MAP_INVALIDATE_BUFFER_BIT*/);
-    if ((error = glGetError()) != GL_NO_ERROR)
-    {
-      YGLLOG("Fail to init YglTM->lincolor_buf %04X", error);
-      return NULL;
-    }
-    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-#endif
     _Ygl->cram_tex_buf = malloc(2048 * 4);
     memset(_Ygl->cram_tex_buf, 0, 2048 * 4);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 2048, 1, GL_RGBA, GL_UNSIGNED_BYTE, _Ygl->cram_tex_buf);
@@ -4935,21 +4827,12 @@ void YglUpdateColorRam()
     _Ygl->colupd_max_addr &= 0xFFF;
     const u32 start_addr = (_Ygl->colupd_min_addr >> index_shft);
     const u32 size = ((_Ygl->colupd_max_addr - _Ygl->colupd_min_addr) >> index_shft) + 1;
-#if 0
-    glTexSubImage2D(GL_TEXTURE_2D,
-      0,
-      0, 0,
-      2048, 1,
-      GL_RGBA, GL_UNSIGNED_BYTE,
-      buf);
-#else
     glTexSubImage2D(GL_TEXTURE_2D,
                     0,
                     start_addr, 0,
                     size, 1,
                     GL_RGBA, GL_UNSIGNED_BYTE,
                     &buf[start_addr]);
-#endif
     _Ygl->colupd_min_addr = 0xFFFFFFFF;
     _Ygl->colupd_max_addr = 0x00000000;
   }
@@ -5042,11 +4925,6 @@ u32 *YglGetBackColorPointer()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   }
   glBindTexture(GL_TEXTURE_2D, _Ygl->back_tex);
-#if 0
-    if( _Ygl->backcolor_buf == NULL ){
-        _Ygl->backcolor_buf = malloc(512 * 4);
-    }
-#else
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _Ygl->back_pbo);
   if (_Ygl->backcolor_buf != NULL)
   {
@@ -5059,7 +4937,6 @@ u32 *YglGetBackColorPointer()
     return NULL;
   }
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
-#endif
 
   return _Ygl->backcolor_buf;
 }
@@ -5068,15 +4945,11 @@ void YglSetBackColor(int size)
 {
 
   glBindTexture(GL_TEXTURE_2D, _Ygl->back_tex);
-#if 0
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, _Ygl->backcolor_buf);
-#else
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, _Ygl->back_pbo);
   glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, 0);
   glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
   _Ygl->backcolor_buf = NULL;
-#endif
   glBindTexture(GL_TEXTURE_2D, 0);
   return;
 }

@@ -1379,15 +1379,6 @@ int CompileBlocks::EmmitCode(Block *page, addrs * ParentT )
   cacheflush((uintptr_t)page->code,(uintptr_t)ptr,0);
 #endif
 
-#if 0 //defined(BUILD_INFO) // Dump code
-  char fname[64];
-  sprintf(fname,"%08X.bin",start_addr);
-   FILE * fp = fopen(fname, "wb");
-  if(fp){
-    fwrite(page->code, sizeof(char), (uintptr_t)ptr - (uintptr_t)page->code, fp);
-    fclose(fp);
-  }
-#endif
 
   return 0;
 }
@@ -1490,13 +1481,6 @@ void DynarecSh2::ExecuteCount( u32 Count ) {
       CurrentSH2->dma_ch1.penerly = 0;
    }   
 
-#if 0
-  // Overflow
-  if (targetcnt < m_pDynaSh2->SysReg[4]){
-    targetcnt = Count + (0xFFFFFFFF - m_pDynaSh2->SysReg[4]) + 1;
-    m_pDynaSh2->SysReg[4] = 0;
-  }
-#endif
 
   m_pDynaSh2->exitcount = targetcnt;
 
@@ -1668,18 +1652,6 @@ inline int DynarecSh2::Execute(){
     }
   }
     
-#if 0
-    static FILE * fp = NULL;
-    char fname[64];
-    sprintf(fname,"/mnt/sdcard/yabause/intlog.txt");
-    if( fp == NULL ) {
-        fp = fopen(fname, "w");
-    }
-    if(fp){
-        fprintf(fp,"\n---dynaExecute %08X----\n", GET_PC());
-        fflush(fp);
-    }
-#endif
 //  if(yabsys.frame_count == 7){
 //    logenable_ = true;
 //  }

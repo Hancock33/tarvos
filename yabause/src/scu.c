@@ -526,39 +526,6 @@ static u32 readgensrc(u8 num)
      else if (num == 0xA) // ALH
        return (u32)(ScuDsp->ALU.all >> 16); ////(u32)((ScuDsp->ALU.all & (u64)(0x0000ffffffff0000))  >> 16);
    }
-#if 0
-   switch(num) {
-      case 0x0: // M0
-         return ScuDsp->MD[0][ScuDsp->CT[0]];
-      case 0x1: // M1
-         return ScuDsp->MD[1][ScuDsp->CT[1]];
-      case 0x2: // M2
-         return ScuDsp->MD[2][ScuDsp->CT[2]];
-      case 0x3: // M3
-         return ScuDsp->MD[3][ScuDsp->CT[3]];
-      case 0x4: // MC0
-         val = ScuDsp->MD[0][ScuDsp->CT[0]];
-         incFlg[0] = 1;
-         return val;
-      case 0x5: // MC1
-         val = ScuDsp->MD[1][ScuDsp->CT[1]];
-         incFlg[1] = 1;
-         return val;
-      case 0x6: // MC2
-         val = ScuDsp->MD[2][ScuDsp->CT[2]];
-         incFlg[2] = 1;
-         return val;
-      case 0x7: // MC3
-         val = ScuDsp->MD[3][ScuDsp->CT[3]];
-         incFlg[3] = 1;
-         return val;
-      case 0x9: // ALL
-         return (u32)ScuDsp->ALU.part.L;
-      case 0xA: // ALH
-         return (u32)((ScuDsp->ALU.all & (u64)(0x0000ffffffff0000))  >> 16);
-      default: break;
-   }
-#endif
    return 0xFFFFFFFF;
 }
 
@@ -900,33 +867,6 @@ void dsp_dma03(scudspregs_struct *sc, u32 inst)
   }
 
 
-#if 0
-    DestinationId = (inst >> 8) & 0x7;
-
-    if (DestinationId > 3)
-    {
-        int incl = 1; //((sc->inst >> 15) & 0x01);
-        for (i = 0; i < Counter; i++)
-        {
-            u32 Adr = (sc->RA0 << 2);
-            sc->ProgramRam[i] = MappedMemoryReadLong(Adr);
-            sc->RA0 += incl;
-        }
-    }
-    else{
-
-        int incl = 1; //((sc->inst >> 15) & 0x01);
-        for (i = 0; i < Counter; i++)
-        {
-            u32 Adr = (sc->RA0 << 2);
-
-            sc->MD[DestinationId][sc->CT[DestinationId]] = MappedMemoryReadLong(Adr);
-            sc->CT[DestinationId]++;
-            sc->CT[DestinationId] &= 0x3F;
-            sc->RA0 += incl;
-        }
-    }
-#endif
     sc->ProgControlPort.part.T0 = 0;
 }
 
@@ -1416,13 +1356,6 @@ void ScuExec(u32 timing) {
          incFlg[3] = 0;
 
          ScuDsp->ALU.all = ScuDsp->AC.all;
-#if 0
-         {
-            char buf[128];
-            ScuDspDisasm(ScuDsp->PC, buf);
-            DSPLOG( "%s ALU=%" PRId64 ",P=%" PRId64 "\n", buf, ScuDsp->ALU.all, ScuDsp->P.all);
-         }
-#endif
          // ALU commands
          switch (instruction >> 26)
          {
