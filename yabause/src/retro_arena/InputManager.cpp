@@ -387,6 +387,7 @@ void InputManager::updateConfig(){
   fin >> j;
   fin.close();
   mapKeys(j);
+  mapMenuInputsFromKeymap(j);
 }
 
 int InputManager::getCurrentPadMode( int user ){
@@ -731,6 +732,15 @@ void InputManager::addJoystickByDeviceIndex(int id)
 
   // add it to our list so we can close it again later
   SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
+
+  // SDL also reports the pads present at start-up as added: keep the
+  // InputConfig already set up for them instead of replacing it with an
+  // empty one
+  if( mJoysticks.find(joyId) != mJoysticks.end() ){
+    SDL_JoystickClose(joy); // SDL_JoystickOpen took another reference
+    return;
+  }
+
   mJoysticks[joyId] = joy;
 
   PADLOG("New JoyID = %d id = %d\n",joyId, id);
@@ -1189,8 +1199,8 @@ bool InputManager::parseEvent(const SDL_Event& ev)
      PerKeyUp( ev.key.keysym.sym | KEYBOARD_MASK );
     return true;
   case SDL_JOYDEVICEADDED:
-    updateConfig();
     addJoystickByDeviceIndex(ev.jdevice.which); // ev.jdevice.which is a device index
+    updateConfig(); // maps the new pad, menu controls included
     return true;
   case SDL_JOYDEVICEREMOVED:
     updateConfig();  
