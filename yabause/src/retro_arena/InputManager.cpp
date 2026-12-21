@@ -617,7 +617,6 @@ void InputManager::init( const std::string & fname )
    
   std::ifstream fin( fname );
   fin >> j;
-  std::cout << std::setw(2) << j << "\n\n";
 
   mapKeys(j);
   mapMenuInputsFromKeymap(j);
@@ -634,7 +633,6 @@ void InputManager::init( const std::string & fname )
     }
     tmp.select_device_ = it->second->getDeviceId();    
     tmp.select_button_ = result.id;
-    printf("select_device_ = %d, select_button_ = %d\n", tmp.select_device_, tmp.select_button_ );
     menu_inputs_.push_back(tmp);
   }
 
@@ -657,7 +655,6 @@ void InputManager::init( const std::string & fname )
     MenuInput tmp;
     tmp.select_device_ = SDL_JoystickGetDeviceInstanceID(device_index);
     tmp.select_button_ = sel["id"].get<int>();
-    printf("%s: select_device_ = %d, select_button_ = %d\n", player, tmp.select_device_, tmp.select_button_ );
     menu_inputs_.push_back(tmp);
   }
 }
@@ -718,7 +715,6 @@ void InputManager::mapMenuInputsFromKeymap( const json & j )
       if( toInput( dev["analogy"], -1, in ) ) cfg->mapInput( "leftanalogup", in );
       if( toInput( dev["analogy"], 1, in ) ) cfg->mapInput( "leftanalogdown", in );
     }
-    printf("%s: menu controls taken from the key map\n", player);
   }
 }
 
@@ -750,12 +746,7 @@ void InputManager::addJoystickByDeviceIndex(int id)
 
   // create the InputConfig
   mInputConfigs[joyId] = new InputConfig(joyId, SDL_JoystickName(joy), guid);
-  if(!loadInputConfig(mInputConfigs[joyId]))
-  {
-    cout << "Added unconfigured joystick " << SDL_JoystickName(joy) << " (GUID: " << guid << ", instance ID: " << joyId << ", device index: " << id << ")." << endl;
-  }else{
-    cout << "Added known joystick " << SDL_JoystickName(joy) << " (instance ID: " << joyId << ", device index: " << id << ")"  << endl;
-  }
+  loadInputConfig(mInputConfigs[joyId]);
 
   // set up the prevAxisValues
   int numAxes = SDL_JoystickNumAxes(joy);
@@ -1092,7 +1083,6 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
       }
     if( SDL_JOYBUTTONUP == ev.type && 
        ( evstr.size() > 0 && (evstr[0]=="b" || evstr[0]=="select") )  ){
-      printf("press back\n");
       if( menu_layer_->onBackButtonPressed() == 0 ){
         SDL_Event event = {};
         event.type = showmenu_;

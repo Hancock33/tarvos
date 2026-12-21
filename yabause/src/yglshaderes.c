@@ -3012,7 +3012,6 @@ int YglInitShader(int id, const GLchar * vertex[], const GLchar * frag[], int fc
 
 int YglProgramInit()
 {
-   YGLLOG("PG_NORMAL\n");
    //
    if (YglInitShader(PG_NORMAL, pYglprg_normal_v, pYglprg_normal_f, 1, NULL, NULL, NULL) != 0)
       return -1;
@@ -3069,7 +3068,6 @@ int YglProgramInit()
 
 
 #if 0
-  YGLLOG("PG_VDP2_MOSAIC\n");
   if (YglInitShader(PG_VDP2_MOSAIC, pYglprg_vdp1_normal_v, pYglprg_mosaic_f, NULL, NULL, NULL) != 0)
     return -1;
   id_mosaic_s_texture = glGetUniformLocation(_prgid[PG_VDP2_MOSAIC], (const GLchar *)"s_texture");
@@ -3089,7 +3087,6 @@ int YglProgramInit()
 
    _prgid[PG_VFP1_ENDUSERCLIP] = _prgid[PG_NORMAL];
 
-   YGLLOG("PG_VDP1_NORMAL\n");
    //
    if (YglInitShader(PG_VDP1_NORMAL, pYglprg_vdp1_normal_v, pYglprg_vdp1_normal_f,1, NULL, NULL, NULL) != 0)
       return -1;
@@ -3101,7 +3098,6 @@ int YglProgramInit()
 
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_GOURAUDSAHDING\n");
 
    if (YglInitShader(PG_VFP1_GOURAUDSAHDING, pYglprg_vdp1_gouraudshading_v, pYglprg_vdp1_gouraudshading_f, 1,NULL, NULL, NULL) != 0)
       return -1;
@@ -3114,14 +3110,12 @@ int YglProgramInit()
    Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_GOURAUDSAHDING_SPD], &id_spd_g);
 
 
-   YGLLOG("PG_VDP2_DRAWFRAMEBUFF --START--\n");
 
    if (YglInitDrawFrameBufferShaders() != 0) {
      return -1;
    }
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_HALFTRANS\n");
 
    //
    if (YglInitShader(PG_VFP1_HALFTRANS, pYglprg_vdp1_halftrans_v, pYglprg_vdp1_halftrans_f, 1, NULL, NULL, NULL) != 0)
@@ -3131,7 +3125,6 @@ int YglProgramInit()
 
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_SHADOW\n");
 
    //
    if (YglInitShader(PG_VFP1_SHADOW, pYglprg_vdp1_shadow_v, pYglprg_vdp1_shadow_f, 1, NULL, NULL, NULL) != 0)
@@ -3144,7 +3137,6 @@ int YglProgramInit()
    shadow.texsize = glGetUniformLocation(_prgid[PG_VFP1_SHADOW], (const GLchar *)"u_texsize");
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_GOURAUDSAHDING_HALFTRANS\n");
 
    if (YglInitShader(PG_VFP1_GOURAUDSAHDING_HALFTRANS, pYglprg_vdp1_gouraudshading_hf_v, pYglprg_vdp1_gouraudshading_hf_f, 1, NULL, NULL, NULL) != 0)
       return -1;
@@ -3152,7 +3144,6 @@ int YglProgramInit()
    Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_GOURAUDSAHDING_HALFTRANS], &id_ght);
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_HALF_LUMINANCE\n");
 
    if (YglInitShader(PG_VFP1_HALF_LUMINANCE, pYglprg_vdp1_half_luminance_v, pYglprg_vdp1_half_luminance_f, 1, NULL, NULL, NULL) != 0)
      return -1;
@@ -3160,7 +3151,6 @@ int YglProgramInit()
    Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_HALF_LUMINANCE], &half_luminance);
 
    //-----------------------------------------------------------------------------------------------------------
-   YGLLOG("PG_VFP1_MESH\n");
 
    if (YglInitShader(PG_VFP1_MESH, pYglprg_vdp1_mesh_v, pYglprg_vdp1_mesh_f, 1, NULL, NULL, NULL) != 0)
      return -1;
@@ -3169,7 +3159,6 @@ int YglProgramInit()
 
 
 
-   YGLLOG("PG_WINDOW\n");
    //
    if (YglInitShader(PG_WINDOW, pYglprg_window_v, pYglprg_window_f, 1, NULL, NULL, NULL) != 0)
       return -1;
@@ -3182,7 +3171,6 @@ int YglProgramInit()
 
    _prgid[PG_VFP1_STARTUSERCLIP] = _prgid[PG_WINDOW];
 
-   YGLLOG("PG_LINECOLOR_INSERT\n");
    //
    if (YglInitShader(PG_LINECOLOR_INSERT, pYglprg_linecol_v, pYglprg_linecol_f, 3,NULL, NULL, NULL) != 0)
      return -1;
@@ -3251,7 +3239,6 @@ int YglTesserationProgramInit()
     
 
   //-----------------------------------------------------------------------------------------------------------
-    YGLLOG("PG_VFP1_GOURAUDSAHDING_TESS");
     if (YglInitShader(PG_VFP1_GOURAUDSAHDING_TESS,
         pYglprg_vdp1_gouraudshading_tess_v,
         pYglprg_vdp1_gouraudshading_f,
@@ -3264,7 +3251,6 @@ int YglTesserationProgramInit()
 
     Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_GOURAUDSAHDING_TESS], &grow_tess);
 
-    YGLLOG("PG_VFP1_GOURAUDSAHDING_SPD_TESS");
     if (YglInitShader(PG_VFP1_GOURAUDSAHDING_SPD_TESS,
       pYglprg_vdp1_gouraudshading_tess_v,
       pYglprg_vdp1_gouraudshading_spd_f,
@@ -3277,7 +3263,6 @@ int YglTesserationProgramInit()
     Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_GOURAUDSAHDING_SPD_TESS], &grow_spd_tess);
 
     //---------------------------------------------------------------------------------------------------------
-    YGLLOG("PG_VFP1_MESH_TESS");
     if (YglInitShader(PG_VFP1_MESH_TESS,
       pYglprg_vdp1_gouraudshading_tess_v,
       pYglprg_vdp1_mesh_f,
@@ -3291,7 +3276,6 @@ int YglTesserationProgramInit()
 
 
     //---------------------------------------------------------------------------------------------------------
-    YGLLOG("PG_VFP1_GOURAUDSAHDING_HALFTRANS_TESS");
     if (YglInitShader(PG_VFP1_GOURAUDSAHDING_HALFTRANS_TESS,
       pYglprg_vdp1_gouraudshading_tess_v,
       pYglprg_vdp1_gouraudshading_hf_f,
@@ -3304,7 +3288,6 @@ int YglTesserationProgramInit()
     Ygl_Vdp1CommonGetUniformId(_prgid[PG_VFP1_GOURAUDSAHDING_HALFTRANS_TESS], &id_ght_tess);
 
     //---------------------------------------------------------------------------------------------------------
-    YGLLOG("PG_VFP1_SHADOW_TESS");
     if (YglInitShader(PG_VFP1_SHADOW_TESS,
       pYglprg_vdp1_gouraudshading_tess_v,
       pYglprg_vdp1_shadow_f,
@@ -3323,7 +3306,6 @@ int YglTesserationProgramInit()
     shadow_tess.texsize = glGetUniformLocation(_prgid[PG_VFP1_SHADOW_TESS], (const GLchar *)"u_texsize");
 
     //---------------------------------------------------------------------------------------------------------
-    YGLLOG("PG_VFP1_HALFTRANS_TESS");
     if (YglInitShader(PG_VFP1_HALFTRANS_TESS,
       pYglprg_vdp1_gouraudshading_tess_v,
       pYglprg_vdp1_halftrans_f,

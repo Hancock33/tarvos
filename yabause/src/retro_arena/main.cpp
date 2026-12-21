@@ -188,13 +188,11 @@ void YuiSwapBuffers(void)
 }
 
 int YuiRevokeOGLOnThisThread(){
-  LOG("revoke thread\n");
   SDL_GL_MakeCurrent(wnd,nullptr);
   return 0;
 }
 
 int YuiUseOGLOnThisThread(){
-  LOG("use thread\n");
   SDL_GL_MakeCurrent(wnd,glc);
   return 0;
 }
@@ -416,10 +414,6 @@ int main(int argc, char** argv)
     return -1;
   }
 
-  printf("context renderer string: \"%s\"\n", glGetString(GL_RENDERER));
-  printf("context vendor string: \"%s\"\n", glGetString(GL_VENDOR));
-  printf("version string: \"%s\"\n", glGetString(GL_VERSION));
-  printf("Extentions: %s\n",glGetString(GL_EXTENSIONS));
 
   inputmng->init(g_keymap_filename);
   menu = new MenuScreen(wnd,width,height, g_keymap_filename, cdpath);

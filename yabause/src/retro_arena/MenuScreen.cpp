@@ -51,7 +51,7 @@ using namespace std;
 #include "yabause.h"
 
 //#define MENU_LOG
-#define MENU_LOG printf
+#define MENU_LOG(...)
 
 
 extern int g_EnagleFPS;
@@ -393,7 +393,6 @@ void MenuScreen::showSaveStateDialog( Popup *popup ){
     img_stream << i;
     img_stream << ".yss";
 
-    printf("Checking %s \n", img_stream.str().c_str() );
     if( fs::exists( img_stream.str() ) ){
       auto ftime = fs::last_write_time(img_stream.str());
       namespace chrono = std::chrono;
@@ -402,8 +401,6 @@ void MenuScreen::showSaveStateDialog( Popup *popup ){
       const tm* lt = std::localtime(&t);
       std::ostringstream ss;
       stream << "  " << std::put_time(lt, "%c");
-      printf("%s",stream.str().c_str());
-      printf("\n");
     }
 
     Button *tmp = new Button(popup, stream.str() );
@@ -455,7 +452,6 @@ void MenuScreen::showLoadStateDialog( Popup *popup ){
     img_stream << i;
     img_stream << ".yss";
 
-    printf("Checking %s \n", img_stream.str().c_str() );
     if( fs::exists( img_stream.str() ) ){
       auto ftime = fs::last_write_time(img_stream.str());
       namespace chrono = std::chrono;
@@ -464,8 +460,6 @@ void MenuScreen::showLoadStateDialog( Popup *popup ){
       const tm* lt = std::localtime(&t);
       std::ostringstream ss;
       stream << "  " << std::put_time(lt, "%c");
-      printf("%s",stream.str().c_str());
-      printf("\n");
 
       Button *tmp = new Button(popup, stream.str() );
       tmp->setCallback([this,i,popup]() { 
@@ -645,7 +639,6 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
     if( selguid  == key_string ){
       selindex = index;
     }
-    printf("listguid = %d:%s\n", index, key_string.c_str() );
     index++;
     items.push_back( key_string );
     itemsShort.push_back(SDL_JoystickName(joy));
@@ -655,7 +648,6 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
   if( selindex != -1 ){
     cb->setSelectedIndex(selindex);
   }
-  printf("selguid = %d:%s\n", selindex, selguid.c_str() );
 
   Popup *cbpopup = cb->popup(); 
   cb->setCallback([this,cbpopup,cb]() {       
@@ -1102,7 +1094,6 @@ void MenuScreen::setCurrentInputDevices( std::map<SDL_JoystickID, SDL_Joystick*>
       }else{
         selguid = "Disable_-2";
       }
-      printf("setCurrentInputDevices %s:%s\n", userid.c_str() ,selguid.c_str() );
       for( int i=0; i<items.size(); i++  ){
         if( items[i] == selguid ){
           cb->setSelectedIndex(i);
@@ -1212,7 +1203,6 @@ int MenuScreen::onBackButtonPressed(){
 
   Widget * item = getActiveMenu();
   if( item == tools ){
-    printf("Finish\n");
     return 0;
   }
   popActiveMenu();

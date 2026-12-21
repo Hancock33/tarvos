@@ -3,7 +3,7 @@
 #include <fstream>
 #include <sstream>
 
-#define LOG printf
+#define LOG(...)
 
 Preference::Preference( const std::string & filename ){
 

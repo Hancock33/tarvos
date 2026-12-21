@@ -3538,8 +3538,6 @@ void * Vdp2DrawRotationThread(void * p) {
   char str[64];
 #endif
 
-  printf("Vdp2DrawRotationThread\n");
-
   if( yabsys.use_cpu_affinity ){
     YabThreadSetCurrentThreadAffinityMask(YabThreadGetFastestCpuIndex());
   }
