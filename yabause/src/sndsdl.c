@@ -26,11 +26,7 @@
 #include <stdlib.h>
 
 #if defined(__APPLE__) || defined(GEKKO)
- #ifdef HAVE_LIBSDL2
-  #include <SDL2/SDL.h>
- #else
-  #include <SDL/SDL.h>
- #endif
+ #include <SDL2/SDL.h>
 #else
  #include "SDL.h"
 #endif
@@ -109,7 +105,7 @@ static int SNDSDLInit(void)
    //so normalize it to the nearest power of 2 here
    u32 normSamples = 512;
 
-#if defined (_MSC_VER) && SDL_VERSION_ATLEAST(2,0,0)
+#if defined (_MSC_VER)
    SDL_SetMainReady();
 #endif
    SDL_InitSubSystem(SDL_INIT_AUDIO);

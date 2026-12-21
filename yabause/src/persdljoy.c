@@ -25,11 +25,7 @@
 
 #ifdef HAVE_LIBSDL
 #if defined(__APPLE__) || defined(GEKKO)
- #ifdef HAVE_LIBSDL2
-  #include <SDL2/SDL.h>
- #else
-  #include <SDL/SDL.h>
- #endif
+ #include <SDL2/SDL.h>
 #else
  #include "SDL.h"
 #endif
@@ -87,7 +83,7 @@ int PERSDLJoyInit(void) {
 		return 0;
 	}
 
-#if defined (_MSC_VER) && SDL_VERSION_ATLEAST(2,0,0)
+#if defined (_MSC_VER)
    SDL_SetMainReady();
 #endif
 
@@ -140,11 +136,7 @@ void PERSDLJoyDeInit(void) {
 		int i;
 		for ( i = 0; i < SDL_PERCORE_JOYSTICKS_INITIALIZED; i++ )
 		{
-#if SDL_VERSION_ATLEAST(2,0,0)
          if ( SDL_PERCORE_JOYSTICKS[ i ].mJoystick )
-#else
-			if ( SDL_JoystickOpened( i ) )
-#endif
          {
             SDL_JoystickClose( SDL_PERCORE_JOYSTICKS[ i ].mJoystick );
 
