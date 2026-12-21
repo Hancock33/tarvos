@@ -635,6 +635,29 @@ void InputManager::init( const std::string & fname )
     printf("select_device_ = %d, select_button_ = %d\n", tmp.select_device_, tmp.select_button_ );
     menu_inputs_.push_back(tmp);
   }
+
+  // The menu button can also come from the key map itself: each player's
+  // "select" button. Front ends such as batocera write only this file, not
+  // an EmulationStation input config.
+  for( const char * player : { "player1", "player2" } ){
+    if( j.find(player) == j.end() ) continue;
+    const json & p = j[player];
+    if( !p.contains("DeviceID") || !p.contains("deviceName") || !p.contains("deviceGUID") ) continue;
+    int device_index = p["DeviceID"].get<int>();
+    if( device_index < 0 || device_index >= SDL_NumJoysticks() ) continue;
+    string key;
+    InputManager::genJoyString( key, device_index, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
+    if( j.find(key) == j.end() ) continue;
+    const json & dev = j[key];
+    if( !dev.contains("select") ) continue;
+    const json & sel = dev["select"];
+    if( !sel.contains("type") || sel["type"] != "button" || !sel.contains("id") ) continue;
+    MenuInput tmp;
+    tmp.select_device_ = SDL_JoystickGetDeviceInstanceID(device_index);
+    tmp.select_button_ = sel["id"].get<int>();
+    printf("%s: select_device_ = %d, select_button_ = %d\n", player, tmp.select_device_, tmp.select_button_ );
+    menu_inputs_.push_back(tmp);
+  }
 }
 
 void InputManager::addJoystickByDeviceIndex(int id)
