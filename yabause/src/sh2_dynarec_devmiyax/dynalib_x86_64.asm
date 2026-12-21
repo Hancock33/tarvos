@@ -293,31 +293,31 @@ ret                 ;1
 opdesc SWAP_W,	23,6,19,0xff,0xff,0xff
 opfunc SWAP_W
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 rol eax,16          ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;2
 
 opdesc SWAP_B,	22,6,18,0xff,0xff,0xff
 opfunc SWAP_B
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 xchg ah,al          ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;2
 
 
 opdesc TST,	33,6,16,0xff,0xff,0xff
 opfunc TST
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 test dword [rbp],eax      ;2
 getflag 6           ;7
 and dword [rbx],byte 0xfe ;3
@@ -327,7 +327,7 @@ opdesc TSTI,	24,0xff,0xff,0xff,7,0xff
 opfunc TSTI
 mov  rbp,rdi        ;2
 mov  eax,[rbp]      ;3
-test eax,$00        ;5  Imidiate Val
+test eax,0x00        ;5  Imidiate Val
 getflag 6           ;7
 and dword [rbx],byte 0xfe ;3
 or [rbx],eax        ;2
@@ -337,28 +337,28 @@ opdesc ANDI,	10,0xff,0xff,0xff,6,0xff
 opfunc ANDI
 mov rbp,rdi         ;2
 xor eax,eax         ;2
-mov al,byte $00     ;2
+mov al,byte 0x00     ;2
 and dword [rbp],eax ;3
 
 opdesc XORI,	10,0xff,0xff,0xff,6,0xff
 opfunc XORI
 mov rbp,rdi         ;2
 xor eax,eax         ;2
-mov al,byte $00     ;2
+mov al,byte 0x00     ;2
 xor dword [rbp],eax ;3
 
 opdesc ORI,	10,0xff,0xff,0xff,6,0xff
 opfunc ORI
 mov rbp,rdi         ;2
 xor eax,eax         ;2
-mov al,byte $00     ;2
+mov al,byte 0x00     ;2
 or dword [rbp],eax  ;3
 
 opdesc CMP_EQ_IMM,	26,0xff,0xff,0xff,9,0xff
 opfunc CMP_EQ_IMM
 mov rbp,rdi         ;2
 mov eax,[rbp]       ;3
-cmp dword [rbp],byte $00 ;4
+cmp dword [rbp],byte 0x00 ;4
 getflag 6           ;7
 and dword [rbx], 0xFFFFFFE ;6
 or [rbx],eax        ;2 
@@ -366,10 +366,10 @@ or [rbx],eax        ;2
 opdesc XTRCT,	27,6,16,0xff,0xff,0xff
 opfunc XTRCT
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shl eax,16          ;3
 shr dword [rbp],16  ;3
 or [rbp],eax        ;2
@@ -377,19 +377,19 @@ or [rbp],eax        ;2
 opdesc ADD,		20,6,16,0xff,0xff,0xff
 opfunc ADD
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 add [rbp],eax       ;2
 
 opdesc ADDC,	37,6,16,0xff,0xff,0xff
 opfunc ADDC
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 bts dword [rbx],0   ;4
 adc [rbp],eax       ;3
 jnc	ADDC_NO_CARRY   ;2
@@ -404,10 +404,10 @@ ADDC_END:
 opdesc ADDV, 28,6,16,0xff,0xff,0xff
 opfunc ADDV
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  eax,[rbp]        ;3
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 and  [rbx], byte 0xFE ;3
 add  [rbp],eax        ;3
 jno	 NO_OVER_FLO      ;2
@@ -417,10 +417,10 @@ NO_OVER_FLO:
 opdesc SUBC,	37,6,16,0xff,0xff,0xff
 opfunc SUBC
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 bts dword [rbx],0   ;4
 sbb [rbp],eax       ;3
 jnc	non_carry       ;2
@@ -434,41 +434,41 @@ SUBC_END:
 opdesc SUB,		20,6,16,0xff,0xff,0xff
 opfunc SUB
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 sub [rbp],eax       ;2
 
 
 opdesc NOT,		22,6,18,0xff,0xff,0xff
 opfunc NOT
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 not eax             ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;2
 
 opdesc NEG,		22,6,18,0xff,0xff,0xff
 opfunc NEG
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 neg eax             ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;2
 
 opdesc NEGC,	54,6,18,0xff,0xff,0xff
 opfunc NEGC
 mov rbp,rdi               ;2
-add rbp,byte $00          ;3
+add rbp,byte 0x00          ;3
 mov ecx,[rbp]             ;3
 neg ecx                   ;2
 mov rbp,rdi               ;2
-add rbp,byte $00          ;3
+add rbp,byte 0x00          ;3
 mov [rbp],ecx             ;3
 mov eax,[rbx]             ;2
 and dword eax,1           ;5
@@ -486,42 +486,42 @@ NEGC_NOT_LESS_OLD:
 opdesc EXTUB,	25,6,21,0xff,0xff,0xff
 opfunc EXTUB
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 and dword eax,0x000000ff  ;5
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 opdesc EXTU_W,	25,6,21,0xff,0xff,0xff
 opfunc EXTU_W
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 and dword eax,0xffff;5
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 opdesc EXTS_B,	23,6,19,0xff,0xff,0xff
 opfunc EXTS_B
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 cbw                 ;2
 cwde                ;1
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 opdesc EXTS_W,	21,6,17,0xff,0xff,0xff
 opfunc EXTS_W
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 cwde                ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;2
 
 ;Store Register Opcodes
@@ -530,7 +530,7 @@ mov [rbp],eax       ;2
 opdesc STC_SR_MEM,	28,0xff,6,0xff,0xff,0xff
 opfunc STC_SR_MEM
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3
+add  rbp,byte 0x00       ;3
 mov  edx, [rbx]        ;2
 sub  dword [rbp],byte 4 ;4
 mov  ecx, [rbp]        ;3
@@ -544,7 +544,7 @@ mov  rbp,rdi            ;2
 add  rbp,byte 68        ;3
 mov  edx,[rbp]          ;3
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3
+add  rbp,byte 0x00       ;3
 sub  dword [rbp],byte 4 ;4
 mov  ecx, [rbp]        ;3
 mov  rax,memSetLong    ;5
@@ -557,7 +557,7 @@ mov  rbp,rdi            ;2
 add  rbp,byte 72        ;3
 mov  edx,[rbp]          ;3
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3
+add  rbp,byte 0x00       ;3
 sub  dword [rbp],byte 4 ;4
 mov  ecx, [rbp]        ;3
 mov  rax,memSetLong    ;5
@@ -569,12 +569,12 @@ call rax                ;2
 opdesc MOVBL,	35,6,28,0xff,0xff,0xff
 opfunc MOVBL
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 mov rax,memGetByte ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 cbw                 ;1
 cwde                ;1
 mov [rbp],eax       ;3
@@ -583,12 +583,12 @@ mov [rbp],eax       ;3
 opdesc MOVWL,		33,6,28,0xff,0xff,0xff
 opfunc MOVWL
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 mov rax,memGetWord ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 cwde                ;1
 mov [rbp],eax       ;3
 
@@ -596,25 +596,25 @@ mov [rbp],eax       ;3
 opdesc MOVL_MEM_REG,		32,6,28,0xff,0xff,0xff
 opfunc MOVL_MEM_REG
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 mov rax,memGetLong ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 
 opdesc MOVBP,	38,6,31,0xff,0xff,0xff
 opfunc MOVBP
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 inc dword [rbp]     ;3
 mov rax,memGetByte ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 cbw                 ;1
 cwde                ;1
 mov [rbp],eax       ;3
@@ -622,13 +622,13 @@ mov [rbp],eax       ;3
 opdesc MOVWP,	37,6,32,0xff,0xff,0xff
 opfunc MOVWP
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 add dword [rbp],byte 2 ;4
 mov rax,memGetWord ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 cwde                ;1
 mov [rbp],eax       ;3
 
@@ -636,25 +636,25 @@ mov [rbp],eax       ;3
 opdesc MOVLP,	36,6,32,0xff,0xff,0xff
 opfunc MOVLP
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 add dword [rbp],byte 4 ;4
 mov rax,memGetLong ;5
 call rax            ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 ;?????? need to check
 opdesc MOVW_A, 47,0xff,6,0xff,16,0xff
 opfunc MOVW_A
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[r12]       ;2
 and ecx,byte 0xfc   ;3
 mov r13d,ecx
 and ecx,byte 0      ;3
-mov cl,byte $00     ;3
+mov cl,byte 0x00     ;3
 shl ecx,byte 2      ;3
 add ecx,r13d		 ;2
 add ecx,byte 4      ;3
@@ -667,12 +667,12 @@ mov [rbp],eax       ;2
 opdesc MOVL_A,	51,0xff,6,0xff,16,0xff
 opfunc MOVL_A
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[r12]       ;2
 and eax,byte 0xfc   ;3
 mov r13d, eax
 and eax,byte 0      ;3
-mov al,byte $00     ;3
+mov al,byte 0x00     ;3
 shl eax,byte 2      ;3
 add eax, r13d       ;2
 add eax,byte 4      ;3
@@ -685,7 +685,7 @@ mov [rbp],eax       ;2
 opdesc MOVI,	15,0xff,6,0xff,11,0xff
 opfunc MOVI
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 xor eax,eax         ;2
 or eax,byte 00      ;3
 mov [rbp],eax       ;3
@@ -695,13 +695,13 @@ mov [rbp],eax       ;3
 opdesc MOVBL0,	37,6,30,0xff,0xff,0xff
 opfunc MOVBL0
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 mov ecx,[rbp]        ;3
 add ecx,[rdi]        ;2
 mov  rax,memGetByte ;5
 call rax             ;2
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 cbw                  ;1
 cwde                 ;1
 mov [rbp],eax        ;3
@@ -709,13 +709,13 @@ mov [rbp],eax        ;3
 opdesc MOVWL0,	35,6,30,0xff,0xff,0xff
 opfunc MOVWL0
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 mov ecx,[rbp]        ;3
 add ecx,[rdi]        ;2
 mov rax,memGetWord ;5
 call rax             ;2
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 cwde                 ;1
 mov [rbp],eax        ;3
 
@@ -723,20 +723,20 @@ mov [rbp],eax        ;3
 opdesc MOVLL0,	34,6,30,0xff,0xff,0xff
 opfunc MOVLL0
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 mov ecx,[rbp]        ;3
 add ecx,[rdi]        ;2
 mov  rax,memGetLong ;5
 call rax             ;2
 mov rbp,rdi          ;2
-add rbp,byte $00     ;3
+add rbp,byte 0x00     ;3
 mov [rbp],eax        ;3
 
 
 opdesc MOVT,		17,0xff,6,0xff,0xff,0xff
 opfunc MOVT
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbx]       ;2
 and dword eax,1     ;5
 mov [rbp],eax       ;3
@@ -744,10 +744,10 @@ mov [rbp],eax       ;3
 opdesc MOVBS0,	34,6,16,0xff,0xff,0xff
 opfunc MOVBS0
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 m(4..7)
+add  rbp,byte 0x00    ;3 m(4..7)
 mov  edx,[rbp]       ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 n(8..11)
+add  rbp,byte 0x00    ;3 n(8..11)
 mov  ecx,[rbp]       ;3
 add  ecx,[rdi]       ;2
 mov  rax,memSetByte  ;5
@@ -757,10 +757,10 @@ call rax             ;2
 opdesc MOVWS0, 34,6,16,0xff,0xff,0xff
 opfunc MOVWS0
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 m(4..7)
+add  rbp,byte 0x00    ;3 m(4..7)
 mov  edx, [rbp]     ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 n(8..11)
+add  rbp,byte 0x00    ;3 n(8..11)
 mov  ecx,[rbp]       ;3
 add  ecx,[rdi]       ;2
 mov  rax,memSetWord ;5
@@ -769,10 +769,10 @@ call rax             ;2
 opdesc MOVLS0,	34,6,16,0xff,0xff,0xff
 opfunc MOVLS0
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 m(4..7)
+add  rbp,byte 0x00    ;3 m(4..7)
 mov  edx, [rbp]     ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 n(8..11)
+add  rbp,byte 0x00    ;3 n(8..11)
 mov  ecx,[rbp]       ;3
 add  ecx,[rdi]       ;2
 mov  rax,memSetLong ;5
@@ -785,7 +785,7 @@ call rax             ;2
 opdesc DT,		25,0xff,6,0xff,0xff,0xff
 opfunc DT
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx],byte 0xfe ;3
 dec dword [rbp]     ;3
 cmp dword [rbp],byte 0 ;4
@@ -796,7 +796,7 @@ or dword [rbx], 1 ;3
 opdesc CMP_PZ,	22,0xff,6,0xff,0xff,0xff
 opfunc CMP_PZ
 mov rbp,rdi               ;2
-add rbp,byte $00          ;3
+add rbp,byte 0x00          ;3
 and dword [rbx],byte 0xfe ;3
 cmp dword [rbp],byte 0    ;4
 jl .continue              ;2
@@ -806,7 +806,7 @@ or dword [rbx], 1          ;3
 opdesc CMP_PL,	28,0xff,6,0xff,0xff,0xff
 opfunc CMP_PL
 mov rbp,rdi                 ;2
-add rbp,byte $00            ;3
+add rbp,byte 0x00            ;3
 and dword [rbx], 0xFFFFFFFe ;6
 cmp dword [rbp], 0          ;7
 jle .continue               ;2
@@ -816,10 +816,10 @@ or dword [rbx],  1          ;3 Set T Flg
 opdesc CMP_EQ,	31,6,16,0xff,0xff,0xff
 opfunc CMP_EQ
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx],byte 0xfe ;3
 cmp [rbp],eax       ;3
 jne .continue       ;2  
@@ -829,10 +829,10 @@ or dword [rbx], 1     ;3 [edp] == eax
 opdesc CMP_HS,	34,6,16,0xff,0xff,0xff
 opfunc CMP_HS
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx], 0xFFFFFFFe ;6
 cmp dword [rbp],eax       ;3
 jb .continue        ;2
@@ -842,10 +842,10 @@ or dword [rbx], 1     ;3
 opdesc CMP_HI,	34,6,16,0xff,0xff,0xff
 opfunc CMP_HI
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx], 0xFFFFFFFe ;6
 cmp [rbp],eax       ;3
 jbe .continue       ;2
@@ -855,10 +855,10 @@ or dword [rbx], 1     ;3
 opdesc CMP_GE,	34,6,16,0xff,0xff,0xff
 opfunc CMP_GE
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx], 0xFFFFFFFe ;6
 cmp [rbp],eax       ;3
 jl .continue        ;2
@@ -868,10 +868,10 @@ or dword [rbx], 1     ;3
 opdesc CMP_GT,	34,6,16,0xff,0xff,0xff
 opfunc CMP_GT
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and dword [rbx], 0xFFFFFFFe ;6
 cmp [rbp],eax       ;3
 jle .continue       ;2
@@ -881,7 +881,7 @@ or dword [rbx], 1     ;3
 opdesc ROTL,	28,0xff,6,0xff,0xff,0xff
 opfunc ROTL
 mov rbp,rdi               ;2
-add rbp,byte $00          ;3
+add rbp,byte 0x00          ;3
 mov eax,[rbp]             ;2
 shr eax,byte 31           ;3
 and dword [rbx], 0xFFFFFFFe ;6
@@ -892,7 +892,7 @@ or [rbp],eax              ;2
 opdesc ROTR,	30,0xff,6,0xff,0xff,0xff
 opfunc ROTR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 and eax,byte 1      ;3
 and dword [rbx], 0xFFFFFFFe ;6
@@ -904,7 +904,7 @@ or [rbp],eax        ;2
 opdesc ROTCL,	35,0xff,6,0xff,0xff,0xff
 opfunc ROTCL
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbx]       ;2
 and dword eax,1     ;5
 mov ecx,[rbp]       ;2
@@ -918,7 +918,7 @@ or  dword [rbp],eax        ;2
 opdesc ROTCR,	38,0xff,6,0xff,0xff,0xff
 opfunc ROTCR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbx]       ;2
 and dword eax,1     ;5
 shl eax,byte 31     ;3
@@ -932,7 +932,7 @@ or [rbp],eax        ;2
 opdesc SHL,		22,0xff,6,0xff,0xff,0xff
 opfunc SHL
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 shr eax,byte 31     ;3
 and dword [rbx],byte 0xfe ;3
@@ -942,7 +942,7 @@ shl dword [rbp],byte 1 ;4
 opdesc SHLR,	27,0xff,6,0xff,0xff,0xff
 opfunc SHLR
 mov rbp,rdi                 ;2
-add rbp,byte $00            ;3
+add rbp,byte 0x00            ;3
 mov eax,[rbp]               ;3
 and dword eax,1             ;5
 and dword [rbx], 0xFFFFFFFE ;6
@@ -952,7 +952,7 @@ shr dword [rbp],byte 1      ;4
 ;opdesc SHAR,	33,0xff,6,0xff,0xff,0xff
 ;opfunc SHAR
 ;mov rbp,rdi         ;2
-;add rbp,byte $00    ;3
+;add rbp,byte 0x00    ;3
 ;mov eax,[rbp]       ;2
 ;and dword eax,1     ;5
 ;and dword [rbx],byte 0xfe ;3
@@ -965,7 +965,7 @@ shr dword [rbp],byte 1      ;4
 opdesc SHAR,	24,0xff,6,0xff,0xff,0xff
 opfunc SHAR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 and dword eax,1     ;5
 and dword [rbx],byte 0xfe ;3
@@ -977,71 +977,71 @@ sar dword [rbp],byte 1 ;4
 opdesc SHLL2,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLL2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shl dword [rbp],byte 2 ;4
 
 opdesc SHLR2,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLR2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shr dword [rbp],byte 2 ;4
 
 opdesc SHLL8,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLL8
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shl dword[rbp],byte 8  ;4
 
 opdesc SHLR8,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLR8
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shr dword [rbp],byte 8 ;4
 
 opdesc SHLL16,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLL16
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shl dword [rbp],byte 16 ;4
 
 opdesc SHLR16,	11,0xff,6,0xff,0xff,0xff
 opfunc SHLR16
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 shr dword [rbp],byte 16 ;4
 
 opdesc AND,		20,6,16,0xff,0xff,0xff
 opfunc AND
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 and [rbp],eax       ;2
 
 opdesc OR,		20,6,16,0xff,0xff,0xff
 opfunc OR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 or [rbp],eax        ;2
 
 opdesc XOR,		20,6,16,0xff,0xff,0xff
 opfunc XOR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 xor [rbp],eax       ;3
 
 opdesc ADDI,	11,0xff,6,0xff,10,0xff
 opfunc ADDI
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
-add dword [rbp],byte $00 ;4
+add rbp,byte 0x00    ;3
+add dword [rbp],byte 0x00 ;4
 
 
 opdesc AND_B,	42,0xff,0xff,0xff,26,0xff
@@ -1052,7 +1052,7 @@ add ecx, dword [rdi];3
 push rcx
 mov rax, memGetByte;5
 call rax            ;2
-and al,byte $00     ;2
+and al,byte 0x00     ;2
 pop rcx             ;  第一引数アドレス
 mov edx,eax         ;3   第２引数値
 mov rax, memSetByte;5
@@ -1068,7 +1068,7 @@ add  ecx, dword [rdi] ;2 ADD R0
 push rcx         ;2 Save Dist addr
 mov  rax, memGetByte ;5
 call rax              ;2
-or   al,byte $00      ;2
+or   al,byte 0x00      ;2
 pop  rcx             ;  第一引数アドレス
 mov  edx,eax
 mov  rax, memSetByte ;5
@@ -1083,7 +1083,7 @@ add  ecx, dword [rdi] ;2 ADD R0
 push rcx         ;2 Save Dist addr
 mov  rax, memGetByte ;5
 call rax              ;2
-xor  al,byte $00      ;2
+xor  al,byte 0x00      ;2
 pop  rcx             ;  第一引数アドレス
 mov  edx,eax
 mov  rax, memSetByte ;5
@@ -1099,7 +1099,7 @@ add  ecx, dword [rdi] ;2 Add R[0]
 mov  rax, memGetByte ;5
 call rax              ;2
 and  dword [rbx],0xFFFFFFFE ;6
-and  al,byte $00      ;2
+and  al,byte 0x00      ;2
 cmp  al,0             ;2
 jne .continue         ;2
 or dword [rbx],byte 1 ;3
@@ -1111,7 +1111,7 @@ or dword [rbx],byte 1 ;3
 opdesc JMP,		13,0xff,6,0xff,0xff,0xff
 opfunc JMP
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov r14d, eax       ;3
 
@@ -1121,7 +1121,7 @@ mov eax,[r12]       ;2
 add eax,byte 4      ;3
 mov [rsi+8],eax     ;3
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov r14d, eax       ;3
 
@@ -1157,7 +1157,7 @@ mov r14d, eax       ;3
 opdesc BSRF,		30,0xff,6,0xff,0xff,0xff
 opfunc BSRF
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[r12]       ;2
 add eax,byte 4      ;3
 mov [rsi+8],eax     ;3
@@ -1169,7 +1169,7 @@ mov r14d, eax       ;3
 opdesc BRAF,		20,0xff,6,0xff,0xff,0xff
 opfunc BRAF
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[r12]       ;2
 add eax,dword [rbp] ;3
 add eax,byte 4      ;4
@@ -1214,7 +1214,7 @@ mov ecx, [rbp]      ;2
 mov  rax, memSetLong ;5
 call rax              ;2
 xor  ecx,ecx          ;2
-mov  cl,byte $00      ;2 Get Imm
+mov  cl,byte 0x00      ;2 Get Imm
 shl  ecx,2            ;3
 add  ecx,[rbx+8]      ;3 ADD VBR
 mov  rax, memGetLong ;5
@@ -1269,14 +1269,14 @@ mov r14d,eax       ;3
 opdesc STC_SR,	12,0xFF,6,0xFF,0xFF,0xFF
 opfunc STC_SR
 mov rbp,rdi
-add rbp,byte $00
+add rbp,byte 0x00
 mov eax,[rbx]
 mov [rbp],eax
 
 opdesc STC_GBR,	24,0xFF,6,0xFF,0xFF,0xFF
 opfunc STC_GBR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov r13,rbp            ;1
 ctrlreg_load 1      ;5
 mov eax,[rbp]       ;2
@@ -1285,7 +1285,7 @@ mov [r13],eax       ;2
 opdesc STC_VBR,	24,0xFF,6,0xFF,0xFF,0xFF
 opfunc STC_VBR
 mov rbp,rdi
-add rbp,byte $00
+add rbp,byte 0x00
 mov r13,rbp            ;1
 ctrlreg_load 2
 mov eax,[rbp]
@@ -1294,14 +1294,14 @@ mov [r13],eax
 opdesc STS_MACH, 12,0xFF,6,0xFF,0xFF,0xFF
 opfunc STS_MACH
 mov rbp,rdi       ;2
-add rbp,byte $00  ;3
+add rbp,byte 0x00  ;3
 mov eax,[rsi]     ;2
 mov [rbp],eax     ;2
 
 opdesc STS_MACH_DEC,	28,0xFF,6,0xFF,0xFF,0xFF
 opfunc STS_MACH_DEC
 mov rbp,rdi       ;2
-add rbp,byte $00  ;3
+add rbp,byte 0x00  ;3
 sub dword [rbp],byte 4 ;3
 mov edx,[rsi]     ;2
 mov ecx,[rbp]     ;2
@@ -1312,14 +1312,14 @@ call rax          ;2
 opdesc STS_MACL, 13,0xFF,6,0xFF,0xFF,0xFF
 opfunc STS_MACL
 mov rbp,rdi       ;2
-add rbp,byte $00  ;3
+add rbp,byte 0x00  ;3
 mov eax,[rsi+4]   ;3
 mov [rbp],eax     ;2
 
 opdesc STS_MACL_DEC,	29,0xFF,6,0xFF,0xFF,0xFF
 opfunc STS_MACL_DEC
 mov rbp,rdi       ;2
-add rbp,byte $00  ;3
+add rbp,byte 0x00  ;3
 sub dword [rbp],byte 4 ;3
 mov edx,[rsi+4]   ;3
 mov ecx,[rbp]     ;2
@@ -1330,14 +1330,14 @@ call rax          ;2
 ;opdesc LDC_SR,	9,0xFF,6,0xFF,0xFF,0xFF
 ;opfunc LDC_SR
 ;mov rbp,rdi
-;add rbp,byte $00
+;add rbp,byte 0x00
 ;mov eax,[rbp]
 ;mov [rbx],eax
 
 opdesc LDC_SR,	25,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDC_SR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 and eax,0x000003f3  ;5
 mov rbp,rdi         ;2
@@ -1348,7 +1348,7 @@ mov [rbp],eax       ;2
 opdesc LDC_SR_INC,	34,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDC_SR_INC
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov rcx,[rbp]       ;2
 mov rax,memGetLong ;5
 call rax            ;2
@@ -1360,7 +1360,7 @@ add dword [rbp],byte 4 ;3
 opdesc LDCGBR,	20,0xff,6,0xFF,0xFF,0xFF
 opfunc LDCGBR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov rbp,rdi         ;2
 add rbp,byte 68     ;3
@@ -1369,7 +1369,7 @@ mov [rbp],eax       ;3
 opdesc LDC_GBR_INC,	36,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDC_GBR_INC
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3
+add  rbp,byte 0x00       ;3
 mov  ecx,[rbp]          ;2
 add  dword [rbp],byte 4 ;3
 mov  rax,memGetLong    ;5
@@ -1383,7 +1383,7 @@ mov  dword [rbp],eax    ;3
 opdesc LDC_VBR,	20,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDC_VBR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov rbp,rdi         ;2
 add rbp,byte 72     ;3
@@ -1392,7 +1392,7 @@ mov [rbp],eax       ;2
 opdesc LDC_VBR_INC,	36,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDC_VBR_INC
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3
+add  rbp,byte 0x00       ;3
 mov  ecx,[rbp]          ;2
 add  dword [rbp],byte 4 ;3
 mov  rax,memGetLong    ;5
@@ -1405,14 +1405,14 @@ mov  dword [rbp],eax    ;3
 opdesc STS_PR,		13,0xFF,6,0xFF,0xFF,0xFF
 opfunc STS_PR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rsi+8]     ;3
 mov [rbp],eax       ;3
 
 opdesc STSMPR,	29,0xFF,6,0xFF,0xFF,0xFF
 opfunc STSMPR
 mov rbp,rdi       ;2
-add rbp,byte $00  ;3
+add rbp,byte 0x00  ;3
 sub dword [rbp],byte 4 ;3
 mov edx,[rsi+8]   ;3
 mov ecx,[rbp]     ;2
@@ -1423,14 +1423,14 @@ call rax          ;2
 opdesc LDS_PR,		13,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_PR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov [rsi+8],eax     ;4
 
 opdesc LDS_PR_INC,	29,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_PR_INC
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov ecx,[rbp]       ;3
 mov rax,memGetLong ;5
 call rax            ;2
@@ -1441,14 +1441,14 @@ add dword [rbp],byte 4 ;4
 opdesc LDS_MACH,		12,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_MACH
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov [rsi],eax       ;2
 
 opdesc LDS_MACH_INC,	31,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_MACH_INC
 mov rbp,rdi            ;2
-add rbp,byte $00       ;3
+add rbp,byte 0x00       ;3
 mov ecx,[rbp]          ;2
 mov rax,memGetLong    ;5
 call rax               ;2
@@ -1458,7 +1458,7 @@ add dword [rbp],  4 ;3
 opdesc LDS_MACL,		13,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_MACL
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;2
 mov [rsi+4],eax     ;2
 
@@ -1466,7 +1466,7 @@ mov [rsi+4],eax     ;2
 opdesc LDS_MACL_INC,	29,0xFF,6,0xFF,0xFF,0xFF
 opfunc LDS_MACL_INC
 mov rbp,rdi            ;2
-add rbp,byte $00       ;3
+add rbp,byte 0x00       ;3
 mov ecx,[rbp]          ;2
 mov rax,memGetLong    ;5
 call rax               ;2
@@ -1484,7 +1484,7 @@ add eax,byte 4      ;3
 and eax,byte 0xfc   ;3
 mov r13d,eax
 xor eax,eax         ;2
-mov al,byte $00     ;3
+mov al,byte 0x00     ;3
 shl eax,byte 2      ;3
 add eax,r13d        ;2
 mov [rdi],eax       ;2
@@ -1494,7 +1494,7 @@ mov [rdi],eax       ;2
 opdesc MOVWI,	38,0xFF,6,0xFF,10,0xFF
 opfunc MOVWI
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 xor ecx,ecx         ;2
 mov cl,00           ;2
 shl cx,byte 1       ;1
@@ -1509,7 +1509,7 @@ mov [rbp],eax       ;3
 opdesc MOVLI,       46,0xFF,6,0xFF,11,0xFF
 opfunc MOVLI
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 xor rax,rax         ;2
 mov al,00           ;2
 shl ax,byte 2       ;3
@@ -1525,9 +1525,9 @@ mov [rbp],eax       ;3
 opdesc MOVBL4, 35,6,0xFF,10,0xFF,0xFF
 opfunc MOVBL4
 mov  rbp,rdi          ;2  Get R0 adress
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 xor  ecx,ecx          ;2  Clear Eax
-mov  cl,$00           ;2  Get Disp
+mov  cl,0x00           ;2  Get Disp
 add  ecx,[rbp]        ;3
 mov  rax,memGetByte  ;5
 call rax              ;2
@@ -1540,9 +1540,9 @@ mov  [rbp],eax        ;3
 opdesc MOVWL4, 37,6,0xFF,10,0xFF,0xFF
 opfunc MOVWL4
 mov  rbp,rdi          ;2  Get R0 adress
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 xor  ecx,ecx          ;2  Clear Eax
-mov  cl,$00           ;2  Get Disp
+mov  cl,0x00           ;2  Get Disp
 shl  cx, byte 1       ;3  << 1
 add  ecx,[rbp]        ;2
 mov  rax,memGetWord  ;5
@@ -1555,15 +1555,15 @@ mov  [rbp],eax        ;3
 opdesc MOVLL4, 40,6,36,10,0xFF,0xFF
 opfunc MOVLL4
 mov  rbp,rdi          ;2  Get R0 adress
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 xor  ecx,ecx          ;2  Clear Eax
-mov  cl,$00           ;2  Get Disp
+mov  cl,0x00           ;2  Get Disp
 shl  cx, byte 2       ;3  << 2
 add  ecx,[rbp]        ;2
 mov  rax,memGetLong  ;5
 call rax              ;2
 mov  rbp,rdi          ;2  Get R0 adress
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  [rbp],eax        ;3
 
  
@@ -1571,9 +1571,9 @@ opdesc MOVBS4,	35,9,0xFF,18,0xFF,0xFF
 opfunc MOVBS4
 mov rbp,rdi         ;2  Get R0 address
 mov edx, [rbp]      ;3  Set to Func
-add rbp,byte $00    ;3  Get Imidiate value R[n]
+add rbp,byte 0x00    ;3  Get Imidiate value R[n]
 and ecx,00000000h   ;5  clear eax
-or  ecx,byte $00    ;3  Get Disp value
+or  ecx,byte 0x00    ;3  Get Disp value
 add rcx,[rbp]       ;3  Add Disp value
 mov rax,memSetByte  ;5
 call rax            ;2  Call Func
@@ -1582,9 +1582,9 @@ opdesc MOVWS4,	37,9,0xFF,18,0xFF,0xFF
 opfunc MOVWS4
 mov rbp,rdi         ;2  Get R0 address
 mov edx, [rbp]      ;3  Set to Func
-add rbp,byte $00    ;3  Get Imidiate value R[n]
+add rbp,byte 0x00    ;3  Get Imidiate value R[n]
 and ecx,00000000h   ;5  clear eax
-or  ecx,byte $00    ;3  Get Disp value
+or  ecx,byte 0x00    ;3  Get Disp value
 shl ecx,byte 1      ;3  Shift Left
 add ecx,[rbp]       ;3  Add Disp value
 mov rax,memSetWord ;5
@@ -1594,10 +1594,10 @@ call rax            ;2  Call Func
 opdesc MOVLS4,	42,6,16,24,0xFF,0xFF
 opfunc MOVLS4
 mov  rbp,rdi         ;2 
-add  rbp,byte $00    ;3 Get m 4..7
+add  rbp,byte 0x00    ;3 Get m 4..7
 mov  edx, [rbp]     ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3 Get n 8..11
+add  rbp,byte 0x00    ;3 Get n 8..11
 mov  ecx, [rbp]     ;3
 xor  eax,eax         ;2
 or   eax,byte 0      ;3 Get Disp 0..3
@@ -1688,10 +1688,10 @@ call rax             ;2
 opdesc MOVBS,	32,6,16,0xFF,0xFF,0xFF
 opfunc MOVBS
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3
+add  rbp,byte 0x00    ;3
 mov  edx, [rbp]     ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3
+add  rbp,byte 0x00    ;3
 mov  ecx, [rbp]     ;3
 mov  rax,memSetByte ;5
 call rax             ;2
@@ -1700,10 +1700,10 @@ call rax             ;2
 opdesc MOVWS,	32,6,16,0xFF,0xFF,0xFF
 opfunc MOVWS
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  edx, [rbp]      ;3
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  ecx, [rbp]      ;3
 mov  rax,memSetWord  ;5
 call rax              ;2
@@ -1712,10 +1712,10 @@ call rax              ;2
 opdesc MOVLS,	32,6,16,0xFF,0xFF,0xFF
 opfunc MOVLS
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3
+add  rbp,byte 0x00    ;3
 mov edx, [rbp]     ;3
 mov  rbp,rdi         ;2
-add  rbp,byte $00    ;3
+add  rbp,byte 0x00    ;3
 mov ecx, [rbp]     ;3
 mov  rax,memSetLong ;5
 call rax             ;2
@@ -1724,19 +1724,19 @@ call rax             ;2
 opdesc MOVR,		20,6,16,0xFF,0xFF,0xFF
 opfunc MOVR
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov eax,[rbp]       ;3
 mov rbp,rdi         ;2
-add rbp,byte $00    ;3
+add rbp,byte 0x00    ;3
 mov [rbp],eax       ;3
 
 opdesc MOVBM,		36,6,16,0xFF,0xFF,0xFF
 opfunc MOVBM
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3  
+add  rbp,byte 0x00        ;3  
 mov  edx, [rbp]         ;3 Set data
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3
+add  rbp,byte 0x00        ;3
 sub  dword [rbp],byte 1  ;4
 mov  ecx, [rbp]         ;3 Set addr
 mov  rax,memSetByte     ;5
@@ -1746,10 +1746,10 @@ call rax                 ;2
 opdesc MOVWM,		36,6,16,0xFF,0xFF,0xFF
 opfunc MOVWM
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3  
+add  rbp,byte 0x00        ;3  
 mov  edx, [rbp]         ;3 Set data
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3
+add  rbp,byte 0x00        ;3
 sub  dword [rbp],byte 2  ;4
 mov  ecx, [rbp]         ;3 Set addr
 mov  rax,memSetWord     ;5
@@ -1759,10 +1759,10 @@ call rax                 ;2
 opdesc MOVLM,		36,6,16,0xFF,0xFF,0xFF
 opfunc MOVLM
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3  
+add  rbp,byte 0x00        ;3  
 mov  edx, [rbp]         ;3 Set data
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3
+add  rbp,byte 0x00        ;3
 sub  dword [rbp],byte 4  ;4
 mov  ecx, [rbp]         ;3 Set addr
 mov  rax,memSetLong     ;5
@@ -1773,7 +1773,7 @@ call rax                 ;2
 opdesc TAS,  56,0xFF,6,0xFF,0xFF,0xFF
 opfunc TAS
 mov  rbp,rdi             ;2
-add  rbp,byte $00        ;3
+add  rbp,byte 0x00        ;3
 mov  rcx, [rbp]         ;3
 push rcx 
 mov  rax,memGetByte     ;5
@@ -1795,10 +1795,10 @@ call rax                  ;2
 opdesc SUBV, 28,6,16,0xFF,0xFF,0xFF
 opfunc SUBV
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3 m 4...7
+add  rbp,byte 0x00     ;3 m 4...7
 mov  eax,[rbp]        ;3
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3 n 8...11
+add  rbp,byte 0x00     ;3 n 8...11
 and  dword [rbx], byte 0xFE ;3
 sub  dword [rbp],eax        ;3 R[n] = R[n] - R[m]
 jno	 NO_OVER_FLOS     ;2
@@ -1810,10 +1810,10 @@ NO_OVER_FLOS:
 opdesc CMPSTR, 64,6,16,0xFF,0xFF,0xFF
 opfunc CMPSTR
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  eax,[rbp]        ;3
 mov  rbp,rdi          ;2
-add  rbp,byte $00     ;3
+add  rbp,byte 0x00     ;3
 mov  ecx,[rbp]        ;3
 xor  eax,ecx          ;2  
 and  [rbx], byte 0xFE ;3  Clear T flag
@@ -1841,7 +1841,7 @@ ENDPROC:
 opdesc DIV0S, 84,41,6,0xFF,0xFF,0xFF
 opfunc DIV0S
 mov  rbp,rdi                 ;2 SetQ
-add  rbp,byte $00            ;3 8..11
+add  rbp,byte 0x00            ;3 8..11
 and  dword [rbx],0xFFFFFEFF  ;6 Clear Q Flg
 
 mov  eax, 0                  ;5 Zero Clear eax     
@@ -1853,7 +1853,7 @@ inc  eax                     ;1
 
 continue:
 mov  rbp,rdi                 ;2 SetM
-add  rbp,byte $00            ;3 4..7
+add  rbp,byte 0x00            ;3 4..7
 and  dword [rbx],0xFFFFFDFF  ;6 Clear M Flg
 test dword [rbp],0x80000000  ;7 Test sign
 je   continue2               ;2 if ZF = 1 then goto NO_SIGN
@@ -1904,7 +1904,7 @@ or   [rbp],eax               ;3
 ;Get R[n],R[m]
 mov  eax,[rbp]               ;3 R[n]
 mov  rbp,rdi                 ;2  
-add  rbp,byte $00            ;3 4...7
+add  rbp,byte 0x00            ;3 4...7
 mov  r13d,[rbp]               ;3 R[m]
 
 ;switch( old_q )
@@ -2091,10 +2091,10 @@ pop r15
 opdesc DMULS, 27,6,16,0xFF,0xFF,0xFF
 opfunc DMULS
 mov  rbp,rdi            ;2  
-add  rbp,byte $00       ;3 4..7
+add  rbp,byte 0x00       ;3 4..7
 mov  eax,dword [rbp]    ;3
 mov  rbp,rdi            ;2 SetQ
-add  rbp,byte $00       ;3 8..11
+add  rbp,byte 0x00       ;3 8..11
 mov  edx,dword [rbp]    ;3  
 imul edx                ;2
 mov  dword [rsi]  ,edx  ;2 store MACH             
@@ -2105,10 +2105,10 @@ mov  dword [rsi+4],eax  ;3 store MACL
 opdesc DMULU, 27,6,16,0xFF,0xFF,0xFF
 opfunc DMULU
 mov  rbp,rdi            ;2  
-add  rbp,byte $00       ;3 4..7
+add  rbp,byte 0x00       ;3 4..7
 mov  eax,dword [rbp]    ;3
 mov  rbp,rdi            ;2 SetQ
-add  rbp,byte $00       ;3 8..11
+add  rbp,byte 0x00       ;3 8..11
 mov  edx,dword [rbp]    ;3  
 mul  edx                ;2
 mov  dword [rsi]  ,edx  ;2 store MACH             
@@ -2119,10 +2119,10 @@ mov  dword [rsi+4],eax  ;3 store MACL
 opdesc MULL, 25,6,16,0xFF,0xFF,0xFF
 opfunc MULL
 mov  rbp,rdi            ;2  
-add  rbp,byte $00       ;3 4..7
+add  rbp,byte 0x00       ;3 4..7
 mov  eax,dword [rbp]    ;3
 mov  rbp,rdi            ;2
-add  rbp,byte $00       ;3 8..11
+add  rbp,byte 0x00       ;3 8..11
 mov  edx,dword [rbp]    ;3  
 imul edx                ;2
 mov  dword [rsi+4],eax  ;3 store MACL   
@@ -2132,11 +2132,11 @@ mov  dword [rsi+4],eax  ;3 store MACL
 opdesc MULS, 38,6,19,0xFF,0xFF,0xFF
 opfunc MULS
 mov  rbp,rdi           ;2  
-add  rbp,byte $00      ;3 4..7
+add  rbp,byte 0x00      ;3 4..7
 xor  eax,eax           ;2
 mov  ax,word [rbp]     ;3
 mov  rbp,rdi           ;2
-add  rbp,byte $00      ;3 8..11
+add  rbp,byte 0x00      ;3 8..11
 xor  edx,edx           ;2
 mov  dx,word [rbp]     ;3  
 imul dx                ;2
@@ -2149,11 +2149,11 @@ mov  dword [rsi+4],edx ;3 store MACL
 opdesc MULU, 38,6,19,0xFF,0xFF,0xFF
 opfunc MULU
 mov  rbp,rdi           ;2  
-add  rbp,byte $00      ;3 4..7
+add  rbp,byte 0x00      ;3 4..7
 xor  eax,eax           ;2
 mov  ax,word [rbp]     ;3
 mov  rbp,rdi           ;2
-add  rbp,byte $00      ;3 8..11
+add  rbp,byte 0x00      ;3 8..11
 xor  edx,edx           ;2
 mov  dx,word [rbp]     ;3  
 mul  dx                ;2
@@ -2168,14 +2168,14 @@ mov  dword [rsi+4],edx ;3 store MACL
 opdesc MAC_L, 160,6,38,0xFF,0xFF,0xFF 
 opfunc MAC_L
 mov  rbp,rdi                  ;2  
-add  rbp,byte $00             ;3 4..7
+add  rbp,byte 0x00             ;3 4..7
 mov  ecx,dword [rbp]          ;3
 mov  rax,memGetLong          ;5
 call rax                      ;2
 mov  r13d,eax                  ;2
 add  dword [rbp], 4           ;7 R[n] += 4
 mov  rbp,rdi                  ;2 
-add  rbp,byte $00             ;3 8..11
+add  rbp,byte 0x00             ;3 8..11
 mov  ecx,dword [rbp]          ;3
 mov  rax,memGetLong          ;5 
 call rax                      ;2
@@ -2226,14 +2226,14 @@ mov  [rsi+4],ecx       ; 3
 opdesc MAC_W, 132,6,39,0xFF,0xFF,0xFF
 opfunc MAC_W
 mov  rbp,rdi                  ;2  
-add  rbp,byte $00             ;3 4..7
+add  rbp,byte 0x00             ;3 4..7
 mov  ecx,dword [rbp]          ;3
 mov  rax,memGetWord          ;5
 call rax                      ;2
 movsx  r13d,ax                 ;3
 add  dword [rbp], 2           ;7 R[n] += 2
 mov  rbp,rdi                  ;2 
-add  rbp,byte $00             ;3 8..11
+add  rbp,byte 0x00             ;3 8..11
 mov  ecx,dword [rbp]          ;3
 mov  rax,memGetWord          ;5 
 call rax                      ;2
