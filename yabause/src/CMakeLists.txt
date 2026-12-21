@@ -969,6 +969,13 @@ endif()
 
 assign_source_group(${yabause_SOURCES})
 
+# The retro_arena OSD draws through the menu's nanovg context
+# (nanovg_osdcore.c). Without this it makes its own on the emulation thread,
+# which has no GL context once the VDP thread owns it, and fails.
+if ("retro_arena" IN_LIST YAB_PORTS)
+	target_compile_definitions(yabause PRIVATE __RETORO_ARENA__)
+endif()
+
 #----------------------------------------------------------------------
 # Library for vulkan plugin
 if(YAB_WANT_VULKAN)

@@ -46,9 +46,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #else
 #define NANOVG_GL3_IMPLEMENTATION
 #endif
-#if !defined(__RETORO_ARENA__)
+// The one copy of the nanovg GL backend; retro_arena's nanogui uses it too
 #include "nanovg_gl.h"
-#endif
 #include "Roboto-Bold.h"
 #include "Roboto-Regular.h"
 
