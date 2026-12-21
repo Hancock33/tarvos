@@ -590,11 +590,10 @@ option(YAB_WANT_ARM7 "Build a binary with arm7 support")
 # SH2 dynamic recompiler
 message(STATUS "CMAKE_SYSTEM_NAME ${CMAKE_SYSTEM_NAME}")
 message(STATUS "CMAKE_SYSTEM_PROCESSOR ${CMAKE_SYSTEM_PROCESSOR}")
-if (CMAKE_COMPILER_IS_GNUCC AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 6.0)
-	option(SH2_DYNAREC "SH2 dynamic recompiler" OFF)
-else ()
-	option(SH2_DYNAREC "SH2 dynamic recompiler" ON)
-endif()
+# The old SH2 dynarec (sh2_dynarec/) no longer builds against the current
+# memory and interrupt interfaces, so it is off with every compiler; it used
+# to default on for anything but GCC, which broke clang builds on x86_64.
+option(SH2_DYNAREC "SH2 dynamic recompiler (old, does not build)" OFF)
 
 if (SH2_DYNAREC)
 	if("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
