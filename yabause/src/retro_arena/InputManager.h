@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include <vector>
 #include <map>
 #include <string>
+#include <nlohmann/json_fwd.hpp>
 
 class InputConfig;
 class YWindow;
@@ -79,6 +80,8 @@ public:
 	static std::string getConfigPath();
 
 	void init( const std::string & fname );
+	// Menu controls from keymapv2.json for pads with no input.cfg entry
+	void mapMenuInputsFromKeymap( const nlohmann::json & j );
 	void deinit();
 
 	int getNumJoysticks();

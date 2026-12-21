@@ -619,6 +619,7 @@ void InputManager::init( const std::string & fname )
   std::cout << std::setw(2) << j << "\n\n";
 
   mapKeys(j);
+  mapMenuInputsFromKeymap(j);
 
   menu_inputs_.clear();
   std::map<SDL_JoystickID, InputConfig*>::iterator it;
@@ -657,6 +658,66 @@ void InputManager::init( const std::string & fname )
     tmp.select_button_ = sel["id"].get<int>();
     printf("%s: select_device_ = %d, select_button_ = %d\n", player, tmp.select_device_, tmp.select_button_ );
     menu_inputs_.push_back(tmp);
+  }
+}
+
+// Without an EmulationStation input config (batocera writes only
+// keymapv2.json) a pad's InputConfig stays empty and the menu ignores it.
+// Fill it from each player's Saturn key map instead: the d-pad and left stick
+// move, Saturn B accepts ("a") and Saturn A goes back ("b"), matching
+// batocera's mapping of its own a/b buttons to Saturn B/A.
+void InputManager::mapMenuInputsFromKeymap( const json & j )
+{
+  static const struct { const char * saturn; const char * menu; } names[] = {
+    { "up", "up" }, { "down", "down" }, { "left", "left" }, { "right", "right" },
+    { "b", "a" }, { "a", "b" }, { "start", "start" }, { "select", "select" },
+  };
+
+  for( const char * player : { "player1", "player2" } ){
+    if( j.find(player) == j.end() ) continue;
+    const json & p = j[player];
+    if( !p.contains("DeviceID") || !p.contains("deviceName") || !p.contains("deviceGUID") ) continue;
+    int device_index = p["DeviceID"].get<int>();
+    if( device_index < 0 || device_index >= SDL_NumJoysticks() ) continue;
+    SDL_JoystickID joy_id = SDL_JoystickGetDeviceInstanceID(device_index);
+    auto cfg_it = mInputConfigs.find(joy_id);
+    if( cfg_it == mInputConfigs.end() || cfg_it->second == NULL ) continue;
+    InputConfig * cfg = cfg_it->second;
+    Input existing;
+    if( cfg->getInputByName("up", &existing) ) continue; // loaded from input.cfg
+
+    string key;
+    InputManager::genJoyString( key, device_index, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
+    if( j.find(key) == j.end() ) continue;
+    const json & dev = j[key];
+
+    auto toInput = [&]( const json & e, int value, Input & out ) -> bool {
+      if( !e.contains("type") || !e.contains("id") ) return false;
+      std::string type = e["type"].get<std::string>();
+      InputType t;
+      if( type == "button" ) t = TYPE_BUTTON;
+      else if( type == "hat" ) t = TYPE_HAT;
+      else if( type == "axis" ) t = TYPE_AXIS;
+      else return false;
+      out = Input( joy_id, t, e["id"].get<int>(), value, true );
+      return true;
+    };
+
+    for( const auto & n : names ){
+      if( !dev.contains(n.saturn) ) continue;
+      const json & e = dev[n.saturn];
+      Input in;
+      int value = e.contains("value") ? e["value"].get<int>() : 1;
+      if( toInput( e, value, in ) ) cfg->mapInput( n.menu, in );
+    }
+
+    // Left stick up/down; the menu matches any name containing up/down
+    if( dev.contains("analogy") ){
+      Input in;
+      if( toInput( dev["analogy"], -1, in ) ) cfg->mapInput( "leftanalogup", in );
+      if( toInput( dev["analogy"], 1, in ) ) cfg->mapInput( "leftanalogdown", in );
+    }
+    printf("%s: menu controls taken from the key map\n", player);
   }
 }
 
