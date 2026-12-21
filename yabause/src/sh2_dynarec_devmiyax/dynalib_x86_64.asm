@@ -48,8 +48,9 @@ bits 64
 
 ; This file is written for the Windows x64 calling convention. On Linux the
 ; C++ side calls compiled blocks as __attribute__((ms_abi)) functions and the
-; C functions below are reached through ms_abi wrappers (the _ms names, in
-; DynarecSh2CInterface.cpp), so the code is the same on both systems.
+; C functions below are reached through small thunks (the _ms names, at the
+; end of this file) that move the arguments into System V registers, so the
+; templates are the same on both systems.
 ; Assemble with nasm -O0: the template sizes and offsets in this file and in
 ; DynarecSh2.cpp are those of NASM's unoptimized encodings.
 %ifidn __OUTPUT_FORMAT__, elf64
@@ -72,9 +73,11 @@ struc tagSH2
 	SysReg:  resd 3 
 endstruc
 
+%ifnidn __OUTPUT_FORMAT__, elf64
 extern memGetByte, memGetWord, memGetLong
 extern memSetByte, memSetWord, memSetLong
 extern EachClock, DelayEachClock, DebugEachClock, DebugDelayClock
+%endif
 
 %ifidn __OUTPUT_FORMAT__, elf64
 ; The templates are only copied (into the mmap'd block buffer), never run in
@@ -2276,5 +2279,46 @@ END_size:
 end:
 
 %ifidn __OUTPUT_FORMAT__, elf64
+; Windows x64 -> System V thunks. The callee may clobber rsi and rdi, which
+; the templates keep SH2 state in, so they are saved here. xmm6-15 are not:
+; the templates never use SSE registers. Each thunk calls <name>_dyn in
+; DynarecSh2CInterface.cpp, which takes 32-bit arguments.
+section .text
+%undef memGetByte
+%undef memGetWord
+%undef memGetLong
+%undef memSetByte
+%undef memSetWord
+%undef memSetLong
+%undef EachClock
+%undef DelayEachClock
+%undef DebugEachClock
+%undef DebugDelayClock
+%macro MS_THUNK 1
+global %1_ms:function hidden
+extern %1_dyn
+%1_ms:
+  push rsi
+  push rdi
+  sub  rsp, 8
+  mov  edi, ecx
+  mov  esi, edx
+  call %1_dyn wrt ..plt
+  add  rsp, 8
+  pop  rdi
+  pop  rsi
+  ret
+%endmacro
+MS_THUNK memGetByte
+MS_THUNK memGetWord
+MS_THUNK memGetLong
+MS_THUNK memSetByte
+MS_THUNK memSetWord
+MS_THUNK memSetLong
+MS_THUNK EachClock
+MS_THUNK DelayEachClock
+MS_THUNK DebugEachClock
+MS_THUNK DebugDelayClock
+
 section .note.GNU-stack noalloc noexec nowrite progbits
 %endif

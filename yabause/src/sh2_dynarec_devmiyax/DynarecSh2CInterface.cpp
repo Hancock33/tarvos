@@ -839,32 +839,32 @@ int EachClock() {
 }
 
 #if defined(__x86_64__) && !defined(_WINDOWS)
-// dynalib_x86_64.asm calls these with the Windows x64 calling convention.
+// Reached from dynalib_x86_64.asm through its _ms thunks, which convert the
+// Windows x64 calling convention. Arguments arrive as full 32-bit values.
 // Memory goes through the direct (NoCache) functions unless the SH2 cache is
 // emulated, as the aarch64 dynarec does.
-#define DYNA_MS_ABI __attribute__((ms_abi))
 extern "C" {
-DYNA_MS_ABI u8 memGetByte_ms(u32 addr) {
+u32 memGetByte_dyn(u32 addr) {
   return yabsys.use_sh2_cache ? memGetByte(addr) : memGetByteNoCache(addr);
 }
-DYNA_MS_ABI u16 memGetWord_ms(u32 addr) {
+u32 memGetWord_dyn(u32 addr) {
   return yabsys.use_sh2_cache ? memGetWord(addr) : memGetWordNoCache(addr);
 }
-DYNA_MS_ABI u32 memGetLong_ms(u32 addr) {
+u32 memGetLong_dyn(u32 addr) {
   return yabsys.use_sh2_cache ? memGetLong(addr) : memGetLongNoCache(addr);
 }
-DYNA_MS_ABI void memSetByte_ms(u32 addr, u8 data) {
-  if (yabsys.use_sh2_cache) memSetByte(addr, data); else memSetByteNoCache(addr, data);
+void memSetByte_dyn(u32 addr, u32 data) {
+  if (yabsys.use_sh2_cache) memSetByte(addr, (u8)data); else memSetByteNoCache(addr, (u8)data);
 }
-DYNA_MS_ABI void memSetWord_ms(u32 addr, u16 data) {
-  if (yabsys.use_sh2_cache) memSetWord(addr, data); else memSetWordNoCache(addr, data);
+void memSetWord_dyn(u32 addr, u32 data) {
+  if (yabsys.use_sh2_cache) memSetWord(addr, (u16)data); else memSetWordNoCache(addr, (u16)data);
 }
-DYNA_MS_ABI void memSetLong_ms(u32 addr, u32 data) {
+void memSetLong_dyn(u32 addr, u32 data) {
   if (yabsys.use_sh2_cache) memSetLong(addr, data); else memSetLongNoCache(addr, data);
 }
-DYNA_MS_ABI int EachClock_ms() { return EachClock(); }
-DYNA_MS_ABI int DelayEachClock_ms() { return DelayEachClock(); }
-DYNA_MS_ABI int DebugEachClock_ms() { return DebugEachClock(); }
-DYNA_MS_ABI int DebugDelayClock_ms() { return DebugDelayClock(); }
+int EachClock_dyn() { return EachClock(); }
+int DelayEachClock_dyn() { return DelayEachClock(); }
+int DebugEachClock_dyn() { return DebugEachClock(); }
+int DebugDelayClock_dyn() { return DebugDelayClock(); }
 }
 #endif
