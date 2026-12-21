@@ -103,9 +103,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
  #include "profile.h"
 #endif
 
-#if defined(SH2_DYNAREC)
-#include "sh2_dynarec/sh2_dynarec.h"
-#endif
 
 #if HAVE_GDBSTUB
     #include "gdb/stub.h"
@@ -390,11 +387,6 @@ int YabauseInit(yabauseinit_struct *init)
 
    yabsys.usequickload = 0;
 
-   #if defined(SH2_DYNAREC)
-   if(SH2Core->id==2) {
-     sh2_dynarec_init();
-   }
-   #endif
 
    YabauseResetNoLoad();
 
@@ -631,23 +623,10 @@ u32 get_cycles_per_line_division(u32 clock, int frames, int lines, int divisions
    return ((u64)(clock / frames) << SCSP_FRACTIONAL_BITS) / (lines * divisions_per_line);
 }
 
-#if defined(SH2_DYNAREC)
-int master_cc_dmy = 0;
-#endif
 
 u32 YabauseGetCpuTime(){
 
-#if defined(SH2_DYNAREC)
-  if (SH2Core->id == 2/*SH2CORE_DYNAREC*/){
-    master_cc_dmy += 256;
-    return (u32)master_cc_dmy; // ToDo
-  }
-  else{
-    return MSH2->cycles;
-  }
-#else
   return MSH2->cycles;
-#endif
 }
 
 u32 YabauseGetFrameCount() {
@@ -715,15 +694,6 @@ int YabauseEmulate(void) {
 
    //DoMovie();
 
-   #if defined(SH2_DYNAREC)
-   if(SH2Core->id==2) {
-     if (yabsys.IsPal)
-       YabauseDynarecOneFrameExec(722,0); // m68kcycles,m68kcenticycles
-     else
-       YabauseDynarecOneFrameExec(716,20);
-     return 0;
-   }
-   #endif
 
    MSH2->cycles = 0;
    MSH2->depth = 0;

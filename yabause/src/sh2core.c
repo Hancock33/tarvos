@@ -49,9 +49,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 #include "vdp2.h"
 
-#if defined(SH2_DYNAREC)
-#include "sh2_dynarec/sh2_dynarec.h"
-#endif
 
 #include "sh2cache.h"
 
@@ -2873,15 +2870,6 @@ int SH2LoadState(SH2_struct *context, FILE *fp, UNUSED int version, int size)
    yread(&check, (void *)&context->isIdle, sizeof(u8), 1, fp);
    yread(&check, (void *)&context->instruction, sizeof(u16), 1, fp);
 
-   #if 0 //defined(SH2_DYNAREC)
-   if(SH2Core->id==2) {
-     invalidate_all_pages();
-     if (context->isslave == 1) {
-       // If the slave SH2 isn't running, make sure the dynarec stops it
-       if(!yabsys.IsSSH2Running) SH2Core->Reset(SSH2);
-     }
-   }
-   #endif
 
    if (version >= 3) {
      yread(&check, (void *)&context->dma_ch0.copy_clock, sizeof(u32), 1, fp);
