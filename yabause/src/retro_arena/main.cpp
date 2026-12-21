@@ -258,7 +258,14 @@ int yabauseinit()
   yinit.rbg_use_compute_shader = pre.getBool( "Use compute shader" , false);
 #endif
 
+  // Pinning threads to the "fastest" cores is tuned for ARM boards. On x86
+  // the cores read the same speed (or report none), so every thread can end
+  // up pinned to the same core: leave scheduling to the kernel there.
+#if defined(__aarch64__) || defined(__arm__)
   yinit.use_cpu_affinity = 1;
+#else
+  yinit.use_cpu_affinity = 0;
+#endif
 
   yinit.use_sh2_cache = 1;
 
@@ -429,7 +436,7 @@ int main(int argc, char** argv)
   SDL_GL_MakeCurrent(wnd,nullptr);
 #if defined(__RP64__) || defined(__N2__)
   YabThreadSetCurrentThreadAffinityMask(0x4);
-#else
+#elif defined(__aarch64__) || defined(__arm__)
   YabThreadSetCurrentThreadAffinityMask(0x0);
 #endif
   Uint32 evToggleMenu = SDL_RegisterEvents(1);
