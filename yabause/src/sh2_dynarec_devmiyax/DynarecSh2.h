@@ -295,7 +295,12 @@ public:
   void SetDebugMode(bool debug) { debug_mode_ = debug; }
 };
 
+#if defined(__x86_64__) && !defined(_WINDOWS)
+// dynalib_x86_64.asm uses the Windows x64 calling convention.
+typedef void (__attribute__((ms_abi)) *dynaFunc)(tagSH2 *);
+#else
 typedef void (*dynaFunc)(tagSH2 *);
+#endif
 
 class DynarecSh2
 {

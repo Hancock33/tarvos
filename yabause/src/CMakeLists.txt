@@ -161,6 +161,17 @@ if (YAB_WANT_DYNAREC_DEVMIYAX)
 				set(yabause_SOURCES 
 				  ${yabause_SOURCES}
 					sh2_dynarec_devmiyax/dynalib_arm64.s)
+			elseif("${CMAKE_SYSTEM_PROCESSOR}" MATCHES  "x86_64|AMD64")
+				# Written for NASM and the Windows x64 calling convention; the
+				# C++ side bridges to the Linux one with ms_abi.
+				enable_language(ASM_NASM)
+				set(yabause_SOURCES 
+				  ${yabause_SOURCES}
+					sh2_dynarec_devmiyax/dynalib_x86_64.asm)
+				# -O0: the template sizes in DynarecSh2.cpp are those of NASM's
+				# unoptimized encodings.
+				set_source_files_properties(sh2_dynarec_devmiyax/dynalib_x86_64.asm
+					PROPERTIES COMPILE_OPTIONS "-O0;-w-number-overflow")
 			endif ()
 			# clang assembles .s files without preprocessing, so it warns about
 			# every -D, -O and -M flag CMake passes; those flags do nothing here.

@@ -341,7 +341,21 @@ void DumpInstX( int i, u32 pc, u16 op  )
 
 #define opNULL			x86op_desc(0,0,0,0,0,0,0,0,0,0)
 
-#if defined(_WINDOWS)
+#if defined(__x86_64__)
+// Offsets of the templates in dynalib_x86_64.asm (assembled with nasm -O0)
+#define PROLOGSIZE		     (0x31)
+#define SEPERATORSIZE_NORMAL (0x3c - 0x31)
+#define SEPERATORSIZE_DELAY_SLOT  (0x6a - 0x3c)
+#define SEPERATORSIZE_DELAY_AFTER (0x85 - 0x6a)
+#define EPILOGSIZE		     (0x95 - 0x85)
+#define DELAYJUMPSIZE	     (0xb5 - 0x95)
+#define SEPERATORSIZE_DEBUG  (0xe3 - 0xb5)
+#define SEPERATORSIZE_DELAYD_DEBUG (0x11d - 0xe3)
+#define DALAY_CLOCK_OFFSET 10
+#define NORMAL_CLOCK_OFFSET 10
+#define DALAY_CLOCK_OFFSET_DEBUG 10
+#define NORMAL_CLOCK_OFFSET_DEBUG 5
+#elif defined(_WINDOWS)
 #define PROLOGSIZE		     27    
 #define EPILOGSIZE		      3
 #define SEPERATORSIZE	     10
@@ -867,7 +881,7 @@ void CompileBlocks::opcodePass(x86op_desc *op, u16 opcode, u8 *ptr)
   if (*(op->imm) != 0xFF)
     *(ptr + *(op->imm)) = (u8)(opcode & 0xff);
 
-#if _WINDOWS
+#if defined(_WINDOWS) || defined(__x86_64__)
   if (*(op->off3) != 0xFF)
     *(u16*)(ptr + *(op->off3)) = (u16)(opcode & 0xfff);
 #else  
