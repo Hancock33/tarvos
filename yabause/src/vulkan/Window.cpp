@@ -335,7 +335,16 @@ void VulkanWindow::_InitSurface() {
       _surface_format.colorSpace = VK_COLORSPACE_SRGB_NONLINEAR_KHR;
     } else {
       _surface_format = formats[0];
+      // The colours are already gamma encoded. An sRGB format, which Mesa lists
+      // first on X11, would encode them again and brighten the dark shades.
+      for (const auto &f : formats) {
+        if (f.format == VK_FORMAT_B8G8R8A8_UNORM || f.format == VK_FORMAT_R8G8B8A8_UNORM) {
+          _surface_format = f;
+          break;
+        }
+      }
     }
+    printf("Vulkan window format: %d (first offered: %d)\n", _surface_format.format, formats[0].format);
     LOGI("%s", "vkGetPhysicalDeviceSurfaceFormatsKHR OUT");
   }
 }
