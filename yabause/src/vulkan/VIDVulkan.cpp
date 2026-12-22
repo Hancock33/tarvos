@@ -296,7 +296,7 @@ int VIDVulkan::init(void) {
   fbRender->setup();
 
   rbgGenerator = new RBGGeneratorVulkan();
-  if( rtn = rbgGenerator->init(this, _device_width, _device_height) != 0 ){
+  if( (rtn = rbgGenerator->init(this, _device_width, _device_height)) != 0 ){
     return rtn;
   }
 
@@ -6441,13 +6441,13 @@ void VIDVulkan::drawBitmap(vdp2draw_struct *info, CharTexture *texture) {
       if (info->char_bank[info->charaddr >> 17] == 0) {
         for (j = 0; j < info->cellw; j += 4) {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       } else {
@@ -6483,7 +6483,7 @@ void VIDVulkan::drawBitmap(vdp2draw_struct *info, CharTexture *texture) {
       if (info->char_bank[info->charaddr >> 17] == 0) {
         for (j = 0; j < info->cellw; j++) {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       } else {
@@ -6500,7 +6500,7 @@ void VIDVulkan::drawBitmap(vdp2draw_struct *info, CharTexture *texture) {
       if (info->char_bank[info->charaddr >> 17] == 0) {
         for (j = 0; j < info->cellw; j++) {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       } else {
@@ -6519,7 +6519,7 @@ void VIDVulkan::drawBitmap(vdp2draw_struct *info, CharTexture *texture) {
               for (j = 0; j < info->cellw; j++)
               {
                 *texture->textdata = 0;
-                *texture->textdata++;
+                texture->textdata++;
                 info->charaddr += 4;
               }
             }
@@ -8141,7 +8141,7 @@ void VIDVulkan::generateOffscreenPath(int width, int height) {
   VkMemoryRequirements memReqs;
 
   VK_CHECK_RESULT(vkCreateImage(device, &image, nullptr, &offscreenPass.image));
-  //printf("offscreenPass.image = %llx\n", offscreenPass.image);
+  //printf("offscreenPass.image = %llx\n", (unsigned long long)offscreenPass.image);
   vkDebugNameObject(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)offscreenPass.image, "offscreenPass.image");
   vkGetImageMemoryRequirements(device, offscreenPass.image, &memReqs);
   memAlloc.allocationSize = memReqs.size;
@@ -8188,7 +8188,7 @@ void VIDVulkan::generateOffscreenPath(int width, int height) {
   image.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
   VK_CHECK_RESULT(vkCreateImage(device, &image, nullptr, &offscreenPass.depth.image));
-  printf("offscreenPass.depth.image = %llx\n", offscreenPass.depth.image);
+  printf("offscreenPass.depth.image = %llx\n", (unsigned long long)offscreenPass.depth.image);
   vkDebugNameObject(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)offscreenPass.depth.image, "offscreenPass.depth.image");
   vkGetImageMemoryRequirements(device, offscreenPass.depth.image, &memReqs);
   memAlloc.allocationSize = memReqs.size;
@@ -8788,7 +8788,7 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   VkMemoryRequirements memReqs;
 
   VK_CHECK_RESULT(vkCreateImage(device, &image, nullptr, &subRenderTarget.color.image));
-  printf("subRenderTarget.color.image = %llx\n", subRenderTarget.color.image);
+  printf("subRenderTarget.color.image = %llx\n", (unsigned long long)subRenderTarget.color.image);
   vkDebugNameObject(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)subRenderTarget.color.image, "subRenderTarget.color.image");
   vkGetImageMemoryRequirements(device, subRenderTarget.color.image, &memReqs);
   memAlloc.allocationSize = memReqs.size;
@@ -8830,7 +8830,7 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   image.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
   VK_CHECK_RESULT(vkCreateImage(device, &image, nullptr, &subRenderTarget.depth.image));
-  printf("subRenderTarget.depth.image = %llx\n", subRenderTarget.depth.image);
+  printf("subRenderTarget.depth.image = %llx\n", (unsigned long long)subRenderTarget.depth.image);
   vkDebugNameObject(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)subRenderTarget.depth.image, "subRenderTarget.depth.image");
   vkGetImageMemoryRequirements(device, subRenderTarget.depth.image, &memReqs);
   memAlloc.allocationSize = memReqs.size;
@@ -9161,7 +9161,7 @@ void VIDVulkan::getScreenshot(void ** outbuf, int & width, int & height)
 
     // Create the image
     VK_CHECK_RESULT(vkCreateImage(getDevice(), &imageCreateCI, nullptr, &dstScreenImage));
-    printf("dstScreenImage = %llx\n", dstScreenImage);
+    printf("dstScreenImage = %llx\n", (unsigned long long)dstScreenImage);
     vkDebugNameObject(getDevice(), VK_OBJECT_TYPE_IMAGE, (uint64_t)dstScreenImage, "dstScreenImage");
     // Create memory to back up the image
     VkMemoryRequirements memRequirements;

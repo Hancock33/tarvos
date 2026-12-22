@@ -17,6 +17,7 @@
 #include <nanogui/screen.h>
 #include <SDL3/SDL.h>
 #include <nanogui/serializer/core.h>
+#include <cmath>
 
 NAMESPACE_BEGIN(nanogui)
 
@@ -94,7 +95,7 @@ Widget * Widget::getNearestWidget(Widget *parent, int dir ) {
       case 0: {  // top 
         double cdist = child->absolutePosition().y() - p.y();
         if (cdist < 0) {
-          cdist = abs(cdist);
+          cdist = std::fabs(cdist);
           if (dist > cdist) {
             rtn = child;
             dist = cdist;
@@ -116,7 +117,7 @@ Widget * Widget::getNearestWidget(Widget *parent, int dir ) {
       case 2: {   // left
         double cdist = child->absolutePosition().x() - p.x();
         if (cdist < 0) {
-          cdist = abs(cdist);
+          cdist = std::fabs(cdist);
           if (dist > cdist) {
             rtn = child;
             dist = cdist;

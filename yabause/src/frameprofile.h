@@ -33,12 +33,12 @@ extern "C" {
 
 #ifdef _VDP_PROFILE_
 void FrameProfileInit();
-void FrameProfileAdd(char * p);
+void FrameProfileAdd(const char * p);
 void FrameProfileShow();
 #else
-#define FrameProfileInit
-#define FrameProfileAdd
-#define FrameProfileShow
+#define FrameProfileInit(...)
+#define FrameProfileAdd(...)
+#define FrameProfileShow(...)
 #endif
 
 // rendering performance

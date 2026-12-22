@@ -189,10 +189,10 @@ VdpPipeline::VdpPipeline(
 
   vaid = 0;
   uClipMode = 0;
-  ux1, uy1, ux2, uy2 = 0;
+  ux1 = uy1 = ux2 = uy2 = 0;
   blendmode = 0;
   preblendmode = 0;
-  bwin0, logwin0, bwin1, logwin1, bwinsp, logwinsp, winmode = 0;
+  bwin0 = logwin0 = bwin1 = logwin1 = bwinsp = logwinsp = winmode = 0;
   vertexp = 0;
   texcoordp = 0;
   mtxModelView = 0;

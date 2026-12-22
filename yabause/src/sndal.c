@@ -80,13 +80,6 @@ static int thd_done = 0;
 static int soundvolume = 1;
 static int soundlen;
 
-//#define AL_DEBUG
-#ifdef AL_DEBUG
-#define LOG printf
-#else
-#define LOG
-#endif
-
 static void *sound_update_thd(void *ptr __attribute__((unused)))    {
     ALint proc;
     ALuint buf;
@@ -145,7 +138,7 @@ static void *sound_update_thd(void *ptr __attribute__((unused)))    {
 		YabThreadYield();
     }
 
-    //return NULL;
+    return NULL;
 }
 
 int total_len = 0;

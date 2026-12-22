@@ -1198,8 +1198,8 @@ VkPipeline FramebufferRenderer::compileShader(const char * code, const char * na
 
     LOGI("%s%d\n", " erros: ", (int)result.GetNumErrors());
     if (result.GetNumErrors() != 0) {
-		const char * msg = result.GetErrorMessage().c_str();
-      LOGE("%s%s\n", "messages", msg);
+		const std::string msg = result.GetErrorMessage();
+      LOGE("%s%s\n", "messages", msg.c_str());
       throw std::runtime_error("failed to create shader module!");
     }
     data = { result.cbegin(), result.cend() };

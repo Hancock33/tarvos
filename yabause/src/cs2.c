@@ -1171,7 +1171,7 @@ void Cs2Exec(u32 timing) {
             break;
          case CDB_STAT_BUSY:
            CDLOG("Change state from %d to %d\n", Cs2Area->status, Cs2Area->nextStatus);
-           if (Cs2Area->nextStatus != -1) {
+           if (Cs2Area->nextStatus != 0xFF) {
              Cs2Area->status = Cs2Area->nextStatus;
              Cs2Area->nextStatus = 0xFF;
            }
@@ -4181,9 +4181,9 @@ u8 Cs2GetIP(int autoregion) {
          memcpy(cdip->version, buf+0x2A, 6);
          cdip->version[6]='\0';
          sprintf(cdip->date, "%c%c/%c%c/%c%c%c%c", buf[0x34], buf[0x35], buf[0x36], buf[0x37], buf[0x30], buf[0x31], buf[0x32], buf[0x33]);
-         sscanf(buf+0x38, "%8s", cdip->cdinfo);
-         sscanf(buf+0x40, "%10s", cdip->region);
-         sscanf(buf+0x50, "%16s", cdip->peripheral);
+         sscanf((const char *)buf+0x38, "%8s", cdip->cdinfo);
+         sscanf((const char *)buf+0x40, "%10s", cdip->region);
+         sscanf((const char *)buf+0x50, "%16s", cdip->peripheral);
          memcpy(cdip->gamename, buf+0x60, 112);
          cdip->gamename[112]='\0';
 #ifdef WORDS_BIGENDIAN

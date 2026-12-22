@@ -443,7 +443,7 @@ extern "C" {
   int YabSaveCompressedState(const char *filename);
 
 // Mapped mewmory
-void * YabMemMap(char * filename, u32 size );
+void * YabMemMap(const char * filename, u32 size );
 void YabFreeMap(void * p);
 int ExtendBackupFile(FILE *fp, u32 size );
 void FormatBackupRamFile(FILE *fp, u32 size);

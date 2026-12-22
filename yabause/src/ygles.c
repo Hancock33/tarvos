@@ -27,7 +27,7 @@
 
 #define NUM_TEXTURE_BUFFER 1
 
-#define YGLDEBUG
+#define YGLDEBUG(...)
 //#define YGLDEBUG printf
 //#define YGLDEBUG LOG
 //#define YGLDEBUG yprintf
@@ -572,11 +572,11 @@ void YglTmPull(YglTextureManager *tm, u32 flg)
 
     if (flg)
     {
-      tm->texture_in[tm->current] = (int *)glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, tm->width * tm->height * 4, GL_MAP_WRITE_BIT /*| GL_MAP_INVALIDATE_BUFFER_BIT*/);
+      tm->texture_in[tm->current] = (unsigned int *)glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, tm->width * tm->height * 4, GL_MAP_WRITE_BIT /*| GL_MAP_INVALIDATE_BUFFER_BIT*/);
     }
     else
     {
-      tm->texture_in[tm->current] = (int *)glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, tm->width * tm->height * 4, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
+      tm->texture_in[tm->current] = (unsigned int *)glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, tm->width * tm->height * 4, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
     }
     if (tm->texture_in[tm->current] == NULL)
     {
@@ -957,7 +957,7 @@ void YglDrawCpuFramebufferWrite(int target)
   if (_Ygl->cpu_framebuffer_write[target] == 0)
     return;
 
-  u32 drawFboId;
+  GLint drawFboId;
   spritepixelinfo_struct spi = {0};
   glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFboId);
   FRAMELOG("YglDrawCpuFramebufferWrite: write %d:%d\n", target, _Ygl->cpu_framebuffer_write[target]);
@@ -1654,7 +1654,7 @@ int YglInit(int width, int height, unsigned int depth)
 
 #if !defined(__LIBRETRO__)
   // This line is causing a black screen on the libretro port
-  glGetIntegerv(GL_FRAMEBUFFER_BINDING, &_Ygl->default_fbo);
+  glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint *)&_Ygl->default_fbo);
 #endif
 
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -3384,8 +3384,7 @@ void YglRenderVDP1(void)
 #if defined(__XU4__)
         glPatchParameteriOES(GL_PATCH_VERTICES, 4);
 #else
-        if (glPatchParameteri)
-          glPatchParameteri(GL_PATCH_VERTICES, 4);
+        glPatchParameteri(GL_PATCH_VERTICES, 4);
 #endif
         glDrawArrays(GL_PATCHES, 0, level->prg[j].currentQuad / 2);
       }

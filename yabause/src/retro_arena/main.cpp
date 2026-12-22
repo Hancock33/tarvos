@@ -89,8 +89,6 @@ static char mpegpath[256] = "\0";
 static char cartpath[256] = "\0";
 static bool menu_show = false;
 
-#define LOG printf
-
 M68K_struct * M68KCoreList[] = {
   &M68KDummy,
   #ifdef HAVE_Q68
@@ -197,7 +195,7 @@ void DrawDebugInfo()
 
 void YuiErrorMsg(const char *string)
 {
-  LOG("%s",string);
+  printf("%s",string);
 }
 
 void YuiSwapBuffers(void)
@@ -998,13 +996,13 @@ int saveScreenshot( const char * filename ){
         png_convert_from_time_t(&mod_time, gmt);
         png_set_tIME(png_ptr, info_ptr, &mod_time);
     
-        text[txt_fields].key = "Title";
+        text[txt_fields].key = (png_charp)"Title";
         text[txt_fields].text = Cs2GetCurrentGmaecode();
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;
 
         snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,gpu_vendor,gpu_name,gpu_version);
-        text[txt_fields].key ="Description";
+        text[txt_fields].key = (png_charp)"Description";
         text[txt_fields].text=desc;
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;

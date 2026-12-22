@@ -112,7 +112,7 @@ u8 BupRamWritten;
 
 #if defined(NX)
 
-void * YabMemMap(char * filename, u32 size ) {
+void * YabMemMap(const char * filename, u32 size ) {
    return malloc(size);
 }
 
@@ -131,7 +131,7 @@ void YabFreeMap(void * p) {
 
 static u32 mmapsize = 0;
 
-void * YabMemMap(char * filename, u32 size ) {
+void * YabMemMap(const char * filename, u32 size ) {
 
   struct stat sb;
   off_t len;
@@ -179,7 +179,7 @@ void YabFreeMap(void * p) {
 #include <windows.h>
 HANDLE hFMWrite = INVALID_HANDLE_VALUE;
 HANDLE hFile = INVALID_HANDLE_VALUE;
-void * YabMemMap(char * filename, u32 size ) {
+void * YabMemMap(const char * filename, u32 size ) {
 
   struct stat sb;
   off_t len;
@@ -224,7 +224,7 @@ void YabFreeMap(void * p) {
 }
 
 #else
-void * YabMemMap(char * filename) {
+void * YabMemMap(const char * filename) {
   return NULL;
 }
 #endif
@@ -1269,12 +1269,12 @@ int MappedMemorySave(const char *filename, u32 addr, u32 size)
 
 int MappedMemoryLoadExec(const char *filename, u32 pc)
 {
-   char *p;
+   const char *ext;
    size_t i;
 
-   if ((p = strrchr(filename, '.')))
+   if ((ext = strrchr(filename, '.')))
    {
-      p = strdup(p);
+      char *p = strdup(ext);
       for (i = 0; i < strlen(p); i++)
          p[i] = toupper(p[i]);
       if (strcmp(p, ".COF") == 0 || strcmp(p, ".COFF") == 0)
