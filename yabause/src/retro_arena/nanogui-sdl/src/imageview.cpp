@@ -33,7 +33,9 @@ namespace {
         strings.push_back(text.substr(previous));
         return strings;
     }
-#if defined(NANOVG_GL3_IMPLEMENTATION)
+#if HAVE_VULKAN
+    // no shaders needed, see bindImage()
+#elif defined(NANOVG_GL3_IMPLEMENTATION)
     constexpr char const *const defaultImageViewVertexShader =
         R"(#version 330
         uniform vec2 scaleFactor;

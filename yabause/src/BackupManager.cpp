@@ -199,8 +199,10 @@ int BackupManager::putFile( const string & rootstr ) {
   char * buf;
   int size;
 
-  Json::Reader reader;
-  bool parsingSuccessful = reader.parse( rootstr.c_str(), root );     //parse process
+  Json::CharReaderBuilder rbuilder;
+  std::istringstream rootstream(rootstr);
+  std::string errs;
+  bool parsingSuccessful = Json::parseFromStream(rbuilder, rootstream, &root, &errs);
   if ( !parsingSuccessful ){
       return -1;
   }

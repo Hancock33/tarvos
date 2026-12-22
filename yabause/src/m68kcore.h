@@ -92,7 +92,6 @@ extern M68K_struct * M68K;
 int M68KInit(int coreid);
 
 extern M68K_struct M68KDummy;
-extern M68K_struct M68KC68K;
 extern M68K_struct M68KQ68;
 extern M68K_struct M68KMusashi;
 

@@ -41,7 +41,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 /*! \file cdbase.c
     \brief Dummy and ISO, BIN/CUE, MDS CD Interfaces
 */
+#ifndef _GNU_SOURCE
 #define _GNU_SOURCE
+#endif
 #include <string.h>
 #ifndef WIN32
 #include <strings.h>
@@ -1497,7 +1499,7 @@ void BuildTOC()
 
 static int ISOCDInit(const char * iso) {
    char header[6];
-   char *ext;
+   const char *ext;
    int ret;
    FILE *iso_file;
    size_t num_read = 0;
@@ -1787,7 +1789,7 @@ static int LoadCHD(const char *chd_filename, FILE *iso_file)
   int postgap = 0;
 
   int meta_outlen = 512 * 1024;
-  u8 * buf = calloc(meta_outlen, 1);
+  char * buf = calloc(meta_outlen, 1);
   u32 resultlen;
   u32 resulttag;
   u8 resultflags;

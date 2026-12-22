@@ -924,7 +924,7 @@ bool MenuScreen::keyboardEvent( std::string & keycode , int scancode, int action
               if( mFocus->position().y() - ((VScrollPanel*)vscroll)->getScrollPos() > vscroll->height() ){
                 Vector2i p(0,0);
                 Vector2f rel(0.0,-1.0);
-                (VScrollPanel*)vscroll->scrollEvent(p,rel);
+                vscroll->scrollEvent(p,rel);
             }
         }
       }
@@ -944,7 +944,7 @@ bool MenuScreen::keyboardEvent( std::string & keycode , int scancode, int action
               if( mFocus->position().y() - ((VScrollPanel*)vscroll)->getScrollPos() < 0 ){
                 Vector2i p(0,0);
                 Vector2f rel(0.0,1.0);
-                (VScrollPanel*)vscroll->scrollEvent(p,rel);
+                vscroll->scrollEvent(p,rel);
             }
         }
       }

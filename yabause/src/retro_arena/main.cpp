@@ -59,6 +59,7 @@ extern "C" {
 #include "libpng16/png.h"
 }
 
+#include "GameCheck.h"
 #include "InputManager.h"
 #include "MenuScreen.h"
 #include "Preference.h"
@@ -88,13 +89,8 @@ static char mpegpath[256] = "\0";
 static char cartpath[256] = "\0";
 static bool menu_show = false;
 
-#define LOG printf
-
 M68K_struct * M68KCoreList[] = {
   &M68KDummy,
-  #ifdef HAVE_C68K
-  &M68KC68K,
-  #endif
   #ifdef HAVE_Q68
   &M68KQ68,
   #endif
@@ -161,7 +157,8 @@ static SDL_GLContext glc;
 #if HAVE_VULKAN
 static bool g_use_vulkan = false; // chosen with --renderer
 #endif
-static bool g_pal = false; // chosen with --pal
+static int g_video_format = VIDEOFORMATTYPE_NTSC; // chosen with --video
+static int g_check_seconds = 0; // play this long unattended and report, chosen with --check
 int g_EnagleFPS = 0;
 int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
@@ -198,7 +195,7 @@ void DrawDebugInfo()
 
 void YuiErrorMsg(const char *string)
 {
-  LOG("%s",string);
+  printf("%s",string);
 }
 
 void YuiSwapBuffers(void)
@@ -299,7 +296,7 @@ int yabauseinit()
   yinit.buppath = buppath;
   yinit.mpegpath = mpegpath;
   yinit.cartpath = cartpath;
-  yinit.videoformattype = g_pal ? VIDEOFORMATTYPE_PAL : VIDEOFORMATTYPE_NTSC;
+  yinit.videoformattype = g_video_format;
   yinit.frameskip = g_frame_skip;
   yinit.usethreads = 1;
   yinit.skip_load = 0;    
@@ -362,6 +359,17 @@ static bool copyPath( char (&dest)[N], const std::string & path ){
   return true;
 }
 
+// Options followed by a value
+static bool isValueOption( const std::string & x ){
+  static const char * const names[] = {
+    "-b", "--bios", "-i", "--iso", "-r", "--resolution_mode", "-rr", "--rotate_resolution_mode",
+    "-s", "--scps_sync_per_frame", "--g_scsp_sync", "-sm", "--scsp_mode", "-R", "--renderer",
+    "-vf", "--video", "-c", "--check"
+  };
+  for( const char * name : names ) if( x == name ) return true;
+  return false;
+}
+
 int main(int argc, char** argv)
 {
   inputmng = InputManager::getInstance();
@@ -391,7 +399,7 @@ int main(int argc, char** argv)
   std::vector<std::string> all_args;
   if (argc > 1) {
     all_args.assign(argv + 1, argv + argc);
-    if( all_args[0] == "-h" || all_args[0] == "--h" ){
+    if( all_args[0] == "-h" || all_args[0] == "--h" || all_args[0] == "--help" ){
       printf("Usage:\n");
       printf("  -b STRING  --bios STRING                 bios file\n");
       printf("  -i STRING  --iso STRING                  iso/cue file\n");
@@ -404,7 +412,8 @@ int main(int argc, char** argv)
       printf("  -R STRING  --renderer STRING             opengl (default) or vulkan\n");
       printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
       printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
-      printf("  -p         --pal                         run as a 50 Hz PAL console (default 60 Hz NTSC)\n");
+      printf("  -vf NAME   --video NAME                  ntsc (60 Hz, default), pal (50 Hz) or auto (from the disc's region)\n");
+      printf("  -c SECONDS --check SECONDS               play on its own that long, report speed, sound and saves, then quit\n");
       printf("  -v         --version\n");    
       exit(0);
     }
@@ -414,33 +423,34 @@ int main(int argc, char** argv)
 
   for( int i=0; i<all_args.size(); i++ ){
     string x = all_args[i];
-		if(( x == "-b" || x == "--bios") && (i+1<all_args.size() ) ) {
+    const bool has_value = i+1 < (int)all_args.size();
+		if(( x == "-b" || x == "--bios") && has_value ) {
       g_emulated_bios = 0;
-      if( !copyPath(biospath, all_args[i+1]) ) return -1;
+      if( !copyPath(biospath, all_args[++i]) ) return -1;
     }
-		else if(( x == "-i" || x == "--iso") && (i+1<all_args.size() ) ) {
-      if( !copyPath(cdpath, all_args[i+1]) ) return -1;
+		else if(( x == "-i" || x == "--iso") && has_value ) {
+      if( !copyPath(cdpath, all_args[++i]) ) return -1;
     }
-		else if(( x == "-r" || x == "--resolution_mode") && (i+1<all_args.size() ) ) {
-      g_resolution_mode = std::stoi( all_args[i+1] );
+		else if(( x == "-r" || x == "--resolution_mode") && has_value ) {
+      g_resolution_mode = std::stoi( all_args[++i] );
     }
-		else if(( x == "-rr" || x == "--rotate_resolution_mode") && (i+1<all_args.size() ) ) {
-      g_rotate_resolution_mode = std::stoi( all_args[i+1] );
+		else if(( x == "-rr" || x == "--rotate_resolution_mode") && has_value ) {
+      g_rotate_resolution_mode = std::stoi( all_args[++i] );
     }
 		else if(( x == "-a" || x == "--keep_aspect_rate") ) {
       g_keep_aspect_rate = 1;
     }
-		else if(( x == "-s" || x == "--g_scsp_sync")&& (i+1<all_args.size() ) ) {
-      g_scsp_sync = std::stoi( all_args[i+1] );
+		else if(( x == "-s" || x == "--scps_sync_per_frame" || x == "--g_scsp_sync")&& has_value ) {
+      g_scsp_sync = std::stoi( all_args[++i] );
     }
-		else if(( x == "-sm" || x == "--scsp_mode")&& (i+1<all_args.size() ) ) {
-      g_scsp_mode = std::stoi( all_args[i+1] ) ? 1 : 0;
+		else if(( x == "-sm" || x == "--scsp_mode")&& has_value ) {
+      g_scsp_mode = std::stoi( all_args[++i] ) ? 1 : 0;
     }
 		else if(( x == "-nf" || x == "--no_frame_skip") ) {
       g_frame_skip = 0;
     }
-		else if(( x == "-R" || x == "--renderer") && (i+1<all_args.size() ) ) {
-      const string & name = all_args[i+1];
+		else if(( x == "-R" || x == "--renderer") && has_value ) {
+      const string & name = all_args[++i];
       if( name == "vulkan" ){
 #if HAVE_VULKAN
         g_use_vulkan = true;
@@ -462,16 +472,41 @@ int main(int argc, char** argv)
 		else if(( x == "-a2" || x == "--analog2") ) {
       inputmng->start_analog_[1] = true;
     }
-		else if(( x == "-p" || x == "--pal") ) {
-      g_pal = true;
+		else if(( x == "-vf" || x == "--video") && has_value ) {
+      const string & name = all_args[++i];
+      if( name == "auto" ){
+        g_video_format = VIDEOFORMATTYPE_AUTO;
+      }else if( name == "pal" ){
+        g_video_format = VIDEOFORMATTYPE_PAL;
+      }else if( name == "ntsc" ){
+        g_video_format = VIDEOFORMATTYPE_NTSC;
+      }else{
+        printf("Unknown video format %s, use auto, ntsc or pal\n", name.c_str());
+        return -1;
+      }
     }
 		else if(( x == "-v" || x == "--version") ) {
       printf("YabaSanshiro version %s(%s)\n",YAB_VERSION, GIT_SHA1 );
       return 0;
     }
+		else if(( x == "-c" || x == "--check") && has_value ) {
+      g_check_seconds = std::stoi( all_args[++i] );
+      if( g_check_seconds < 20 ) g_check_seconds = 20;
+    }
+		else if( isValueOption(x) ) {
+      printf("Option %s needs a value, ignoring it\n", x.c_str());
+    }
+		else {
+      printf("Unknown option %s, ignoring it. See -h for the list\n", x.c_str());
+    }
 	}
 
   
+  // The check presses buttons, so keep it away from the player's own saves
+  if( g_check_seconds > 0 ){
+    if( !copyPath(buppath, home_dir + "check_backup.bin") ) return -1;
+  }
+
   // Init Preference
   {
   Preference p(cdpath);
@@ -626,6 +661,7 @@ int main(int argc, char** argv)
   //  LOG("sched_setscheduler");
   //}
   //setpriority( PRIO_PROCESS, 0, -8);
+  GameCheck check(g_check_seconds, home_dir + "check_state.yss");
   int frame_cont = 0;
   int event_count = 0;
   while(true) {
@@ -818,6 +854,12 @@ int main(int argc, char** argv)
       //printf("Frmae = %d \n", 0, 0, frame_cont);
       //frame_cont++;
       YabauseExec(); // exec one frame
+      if( g_check_seconds > 0 && !check.frame() ){
+        YabauseDeInit();
+        SDL_Quit();
+        remove(buppath);
+        return check.passed() ? 0 : 1;
+      }
     }
   }
   YabauseDeInit();
@@ -954,13 +996,13 @@ int saveScreenshot( const char * filename ){
         png_convert_from_time_t(&mod_time, gmt);
         png_set_tIME(png_ptr, info_ptr, &mod_time);
     
-        text[txt_fields].key = "Title";
+        text[txt_fields].key = (png_charp)"Title";
         text[txt_fields].text = Cs2GetCurrentGmaecode();
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;
 
         snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,gpu_vendor,gpu_name,gpu_version);
-        text[txt_fields].key ="Description";
+        text[txt_fields].key = (png_charp)"Description";
         text[txt_fields].text=desc;
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;

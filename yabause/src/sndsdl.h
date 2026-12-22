@@ -23,4 +23,6 @@
 #define SNDCORE_SDL 1
 
 extern SoundInterface_struct SNDSDL;
+extern volatile u32 SNDSDLGaps;
+extern volatile u32 SNDSDLHeard;
 #endif

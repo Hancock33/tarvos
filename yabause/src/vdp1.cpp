@@ -1078,7 +1078,7 @@ u32 Vdp1DebugGetCommandNumberAddr(u32 number)
 
 //////////////////////////////////////////////////////////////////////////////
 
-char *Vdp1DebugGetCommandNumberName(u32 number)
+const char *Vdp1DebugGetCommandNumberName(u32 number)
 {
    u32 addr;
    u16 command;

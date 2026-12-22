@@ -89,7 +89,7 @@ void OSDPushMessageDirect(char * msg) {
 
 #endif
 
-#define YGL_THREAD_DEBUG
+#define YGL_THREAD_DEBUG(...)
 //#define YGL_THREAD_DEBUG yprintf
 
 
@@ -2087,13 +2087,13 @@ static void FASTCALL Vdp2DrawBitmap(vdp2draw_struct *info, YglTexture *texture)
         for (j = 0; j < info->cellw; j += 4)
         {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       }
@@ -2137,7 +2137,7 @@ static void FASTCALL Vdp2DrawBitmap(vdp2draw_struct *info, YglTexture *texture)
         for (j = 0; j < info->cellw; j++ )
         {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       }
@@ -2158,7 +2158,7 @@ static void FASTCALL Vdp2DrawBitmap(vdp2draw_struct *info, YglTexture *texture)
         for (j = 0; j < info->cellw; j++ )
         {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 2;
         }
       }
@@ -2180,7 +2180,7 @@ static void FASTCALL Vdp2DrawBitmap(vdp2draw_struct *info, YglTexture *texture)
         for (j = 0; j < info->cellw; j++)
         {
           *texture->textdata = 0;
-          *texture->textdata++;
+          texture->textdata++;
           info->charaddr += 4;
         }
       }
@@ -2471,7 +2471,7 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(vdp2draw_struct *info, YglTextu
         else {
           u8 dot = T1ReadByte(Vdp2Ram, baseaddr + addr);
           u32 alpha = info->alpha;
-          if (!(h & 0x01)) dot >> 4;
+          if (!(h & 0x01)) dot >>= 4;
           if (!(dot & 0xF) && info->transparencyenable) *texture->textdata++ = 0x00000000;
           else {
             color = (info->coloroffset + ((info->paladdr << 4) | (dot & 0xF)));
@@ -3680,7 +3680,7 @@ static void FASTCALL Vdp2DrawRotation(RBGDrawInfo * rbg)
   if (rbg->async) {
 
     u64 cacheaddr = 0x80000000BAD;
-    YglTMAllocate(_Ygl->texture_manager, &rbg->texture, info->cellw, info->cellh, &x, &y);
+    YglTMAllocate(_Ygl->texture_manager, &rbg->texture, info->cellw, info->cellh, (unsigned int *)&x, (unsigned int *)&y);
     rbg->c.x = x;
     rbg->c.y = y;
     YglCacheAdd(_Ygl->texture_manager, cacheaddr, &rbg->c);
@@ -3697,7 +3697,7 @@ static void FASTCALL Vdp2DrawRotation(RBGDrawInfo * rbg)
      rbg->LineColorRamAdress = (T1ReadWord(Vdp2Ram, info->LineColorBase) & 0x7FF);// +info->coloroffset;
 
      u64 cacheaddr = 0xA0000000DAD;
-     YglTMAllocate(_Ygl->texture_manager, &rbg->line_texture, rbg->vres, 1,  &x, &y);
+     YglTMAllocate(_Ygl->texture_manager, &rbg->line_texture, rbg->vres, 1,  (unsigned int *)&x, (unsigned int *)&y);
      rbg->cline.x = x;
      rbg->cline.y = y;
      YglCacheAdd(_Ygl->texture_manager, cacheaddr, &rbg->cline);
@@ -3730,7 +3730,7 @@ static void FASTCALL Vdp2DrawRotation(RBGDrawInfo * rbg)
 
     rbg->vdp2_sync_flg = -1;
 	if (!_Ygl->rbg_use_compute_shader) {
-		YglTMAllocate(_Ygl->texture_manager, &rbg->texture, info->cellw, info->cellh, &x, &y);
+		YglTMAllocate(_Ygl->texture_manager, &rbg->texture, info->cellw, info->cellh, (unsigned int *)&x, (unsigned int *)&y);
 		rbg->c.x = x;
 		rbg->c.y = y;
 		YglCacheAdd(_Ygl->texture_manager, cacheaddr, &rbg->c);
@@ -3745,7 +3745,7 @@ static void FASTCALL Vdp2DrawRotation(RBGDrawInfo * rbg)
 		rbg->LineColorRamAdress = (T1ReadWord(Vdp2Ram, info->LineColorBase) & 0x7FF);// +info->coloroffset;
 
 		u64 cacheaddr = 0xA0000000DAD;
-		YglTMAllocate(_Ygl->texture_manager, &rbg->line_texture, rbg->vres, 1, &x, &y);
+		YglTMAllocate(_Ygl->texture_manager, &rbg->line_texture, rbg->vres, 1, (unsigned int *)&x, (unsigned int *)&y);
 		rbg->cline.x = x;
 		rbg->cline.y = y;
 		YglCacheAdd(_Ygl->texture_manager, cacheaddr, &rbg->cline);
@@ -4341,6 +4341,10 @@ void SetSaturnResolution(int width, int height)
         case _16_9:
           hrate = 9.0 / 16.0;
           wrate = 16.0 / 9.0;
+          break;
+        default:
+          hrate = 1.0;
+          wrate = 1.0;
           break;
         }
 
@@ -7904,7 +7908,7 @@ vdp2rotationparameter_struct * FASTCALL vdp2RGetParamMode03NoK(vdp2draw_struct *
     return (&paraA);
   }
 
-  v <= info->hres_shift;
+  v <<= info->hres_shift;
   if (info->WindwAreaMode == WA_INSIDE)  // Inside is B, Outside is A
   {
     // Outside is A

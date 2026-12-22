@@ -344,7 +344,16 @@ int YabauseInit(yabauseinit_struct *init)
       return -1;
    }
 
-   YabauseSetVideoFormat(init->videoformattype);
+   int videoformat = init->videoformattype;
+   if (videoformat == VIDEOFORMATTYPE_AUTO)
+   {
+      // The first region on the disc, which is also the one the console takes.
+      // It is 0, so NTSC, without a disc.
+      const u8 region = Cs2GetRegionID();
+      videoformat = (region == REGION_ASIAPAL || region == REGION_EUROPE ||
+                     region == REGION_CENTRALSOUTHAMERICAPAL) ? VIDEOFORMATTYPE_PAL : VIDEOFORMATTYPE_NTSC;
+   }
+   YabauseSetVideoFormat(videoformat);
    YabauseChangeTiming(CLKTYPE_26MHZ);
    yabsys.DecilineMode = 1;
 

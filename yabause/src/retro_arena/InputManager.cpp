@@ -51,7 +51,7 @@ using namespace::std;
 #include <nlohmann/json.hpp>
 using json = nlohmann::json;
 
-#define PADLOG 
+#define PADLOG(...)
 //#define PADLOG printf
 
 #define KEYBOARD_MASK 0x80000000
