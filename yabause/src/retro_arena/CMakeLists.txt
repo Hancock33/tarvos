@@ -49,8 +49,6 @@ set(yabause_ra_SOURCES
     MenuScreen.cpp
     Preference.h
     Preference.cpp
-    ../about.h
-    ../about.c
 ) 
 include_directories( ${PORT_INCLUDE_DIRS} "nanogui-sdl/include" "nanogui-sdl/ext/eigen" )
 add_executable(yabause-retro-arena ${yabause_ra_SOURCES})
