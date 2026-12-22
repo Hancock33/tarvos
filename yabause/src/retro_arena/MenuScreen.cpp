@@ -60,6 +60,38 @@ using namespace std;
 #define MENU_LOG(...)
 
 
+// tarvos-logo.png, put into the program by bin2c
+extern uint8_t tarvos_logo_png[];
+extern uint32_t tarvos_logo_png_size;
+
+namespace {
+
+// Draws the logo centred, as high as the widget. The image is freed with the
+// NanoVG context.
+class LogoWidget : public nanogui::Widget {
+public:
+  LogoWidget( nanogui::Widget * parent, NVGcontext * ctx, int height ) : nanogui::Widget(parent) {
+    setFixedHeight(height);
+    image_ = nvgCreateImageMem(ctx, NVG_IMAGE_GENERATE_MIPMAPS, tarvos_logo_png, tarvos_logo_png_size);
+  }
+
+  void draw( NVGcontext * ctx ) override {
+    if( image_ == 0 ) return;
+    const float size = mSize.y();
+    const float x = mPos.x() + (mSize.x() - size) / 2;
+    const float y = mPos.y();
+    nvgBeginPath(ctx);
+    nvgRect(ctx, x, y, size, size);
+    nvgFillPaint(ctx, nvgImagePattern(ctx, x, y, size, size, 0, image_, 1.0f));
+    nvgFill(ctx);
+  }
+
+private:
+  int image_ = 0;
+};
+
+}
+
 extern int g_EnagleFPS;
 extern int g_resolution_mode;
 extern int g_keep_aspect_rate;
@@ -90,6 +122,7 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
   // their height set: the layout gives them the same one for every font size.
   const int text_size = std::max(14, this->width() / 40);
   imageWindow->setLayout(new GroupLayout(text_size, 6, text_size / 4));
+  new LogoWidget(imageWindow, mNVGContext, text_size * 7);
   (new Label(imageWindow, "Tarvos", "sans-bold", text_size * 2))->setFixedHeight(text_size * 2);
   for( const char * line : { "Sega Saturn emulator",
                              "Based on YabaSanshiro by devMiyax",

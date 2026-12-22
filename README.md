@@ -1,3 +1,5 @@
+<img src="yabause/src/retro_arena/tarvos-logo.png" alt="Tarvos logo: a ringed planet with bull's horns" width="200">
+
 # Tarvos
 
 Tarvos is a Sega Saturn emulator for Linux with hardware-accelerated renderers.
