@@ -144,8 +144,12 @@ existing saves and settings carry on working.
 
 ## License
 
-Tarvos is distributed under the GNU General Public License, version 2. See
-[LICENSE](LICENSE). Bundled libraries keep their own licenses, found in their
-directories.
+Tarvos as a whole is distributed under the GNU General Public License, version 3.
+See [LICENSE](LICENSE). The Vulkan renderer and some fixes come from
+tico-yabasanshiro, which uses that version.
+
+Files from Yabause and YabaSanshiro keep their own notices, which allow version 2
+([COPYING.txt](yabause/COPYING.txt)) or any later version. Bundled libraries keep
+their own licenses, found in their files or directories.
 
 No BIOS or games are included.
