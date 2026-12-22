@@ -740,6 +740,7 @@ void CompileBlocks::Init()
   memset(LookupTableRom, 0, sizeof(LookupTableRom));
   memset(LookupTableLow, 0, sizeof(LookupTableLow));
   memset(LookupTableC, 0, sizeof(LookupTableC));
+  memset(CodePage, 0, sizeof(CodePage));
   blockCount = 0;
   LastMakeBlock = 0;
   g_CompleBlock = dCode;
@@ -1050,6 +1051,7 @@ int CompileBlocks::EmmitCode(Block *page, addrs * ParentT )
 #ifdef SET_DIRTY
     if (ParentT) {
       u32 keepaddr = adress_mask(addr);
+      CodePage[keepaddr >> 7] = 1;
       ParentT[keepaddr].push_back(adress_mask(start_addr));
       ParentT[keepaddr].unique();
     }
@@ -1257,6 +1259,7 @@ int CompileBlocks::EmmitCode(Block *page, addrs * ParentT )
 #ifdef SET_DIRTY
       if (ParentT) {
         u32 keepaddr = adress_mask(addr);
+        CodePage[keepaddr >> 7] = 1;
         ParentT[keepaddr].push_back(adress_mask(start_addr));
         ParentT[keepaddr].unique();
       }

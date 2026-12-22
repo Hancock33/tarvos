@@ -240,6 +240,9 @@ public:
   Block *LookupTable[0x100000 >> 1];
   // addrs LookupParentTable[0x100000>>1];
   addrs *LookupParentTable;
+  // Set for each 256 byte page of high work RAM that has held compiled code.
+  // Lets setDirty skip LookupParentTable (12 MB on 64-bit) for plain data.
+  u8 CodePage[0x100000 >> 8];
   Block *LookupTableRom[0x80000 >> 1];
   Block *LookupTableLow[0x100000 >> 1];
   Block *LookupTableC[0x8000 >> 1];
@@ -250,6 +253,8 @@ public:
   inline void setDirty(u32 addr)
   {
     addr = adress_mask(addr);
+    if (!CodePage[addr >> 7])
+      return;
     if (LookupParentTable[addr].size() == 0)
       return;
     for (auto it = LookupParentTable[addr].begin(); it != LookupParentTable[addr].end(); it++)
