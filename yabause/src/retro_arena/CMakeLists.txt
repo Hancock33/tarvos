@@ -69,7 +69,7 @@ foreach(dep png zlib libchdr)
   endif()
 endforeach()
 yab_port_success(yabause-retro-arena)
-set_target_properties(yabause-retro-arena PROPERTIES OUTPUT_NAME yabasanshiro)
+set_target_properties(yabause-retro-arena PROPERTIES OUTPUT_NAME tarvos)
 
 
 install(TARGETS yabause-retro-arena DESTINATION ".")

@@ -69,11 +69,11 @@ jobs:
           set -o pipefail
           export HOME=/tmp
           {
-            bin=build/src/retro_arena/yabasanshiro
+            bin=build/src/retro_arena/tarvos
             $bin --version
             $bin --help | grep -q -- --check
             $bin --no-such-option --version | grep 'Unknown option --no-such-option'
-            $bin --version --video | grep YabaSanshiro
+            $bin --version --video | grep Tarvos
             sh -n tools/check_games.sh
           } 2>&1 | tee build.log
 

@@ -110,7 +110,7 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
   imageWindow->center();
   //imageWindow->setModal(true);
 
-  std::string title = "Yaba Sanshiro "+ std::string(YAB_VERSION) +" Menu";
+  std::string title = "Tarvos "+ std::string(YAB_VERSION) +" Menu";
         window = new Window(this, title);
         window->setPosition(Vector2i(0, 0));
         window->setLayout(new GroupLayout());
