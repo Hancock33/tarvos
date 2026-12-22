@@ -45,6 +45,6 @@ void InitPlatform();
 void DeInitPlatform();
 
 // SDL makes the window and the surface, so X11, Wayland and KMS all work
-#include <SDL.h>
-#include <SDL_vulkan.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
 #include <vulkan/vulkan.h>

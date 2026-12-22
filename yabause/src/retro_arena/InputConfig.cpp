@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "InputConfig.h"
 #include <string>
 #include <algorithm>
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <iostream>
 //#include "Log.h"
 #include "InputManager.h"

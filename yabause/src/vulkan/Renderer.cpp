@@ -268,13 +268,13 @@ const VkPhysicalDeviceMemoryProperties & Renderer::GetVulkanPhysicalDeviceMemory
 void Renderer::_SetupLayersAndExtensions()
 {
   // Includes VK_KHR_surface and the one for the display server in use
-  unsigned int count = 0;
-  if (!SDL_Vulkan_GetInstanceExtensions(_sdl_window, &count, nullptr)) {
+  Uint32 count = 0;
+  const char *const *extensions = SDL_Vulkan_GetInstanceExtensions(&count);
+  if (extensions == nullptr) {
     std::cerr << "Vulkan: no surface extensions: " << SDL_GetError() << std::endl;
     std::exit(-1);
   }
-  _instance_extensions.resize(count);
-  SDL_Vulkan_GetInstanceExtensions(_sdl_window, &count, _instance_extensions.data());
+  _instance_extensions.assign(extensions, extensions + count);
 
   _device_extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
   //_device_extensions.push_back(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);

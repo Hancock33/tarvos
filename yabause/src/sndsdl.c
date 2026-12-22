@@ -26,11 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(__APPLE__) || defined(GEKKO)
- #include <SDL2/SDL.h>
-#else
- #include "SDL.h"
-#endif
+#include <SDL3/SDL.h>
 #include "error.h"
 #include "scsp.h"
 #include "sndsdl.h"
@@ -75,7 +71,9 @@ SNDSDLMidiOut
 
 // Frames the device takes per callback. At 1024 the Pi 4 ran out of sound when
 // a callback came late. Has to stay below the cushion.
-#define SOUNDBLOCKSAMPLES 2048
+#define SOUNDBLOCKSAMPLES "2048"
+
+#define SOUNDMAXVOLUME 128
 
 // Cushion held in the ring, in stereo frames: five video frames, 83 ms.
 #define SOUNDPREFILLSAMPLES ((44100 / 60) * 5)
@@ -95,7 +93,7 @@ static u32 soundpos;       // read position in bytes
 static u32 soundbuffered;  // bytes written but not played yet
 static u32 soundbufsize;
 static int soundpriming;   // playing silence until the cushion is back
-static SDL_AudioSpec audiofmt;
+static SDL_AudioStream *soundstream;
 static u8 soundvolume;
 static int muted = 0;
 
@@ -121,43 +119,51 @@ static void ResetStream(void)
 
 //////////////////////////////////////////////////////////////////////////////
 
-// Runs on the SDL audio thread, which holds the audio lock.
-static void MixAudio(UNUSED void *userdata, Uint8 *stream, int len)
+// Runs on the SDL audio thread, which holds the stream lock. SDL asks for
+// `additional` more bytes; it converts them to what the device plays.
+static void SDLCALL MixAudio(UNUSED void *userdata, SDL_AudioStream *stream, int additional, UNUSED int total)
 {
-   u32 want = (u32)len;
-   u32 done = 0;
+   static const u8 silence[4096];
+   u32 want = (additional > 0) ? (u32)additional : 0;
+
+   // Whole stereo frames only
+   want = (want + FRAMEBYTES - 1) / FRAMEBYTES * FRAMEBYTES;
 
    if (soundpriming && soundbuffered >= SOUNDPREFILLSAMPLES * FRAMEBYTES)
       soundpriming = 0;
 
    // Never read past the write position: that replays old sound.
-   while (!soundpriming && done < want && soundbuffered > 0)
+   while (!soundpriming && want > 0 && soundbuffered > 0)
    {
-      u32 chunk = want - done;
+      u32 chunk = want;
 
       if (chunk > soundbuffered)
          chunk = soundbuffered;
       if (chunk > soundbufsize - soundpos)
          chunk = soundbufsize - soundpos;
+      if (muted && chunk > sizeof(silence))
+         chunk = sizeof(silence);
 
-      if (muted)
-         memset(stream + done, audiofmt.silence, chunk);
-      else
-         memcpy(stream + done, (Uint8 *)stereodata16 + soundpos, chunk);
+      SDL_PutAudioStreamData(stream, muted ? silence : (const u8 *)stereodata16 + soundpos, (int)chunk);
 
       soundpos += chunk;
       if (soundpos >= soundbufsize)
          soundpos = 0;
       soundbuffered -= chunk;
-      done += chunk;
+      want -= chunk;
    }
 
-   if (done < want)
-   {
-      // Ran dry. Wait for the whole cushion, so that a hitch is one short gap
-      // rather than a click on every callback until the ring has recovered.
-      memset(stream + done, audiofmt.silence, want - done);
+   // Ran dry. Wait for the whole cushion, so that a hitch is one short gap
+   // rather than a click on every callback until the ring has recovered.
+   if (want > 0)
       soundpriming = 1;
+
+   while (want > 0)
+   {
+      u32 chunk = (want > sizeof(silence)) ? sizeof(silence) : want;
+
+      SDL_PutAudioStreamData(stream, silence, (int)chunk);
+      want -= chunk;
    }
 }
 
@@ -165,32 +171,26 @@ static void MixAudio(UNUSED void *userdata, Uint8 *stream, int len)
 
 static int SNDSDLInit(void)
 {
-#if defined (_MSC_VER)
-   SDL_SetMainReady();
-#endif
-   SDL_InitSubSystem(SDL_INIT_AUDIO);
-//   if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0);
-//      return -1;
+   const SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 44100 };
 
-   audiofmt.freq = 44100;
-   audiofmt.format = AUDIO_S16SYS;
-   audiofmt.channels = 2;
-   audiofmt.samples = SOUNDBLOCKSAMPLES; // a power of 2, as SDL wants
-   audiofmt.callback = MixAudio;
-   audiofmt.userdata = NULL;
+   SDL_InitSubSystem(SDL_INIT_AUDIO);
 
    // Sized for 50 Hz and kept, so a change of video format never frees a buffer
    // that the audio thread is reading.
-   soundbufsize = (audiofmt.freq / 50) * NUMSOUNDBLOCKS * FRAMEBYTES;
+   soundbufsize = (spec.freq / 50) * NUMSOUNDBLOCKS * FRAMEBYTES;
 
-   soundvolume = SDL_MIX_MAXVOLUME;
+   soundvolume = SOUNDMAXVOLUME;
 
    if ((stereodata16 = (s16 *)calloc(1, soundbufsize)) == NULL)
       return -1;
 
    ResetStream();
 
-   if (SDL_OpenAudio(&audiofmt, NULL) != 0)
+   // Has to be set before the device is opened
+   SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, SOUNDBLOCKSAMPLES);
+
+   soundstream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, MixAudio, NULL);
+   if (soundstream == NULL)
    {
       YabSetError(YAB_ERR_SDL, (void *)SDL_GetError());
       free(stereodata16);
@@ -198,7 +198,8 @@ static int SNDSDLInit(void)
       return -1;
    }
 
-   SDL_PauseAudio(0);
+   // The stream opens paused
+   SDL_ResumeAudioStreamDevice(soundstream);
 
    return 0;
 }
@@ -207,7 +208,9 @@ static int SNDSDLInit(void)
 
 static void SNDSDLDeInit(void)
 {
-   SDL_CloseAudio();
+   // Closes the device too
+   SDL_DestroyAudioStream(soundstream);
+   soundstream = NULL;
 
    free(stereodata16);
    stereodata16 = NULL;
@@ -224,9 +227,9 @@ static int SNDSDLReset(void)
 
 static int SNDSDLChangeVideoFormat(UNUSED int vertfreq)
 {
-   SDL_LockAudio();
+   SDL_LockAudioStream(soundstream);
    ResetStream();
-   SDL_UnlockAudio();
+   SDL_UnlockAudioStream(soundstream);
 
    return 0;
 }
@@ -235,7 +238,7 @@ static int SNDSDLChangeVideoFormat(UNUSED int vertfreq)
 
 static s16 ScaleSample(double sample)
 {
-   sample = sample * soundvolume / SDL_MIX_MAXVOLUME;
+   sample = sample * soundvolume / SOUNDMAXVOLUME;
    if (sample > 0x7FFF) return 0x7FFF;
    if (sample < -0x8000) return -0x8000;
    return (s16)sample;
@@ -247,11 +250,11 @@ static void SNDSDLUpdateAudio(u32 *leftchanbuffer, u32 *rightchanbuffer, u32 num
    const s32 *srcr = (const s32 *)rightchanbuffer;
    double step, err, want;
 
-   SDL_LockAudio();
+   SDL_LockAudioStream(soundstream);
 
    if (stereodata16 == NULL || num_samples == 0)
    {
-      SDL_UnlockAudio();
+      SDL_UnlockAudioStream(soundstream);
       return;
    }
 
@@ -291,7 +294,7 @@ static void SNDSDLUpdateAudio(u32 *leftchanbuffer, u32 *rightchanbuffer, u32 num
    else if (want < SOUNDRATIOMIN) want = SOUNDRATIOMIN;
    soundratio += (want - soundratio) * SOUNDRATIOSLEW;
 
-   SDL_UnlockAudio();
+   SDL_UnlockAudioStream(soundstream);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -300,9 +303,9 @@ static u32 SNDSDLGetAudioSpace(void)
 {
    double space;
 
-   SDL_LockAudio();
+   SDL_LockAudioStream(soundstream);
    space = (double)((soundbufsize - soundbuffered) / FRAMEBYTES) / soundratio;
-   SDL_UnlockAudio();
+   SDL_UnlockAudioStream(soundstream);
 
    // In input frames, less one for what soundfrac carries over.
    return (space < 2.0) ? 0 : (u32)space - 1;
@@ -326,7 +329,7 @@ static void SNDSDLUnMuteAudio(void)
 
 static void SNDSDLSetVolume(int volume)
 {
-   soundvolume = ( (double)SDL_MIX_MAXVOLUME /(double)100 ) *volume;
+   soundvolume = ( (double)SOUNDMAXVOLUME /(double)100 ) *volume;
 }
 
 //////////////////////////////////////////////////////////////////////////////

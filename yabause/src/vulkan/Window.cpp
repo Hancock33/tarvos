@@ -294,7 +294,7 @@ void VulkanWindow::_InitSurface() {
   } else {
     // Wayland leaves the size to the swapchain: use the window's
     int w = 0, h = 0;
-    SDL_Vulkan_GetDrawableSize(window, &w, &h);
+    SDL_GetWindowSizeInPixels(window, &w, &h);
     VkExtent2D &extent = _surface_capabilities.currentExtent;
     extent.width = std::clamp((uint32_t)w, _surface_capabilities.minImageExtent.width,
                               _surface_capabilities.maxImageExtent.width);

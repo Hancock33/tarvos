@@ -16,7 +16,7 @@
 #include <nanogui/theme.h>
 #include <nanogui/entypo.h>
 #include <nanogui/serializer/core.h>
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <regex>
 #include <iostream>
 
@@ -396,9 +396,9 @@ bool TextBox::focusEvent(bool focused) {
 
 bool TextBox::keyboardEvent(int key, int /* scancode */, int action, int modifiers) {
     if (mEditable && focused()) {
-        if (action == SDL_PRESSED) {
+        if (action == 1) {
             if (key == SDLK_LEFT) {
-                if (modifiers & KMOD_SHIFT) {
+                if (modifiers & SDL_KMOD_SHIFT) {
                     if (mSelectionPos == -1)
                         mSelectionPos = mCursorPos;
                 } else {
@@ -408,7 +408,7 @@ bool TextBox::keyboardEvent(int key, int /* scancode */, int action, int modifie
                 if (mCursorPos > 0)
                     mCursorPos--;
             } else if (key == SDLK_RIGHT) {
-                if (modifiers & KMOD_SHIFT) {
+                if (modifiers & SDL_KMOD_SHIFT) {
                     if (mSelectionPos == -1)
                         mSelectionPos = mCursorPos;
                 } else {
@@ -418,7 +418,7 @@ bool TextBox::keyboardEvent(int key, int /* scancode */, int action, int modifie
                 if (mCursorPos < (int) mValueTemp.length())
                     mCursorPos++;
             } else if (key == SDLK_HOME) {
-                if (modifiers & KMOD_SHIFT) {
+                if (modifiers & SDL_KMOD_SHIFT) {
                     if (mSelectionPos == -1)
                         mSelectionPos = mCursorPos;
                 } else {
@@ -427,7 +427,7 @@ bool TextBox::keyboardEvent(int key, int /* scancode */, int action, int modifie
 
                 mCursorPos = 0;
             } else if (key == SDLK_END) {
-                if (modifiers & KMOD_SHIFT) {
+                if (modifiers & SDL_KMOD_SHIFT) {
                     if (mSelectionPos == -1)
                         mSelectionPos = mCursorPos;
                 } else {
@@ -451,15 +451,15 @@ bool TextBox::keyboardEvent(int key, int /* scancode */, int action, int modifie
             else if (key == SDLK_RETURN) {
                 if (!mCommitted)
                     focusEvent(false);
-            } else if (key == SDLK_a && modifiers & SYSTEM_COMMAND_MOD) {
+            } else if (key == SDLK_A && modifiers & SYSTEM_COMMAND_MOD) {
                 mCursorPos = (int) mValueTemp.length();
                 mSelectionPos = 0;
-            } else if (key == SDLK_x && modifiers & SYSTEM_COMMAND_MOD) {
+            } else if (key == SDLK_X && modifiers & SYSTEM_COMMAND_MOD) {
                 copySelection();
                 deleteSelection();
-            } else if (key == SDLK_c && modifiers & SYSTEM_COMMAND_MOD) {
+            } else if (key == SDLK_C && modifiers & SYSTEM_COMMAND_MOD) {
                 copySelection();
-            } else if (key == SDLK_v && modifiers & SYSTEM_COMMAND_MOD) {
+            } else if (key == SDLK_V && modifiers & SYSTEM_COMMAND_MOD) {
                 deleteSelection();
                 pasteFromClipboard();
             }
@@ -523,9 +523,10 @@ bool TextBox::copySelection() {
 }
 
 void TextBox::pasteFromClipboard() {
-    const char* cbstr = SDL_GetClipboardText();
+    char* cbstr = SDL_GetClipboardText();
     if (cbstr)
         mValueTemp.insert(mCursorPos, std::string(cbstr));
+    SDL_free(cbstr);
 }
 
 bool TextBox::deleteSelection() {
@@ -554,7 +555,7 @@ void TextBox::updateCursor(NVGcontext *, float lastx,
                            const NVGglyphPosition *glyphs, int size) {
     // handle mouse cursor events
     if (mMouseDownPos.x() != -1) {
-        if (mMouseDownModifier == KMOD_SHIFT) {
+        if (mMouseDownModifier == SDL_KMOD_SHIFT) {
             if (mSelectionPos == -1)
                 mSelectionPos = mCursorPos;
         } else

@@ -5,7 +5,7 @@ renderers and its speed on modest hardware. It is devMiyax's fork of
 [Yabause](https://github.com/Yabause/yabause).
 
 This repository is a cut-down version of the 1.9 series for Linux. It keeps one
-front end, `retro_arena`: a full-screen SDL2 program that is started from the 
+front end, `retro_arena`: a full-screen SDL3 program that is started from the 
 command line and has its own gamepad-driven menu. The Qt, Android and other front
 ends are not included.
 
@@ -25,7 +25,7 @@ ends are not included.
 - CMake 4.0 or newer
 - A compiler with C23 and C++23 support
 - pkg-config
-- SDL2, EGL, OpenGL and OpenGL ES 2 development files
+- SDL3, EGL, OpenGL and OpenGL ES 2 development files
 - zlib and libpng (downloaded and built if missing)
 - NASM, for the recompiler on x86_64
 - For Vulkan: the Vulkan headers and loader, shaderc and glm
