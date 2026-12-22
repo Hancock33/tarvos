@@ -36,8 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include <filesystem>
 #include <ctime>
 #include <iomanip>
-
-#include <nanogui/imageview.h>
+#include <algorithm>
 
 namespace fs = std::filesystem;
 
@@ -52,8 +51,6 @@ static std::time_t lastWriteTime(const std::string & path)
 using namespace std;
 
 #include "InputManager.h"
-
-#include "about.h"
 
 #include "Preference.h"
 
@@ -87,30 +84,21 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
   swindow = nullptr;
   imageWindow = nullptr;
 
-  int image_pix_size_w = this->width() / 2;
-  int image_pix_size_h = this->height() / 2;
-  imageWindow = new Window(this, "About");                                                                                                         
-  imageWindow->setPosition(Vector2i(0, 0));                                                                                                                   
-  imageWindow->setLayout(new GroupLayout(0,0,0));                                                                                                                     
-#if HAVE_VULKAN
-  int about_image = nvgCreateImageMem(mNVGContext, 0, about_png, about_png_size);
-  auto imageView = new ImageView(imageWindow, about_image);
-  float scale = (float)image_pix_size_w / imageView->imageSize().x();
-#else
-  GLTexture t;    
-  t.load(about_png,about_png_size);  
-  float scale = (float)image_pix_size_w / t.width();
-  auto imageView = new ImageView(imageWindow,t);  
-#endif
-  imageView->setScale(scale);
-  imageView->setFixedScale(true);
-  imageView->setFixedOffset(true);
-  imageView->setFixedWidth(image_pix_size_w);
-  imageView->setFixedHeight(image_pix_size_h);
-  imageWindow->center();
-  //imageWindow->setModal(true);
+  imageWindow = new Window(this, "About");
+  imageWindow->setPosition(Vector2i(0, 0));
+  // Sized to take a bit less than half the width of the screen. Labels need
+  // their height set: the layout gives them the same one for every font size.
+  const int text_size = std::max(14, this->width() / 40);
+  imageWindow->setLayout(new GroupLayout(text_size, 6, text_size / 4));
+  (new Label(imageWindow, "Tarvos", "sans-bold", text_size * 2))->setFixedHeight(text_size * 2);
+  for( const char * line : { "Sega Saturn emulator",
+                             "Based on YabaSanshiro by devMiyax",
+                             "and on Yabause by the Yabause team",
+                             "GNU GPL version 2, no warranty" } ){
+    (new Label(imageWindow, line, "sans", text_size))->setFixedHeight(text_size);
+  }
 
-  std::string title = "Yaba Sanshiro "+ std::string(YAB_VERSION) +" Menu";
+  std::string title = "Tarvos "+ std::string(YAB_VERSION) +" Menu";
         window = new Window(this, title);
         window->setPosition(Vector2i(0, 0));
         window->setLayout(new GroupLayout());
@@ -237,7 +225,11 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
         mFocus = player_configs_[0].player;
 
         performLayout();
-        
+        // In the middle of the space to the right of the menu, which would
+        // cover the text on a small screen. Sizes are only known by now.
+        imageWindow->setPosition(Vector2i(
+          std::max(0, (window->width() + this->width() - imageWindow->width()) / 2),
+          std::max(0, (this->height() - imageWindow->height()) / 2)));
 }
 
 

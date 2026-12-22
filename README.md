@@ -1,10 +1,12 @@
-# YabaSanshiro
+# Tarvos
 
-YabaSanshiro is a Sega Saturn emulator, known for its hardware-accelerated
-renderers and its speed on modest hardware. It is devMiyax's fork of
-[Yabause](https://github.com/Yabause/yabause).
+Tarvos is a Sega Saturn emulator for Linux with hardware-accelerated renderers.
+It is a fork of YabaSanshiro by devMiyax, which is itself a fork of
+[Yabause](https://github.com/Yabause/yabause). It is not made or supported by
+either project, so please report problems here and not to them. It was called
+YabaSanshiro up to version 1.9.6.27.
 
-This repository is a cut-down version of the 1.9 series for Linux. It keeps one
+This is a cut-down version of the 1.9 series. It keeps one
 front end, `retro_arena`: a full-screen SDL3 program that is started from the 
 command line and has its own gamepad-driven menu. The Qt, Android and other front
 ends are not included.
@@ -34,9 +36,6 @@ OpenAL and Xrandr are also used when they are found.
 
 ### Compiling
 
-Build inside the source tree. A separate build directory does not work, because
-the bundled JSON library is looked up relative to the build directory.
-
 ```sh
 git clone https://github.com/Hancock33/yabause.git
 cd yabause/yabause
@@ -48,7 +47,7 @@ cmake . \
 cmake --build . --parallel
 ```
 
-The program is written to `src/retro_arena/yabasanshiro`.
+The program is written to `src/retro_arena/tarvos`.
 
 ### Build options
 
@@ -64,7 +63,7 @@ The program is written to `src/retro_arena/yabasanshiro`.
 ## Usage
 
 ```sh
-yabasanshiro -i /path/to/game.chd
+tarvos -i /path/to/game.chd
 ```
 
 | Option | Purpose |
@@ -115,7 +114,8 @@ change the video settings.
 
 ### Files
 
-Everything is stored in `~/.yabasanshiro/`:
+Everything is stored in `~/.yabasanshiro/`. The folder keeps its old name so that
+existing saves and settings carry on working.
 
 | File | Contents |
 | --- | --- |
@@ -144,7 +144,7 @@ Everything is stored in `~/.yabasanshiro/`:
 
 ## License
 
-YabaSanshiro is distributed under the GNU General Public License, version 2. See
+Tarvos is distributed under the GNU General Public License, version 2. See
 [LICENSE](LICENSE). Bundled libraries keep their own licenses, found in their
 directories.
 

@@ -49,8 +49,6 @@ set(yabause_ra_SOURCES
     MenuScreen.cpp
     Preference.h
     Preference.cpp
-    ../about.h
-    ../about.c
 ) 
 include_directories( ${PORT_INCLUDE_DIRS} "nanogui-sdl/include" "nanogui-sdl/ext/eigen" )
 add_executable(yabause-retro-arena ${yabause_ra_SOURCES})
@@ -69,7 +67,7 @@ foreach(dep png zlib libchdr)
   endif()
 endforeach()
 yab_port_success(yabause-retro-arena)
-set_target_properties(yabause-retro-arena PROPERTIES OUTPUT_NAME yabasanshiro)
+set_target_properties(yabause-retro-arena PROPERTIES OUTPUT_NAME tarvos)
 
 
 install(TARGETS yabause-retro-arena DESTINATION ".")

@@ -112,7 +112,7 @@ extern char * getLastShaderError();
 
 #ifndef NO_CLI
 void print_usage(const char *program_name) {
-   printf("Yabause v" VERSION "\n");
+   printf("Tarvos v" VERSION "\n");
    printf("\n"
           "Purpose:\n"
           "  This program is intended to be a Sega Saturn emulator\n"

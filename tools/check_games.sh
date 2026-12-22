@@ -8,7 +8,12 @@
 #
 # The last line says how many failed, and so does the exit code (0 = none).
 
-BIN=${BIN:-/usr/bin/yabasanshiro/yabasanshiro}
+# Batocera packages from before the rename call the program yabasanshiro
+if [ -z "$BIN" ]; then
+  for BIN in /usr/bin/tarvos/tarvos /usr/bin/yabasanshiro/tarvos /usr/bin/yabasanshiro/yabasanshiro; do
+    [ -x "$BIN" ] && break
+  done
+fi
 SECONDS_EACH=${SECONDS_EACH:-90}
 RENDERERS=${RENDERERS:-"opengl vulkan"}
 LOG=${LOG:-/tmp/check_games.log}

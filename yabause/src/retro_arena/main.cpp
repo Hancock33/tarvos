@@ -486,7 +486,7 @@ int main(int argc, char** argv)
       }
     }
 		else if(( x == "-v" || x == "--version") ) {
-      printf("YabaSanshiro version %s(%s)\n",YAB_VERSION, GIT_SHA1 );
+      printf("Tarvos version %s(%s)\n",YAB_VERSION, GIT_SHA1 );
       return 0;
     }
 		else if(( x == "-c" || x == "--check") && has_value ) {
@@ -562,7 +562,7 @@ int main(int argc, char** argv)
 #if HAVE_VULKAN
   if( g_use_vulkan ){
     if( isVulkanAvailable() ){
-      wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN);
+      wnd = SDL_CreateWindow("Tarvos", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN);
       if( wnd == nullptr ) printf("Can't create a Vulkan window (%s), using OpenGL\n", SDL_GetError());
     }else{
       printf("No Vulkan driver found, using OpenGL\n");
@@ -571,7 +571,7 @@ int main(int argc, char** argv)
   }
 #endif
   if( wnd == nullptr ){
-    wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
+    wnd = SDL_CreateWindow("Tarvos", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
   }
   if(wnd == nullptr ) {
     printf("Fail to SDL_CreateWindow Bye! (%s)", SDL_GetError() );
@@ -1001,7 +1001,7 @@ int saveScreenshot( const char * filename ){
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;
 
-        snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,gpu_vendor,gpu_name,gpu_version);
+        snprintf( desc, sizeof(desc), "Tarvos Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,gpu_vendor,gpu_name,gpu_version);
         text[txt_fields].key = (png_charp)"Description";
         text[txt_fields].text=desc;
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;

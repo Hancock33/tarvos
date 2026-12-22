@@ -171,7 +171,7 @@ Renderer::~Renderer()
 
 void Renderer::setNativeWindow(void * nativeWindow) {
   if (_window == NULL) {
-    OpenWindow(800, 600, "Yaba sanshiro Vulkan", nativeWindow);
+    OpenWindow(800, 600, "Tarvos Vulkan", nativeWindow);
   }
   else {
     _window->setNativeWindow(nativeWindow);
@@ -263,9 +263,9 @@ void Renderer::_InitInstance()
 {
   VkApplicationInfo application_info{};
   application_info.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-  application_info.pApplicationName = "YABASANSHIRO";
+  application_info.pApplicationName = "Tarvos";
   application_info.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
-  application_info.pEngineName = "YABASANSHIRO";
+  application_info.pEngineName = "Tarvos";
   application_info.engineVersion = VK_MAKE_VERSION(1, 0, 0);
   application_info.apiVersion = VK_API_VERSION_1_1;
 
