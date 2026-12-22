@@ -661,6 +661,7 @@ protected:
     VkFramebuffer frameBuffer = VK_NULL_HANDLE;
     FrameBufferAttachment color, depth;
     VkRenderPass renderPass = VK_NULL_HANDLE;
+    VkRenderPass keepRenderPass = VK_NULL_HANDLE;
     VkSampler sampler = VK_NULL_HANDLE;
     VkDescriptorImageInfo descriptor;
   } subRenderTarget;

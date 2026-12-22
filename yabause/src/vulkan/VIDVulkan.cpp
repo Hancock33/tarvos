@@ -8541,6 +8541,15 @@ void VIDVulkan::renderWithLineEffectToMainTarget(VdpPipeline *p, VkCommandBuffer
   render_pass_begin_info.renderArea = render_area;
   render_pass_begin_info.clearValueCount = 0;
   render_pass_begin_info.pClearValues = nullptr;
+  if (resolutionMode != RES_NATIVE) {
+    // The frame is being drawn to subRenderTarget, so carry on there. Drawn to
+    // the window, this layer and all later ones are lost: the final blit from
+    // subRenderTarget covers them.
+    render_pass_begin_info.renderPass = subRenderTarget.keepRenderPass;
+    render_pass_begin_info.framebuffer = subRenderTarget.frameBuffer;
+    render_pass_begin_info.renderArea.extent.width = subRenderTarget.width;
+    render_pass_begin_info.renderArea.extent.height = subRenderTarget.height;
+  }
 
 
   vkCmdBeginRenderPass(commandBuffer, &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
@@ -8650,6 +8659,15 @@ void VIDVulkan::renderEffectToMainTarget(VkCommandBuffer commandBuffer, const Un
   render_pass_begin_info.renderArea = render_area;
   render_pass_begin_info.clearValueCount = 0;
   render_pass_begin_info.pClearValues = nullptr;
+  if (resolutionMode != RES_NATIVE) {
+    // The frame is being drawn to subRenderTarget, so carry on there. Drawn to
+    // the window, this layer and all later ones are lost: the final blit from
+    // subRenderTarget covers them.
+    render_pass_begin_info.renderPass = subRenderTarget.keepRenderPass;
+    render_pass_begin_info.framebuffer = subRenderTarget.frameBuffer;
+    render_pass_begin_info.renderArea.extent.width = subRenderTarget.width;
+    render_pass_begin_info.renderArea.extent.height = subRenderTarget.height;
+  }
 
   vkCmdBeginRenderPass(commandBuffer, &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
 
@@ -8735,6 +8753,9 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   VkDevice device = getDevice();
   VkPhysicalDevice physicalDevice = getPhysicalDevice();
 
+  // The layer pipelines are built for the window's render pass, so the formats
+  // here have to be the same as the window's
+  const VkFormat colorFormat = _renderer->getWindow()->getColorFormat();
 
   int pretransformFlag = _renderer->getWindow()->GetPreTransFlag();
   if (pretransformFlag & VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ||
@@ -8747,15 +8768,12 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   }
 
 
-  // Find a suitable depth format
-  VkFormat fbDepthFormat;
-  VkBool32 validDepthFormat = vks::tools::getSupportedDepthFormat(physicalDevice, &fbDepthFormat);
-  assert(validDepthFormat);
+  const VkFormat fbDepthFormat = _renderer->getWindow()->GetVulkanDepthStencilFormat();
 
   // Color attachment
   VkImageCreateInfo image = vks::initializers::imageCreateInfo();
   image.imageType = VK_IMAGE_TYPE_2D;
-  image.format = VK_FORMAT_R8G8B8A8_UNORM;
+  image.format = colorFormat;
   image.extent.width = subRenderTarget.width;
   image.extent.height = subRenderTarget.height;
   image.extent.depth = 1;
@@ -8764,7 +8782,7 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   image.samples = VK_SAMPLE_COUNT_1_BIT;
   image.tiling = VK_IMAGE_TILING_OPTIMAL;
   // We will sample directly from the color attachment
-  image.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+  image.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
   VkMemoryAllocateInfo memAlloc = vks::initializers::memoryAllocateInfo();
   VkMemoryRequirements memReqs;
@@ -8781,7 +8799,7 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
 
   VkImageViewCreateInfo colorImageView = vks::initializers::imageViewCreateInfo();
   colorImageView.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  colorImageView.format = VK_FORMAT_R8G8B8A8_UNORM;
+  colorImageView.format = colorFormat;
   colorImageView.subresourceRange = {};
   colorImageView.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
   colorImageView.subresourceRange.baseMipLevel = 0;
@@ -8838,7 +8856,7 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
 
   std::array<VkAttachmentDescription, 2> attchmentDescriptions = {};
   // Color attachment
-  attchmentDescriptions[0].format = VK_FORMAT_R8G8B8A8_UNORM;
+  attchmentDescriptions[0].format = colorFormat;
   attchmentDescriptions[0].samples = VK_SAMPLE_COUNT_1_BIT;
   attchmentDescriptions[0].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
   attchmentDescriptions[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -8850,7 +8868,8 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   attchmentDescriptions[1].format = fbDepthFormat;
   attchmentDescriptions[1].samples = VK_SAMPLE_COUNT_1_BIT;
   attchmentDescriptions[1].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-  attchmentDescriptions[1].storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+  // keepRenderPass loads it again after a mosaic or per-line layer
+  attchmentDescriptions[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
   // VDP2 Window uses stencil bits 0/1 (set by VdpPipelineWindow with
   // compareOp=ALWAYS + passOp=REPLACE; bits 2..7 used by sprite shadow /
   // priority paths). The previous LOAD here preserved stencil between
@@ -8881,11 +8900,19 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
 
   dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
   dependencies[0].dstSubpass = 0;
-  dependencies[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-  dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-  dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-  dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-  dependencies[0].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+  // Wait for the last frame's blit from this image, and for the first part of
+  // the frame when keepRenderPass carries on with it
+  dependencies[0].srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+                                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                                 VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+  dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+                                 VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+  dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+  dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+                                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                                  VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+  dependencies[0].dependencyFlags = 0;
 
   dependencies[1].srcSubpass = 0;
   dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
@@ -8918,6 +8945,14 @@ void VIDVulkan::generateSubRenderTarget(int width, int height) {
   renderPassInfo.pDependencies = dependencies.data();
 
   VK_CHECK_RESULT(vkCreateRenderPass(device, &renderPassInfo, nullptr, &subRenderTarget.renderPass));
+
+  // The same pass, but keeping what has been drawn so far
+  attchmentDescriptions[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+  attchmentDescriptions[0].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  attchmentDescriptions[1].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+  attchmentDescriptions[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+  attchmentDescriptions[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+  VK_CHECK_RESULT(vkCreateRenderPass(device, &renderPassInfo, nullptr, &subRenderTarget.keepRenderPass));
 
   VkImageView attachments[2];
   attachments[0] = subRenderTarget.color.view;
@@ -8983,6 +9018,10 @@ void VIDVulkan::freeSubRenderTarget() {
     vkDestroyRenderPass(device, subRenderTarget.renderPass, nullptr);
     subRenderTarget.renderPass = VK_NULL_HANDLE;
   }
+  if (subRenderTarget.keepRenderPass != VK_NULL_HANDLE) {
+    vkDestroyRenderPass(device, subRenderTarget.keepRenderPass, nullptr);
+    subRenderTarget.keepRenderPass = VK_NULL_HANDLE;
+  }
 }
 
 void VIDVulkan::blitSubRenderTarget(VkCommandBuffer commandBuffer, const glm::vec4 &viewportData) {
@@ -8990,15 +9029,17 @@ void VIDVulkan::blitSubRenderTarget(VkCommandBuffer commandBuffer, const glm::ve
   VkImage dstImage = _renderer->getWindow()->getCurrentImage();
 
   // Transition destination image to transfer destination layout
-  vks::tools::insertImageMemoryBarrier(commandBuffer, dstImage, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                                       VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                       VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+  vks::tools::insertImageMemoryBarrier(commandBuffer, dstImage, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                                       VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                                       VK_PIPELINE_STAGE_TRANSFER_BIT,
                                        VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
 
-  // Transition swapchain image from present to transfer source layout
+  // The frame has to be finished before it is copied
   vks::tools::insertImageMemoryBarrier(
-      commandBuffer, subRenderTarget.color.image, VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-      VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_TRANSFER_BIT,
+      commandBuffer, subRenderTarget.color.image, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+      VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
       VK_PIPELINE_STAGE_TRANSFER_BIT, VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
 
   // Define the region to blit (we will blit the whole swapchain image)
@@ -9021,18 +9062,12 @@ void VIDVulkan::blitSubRenderTarget(VkCommandBuffer commandBuffer, const glm::ve
   vkCmdBlitImage(commandBuffer, subRenderTarget.color.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage,
                  VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &imageBlitRegion, VK_FILTER_NEAREST);
 
-  // Transition destination image to general layout, which is the required
-  // layout for mapping the image memory later on
-  vks::tools::insertImageMemoryBarrier(commandBuffer, dstImage, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT,
-                                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL,
-                                       VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+  // The OSD pass draws on top and starts from this layout
+  vks::tools::insertImageMemoryBarrier(commandBuffer, dstImage, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                       VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                                       VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
                                        VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
-
-  // Transition back the swap chain image after the blit is done
-  vks::tools::insertImageMemoryBarrier(
-      commandBuffer, subRenderTarget.color.image, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_MEMORY_READ_BIT,
-      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_PIPELINE_STAGE_TRANSFER_BIT,
-      VK_PIPELINE_STAGE_TRANSFER_BIT, VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
 }
 
 

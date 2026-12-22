@@ -65,6 +65,7 @@ public:
 
   VkRenderPass GetVulkanRenderPass();
   VkRenderPass GetVulkanKeepRenderPass();
+  VkFormat GetVulkanDepthStencilFormat() const { return _depth_stencil_format; }
   VkFramebuffer GetVulkanActiveFramebuffer();
   VkExtent2D GetVulkanSurfaceSize();
   VkSwapchainKHR getSwapChain() { return _swapchain; }
