@@ -699,14 +699,17 @@ extern "C" void Vdp1DrawCommands(u8 * ram, Vdp1 * regs, u8* back_framebuffer)
          }
       }
 
-	  // Force to quit internal command error( This technic(?) is used by BATSUGUN )
-	  if (regs->EDSR & 0x02){
-		  regs->LOPR = regs->addr >> 3;
-		  regs->COPR = regs->addr >> 3;
+      // A normal sprite with a bad size ends the list (BATSUGUN relies on it).
+      // Don't test EDSR for this: its end bit is set by the draw end timing on
+      // the emulation thread, for a short list before it has been read here, and
+      // everything after the first command would be lost (Alien Trilogy's text).
+      if ((command & 0x400F) == 0 && (T1ReadWord(ram, (regs->addr + 0xA) & 0x7FFFF) & 0x8000)) {
+        regs->LOPR = regs->addr >> 3;
+        regs->COPR = regs->addr >> 3;
         Vdp1External.status = VDP1_STATUS_IDLE;
         VDP1LOG("VDP1: Force to quit internal command error %x\n", command);
-		  return;
-	  }
+        return;
+      }
 
       // Next, determine where to go next
       switch ((command & 0x3000) >> 12) {
