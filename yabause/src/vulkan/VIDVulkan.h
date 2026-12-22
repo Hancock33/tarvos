@@ -433,9 +433,12 @@ protected:
   int frameLimitMode = 0;
   int rebuildSwapChain = 0;
 
+public:
   int getCurrentCommandIndex(){
     return frameCount & (MAX_COMMANDBUFFER_COUNT-1);
   }
+
+protected:
 
   // Ends a frame whose swapchain image could not be acquired.
   void dropUnpresentableFrame();

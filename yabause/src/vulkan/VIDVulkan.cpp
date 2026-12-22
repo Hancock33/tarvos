@@ -1767,7 +1767,6 @@ void VIDVulkan::Vdp2DrawEnd(void) {
     backColor.update(this, tcommandBuffer);
     vm->flush(tcommandBuffer);
     windowRenderer->flush(tcommandBuffer);
-    fbRender->flush(tcommandBuffer);
 
     for (uint32_t i = 0; i < layers.size(); i++) {
       for (uint32_t j = 0; j < layers[i].size(); j++) {
@@ -1849,6 +1848,7 @@ void VIDVulkan::Vdp2DrawEnd(void) {
   const uint32_t profileSample =
       gpuProfiler().beginSample(commandBuffer, VulkanGpuProfiler::Zone::Vdp2Draw, frameCount);
 
+  tm->waitForUploads(commandBuffer);
   vdp1->useImageAsShaderRead(commandBuffer);
 
     int u_dir = 0;
@@ -8479,7 +8479,9 @@ void VIDVulkan::renderWithLineEffectToMainTarget(VdpPipeline *p, VkCommandBuffer
 
   VkImageMemoryBarrier barrier = {};
   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-  barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  // The offscreen render pass ends in this layout; UNDEFINED would allow the
+  // driver to drop the contents
+  barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
   barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
   barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -8609,7 +8611,9 @@ void VIDVulkan::renderEffectToMainTarget(VkCommandBuffer commandBuffer, const Un
   // has always carried the same barrier.
   VkImageMemoryBarrier barrier = {};
   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-  barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  // The offscreen render pass ends in this layout; UNDEFINED would allow the
+  // driver to drop the contents
+  barrier.oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
   barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
   barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;

@@ -1308,7 +1308,7 @@ void Vdp1Renderer::drawEnd(void) {
   VkCommandBufferBeginInfo cmdBufInfo = vks::initializers::commandBufferBeginInfo();
   vkBeginCommandBuffer(cb, &cmdBufInfo);
 
-  // tm->updateTextureImage();
+  tm->waitForUploads(cb);
 
   // Layout transition MUST be issued OUTSIDE the render pass. Vulkan spec
   // VUID-vkCmdPipelineBarrier-oldLayout-01181 forbids `oldLayout != newLayout`

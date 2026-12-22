@@ -240,7 +240,7 @@ void FramebufferRenderer::onStartFrame(Vdp2 * fixVdp2Regs, VkCommandBuffer comma
   //renderCount = 0;
   updateVdp2Reg(fixVdp2Regs);
   if (lineTexture != VK_NULL_HANDLE) {
-    perline.update(vulkan, commandBuffer);
+    perline[vulkan->getCurrentCommandIndex()].update(vulkan, commandBuffer);
   }
 
   int pretransformFlag = vulkan->getPreTransFlag();
@@ -303,10 +303,11 @@ void FramebufferRenderer::updateVdp2Reg(Vdp2 * fixVdp2Regs) {
       line_shift = 0;
     }
 
-    if (perline.dynamicBuf == nullptr) {
-      perline.create(vulkan, 512, 1 + 8 + 8);
+    DynamicTexture & linetex = perline[vulkan->getCurrentCommandIndex()];
+    if (linetex.dynamicBuf == nullptr) {
+      linetex.create(vulkan, 512, 1 + 8 + 8);
     }
-    linebuf = perline.dynamicBuf;
+    linebuf = linetex.dynamicBuf;
     for (line = 0; line < vulkan->vdp2height; line++) {
       linebuf[line] = 0xFF000000;
       Vdp2 * lVdp2Regs = &Vdp2Lines[line >> line_shift];
@@ -361,7 +362,7 @@ void FramebufferRenderer::updateVdp2Reg(Vdp2 * fixVdp2Regs) {
         linebuf[line] |= 0x00808080;
       }
     }
-    lineTexture = perline.imageView;
+    lineTexture = linetex.imageView;
   }
   else
   {

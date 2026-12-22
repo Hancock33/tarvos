@@ -39,7 +39,11 @@ using std::string;
 #include <map>
 using std::map;
 
-#define MAX_RENDER_COUNT 32
+// Uniform buffer / descriptor set ring shared by all frames in flight. A frame
+// can use more than 10 slots (one per priority) and up to
+// MAX_COMMANDBUFFER_COUNT frames are queued, so 32 wrapped onto slots that a
+// slow GPU hadn't read yet.
+#define MAX_RENDER_COUNT 128
 
 class FramebufferRenderer {
 public:
@@ -106,12 +110,6 @@ public:
 
   void chenageResolution(int vdp2Width, int vdp2Height, int renderWidth, int renderHeight);
 
-  void flush(VkCommandBuffer commandBuffer) {
-    if (renderCount == 0 && lineTexture != VK_NULL_HANDLE) {
-      perline.update(vulkan, commandBuffer);
-    }
-  }
-
 protected:
   VIDVulkan * vulkan;
 
@@ -124,7 +122,9 @@ protected:
 
   VkSampler sampler;
 
-  DynamicTexture perline;
+  // One per frame in flight: the CPU rewrites it while older frames may still
+  // be copying from theirs
+  DynamicTexture perline[MAX_COMMANDBUFFER_COUNT];
   /*
     int renderWidth, renderHeight;
     int vdp2Width, vdp2Height;

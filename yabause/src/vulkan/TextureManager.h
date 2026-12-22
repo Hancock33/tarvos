@@ -93,6 +93,8 @@ public:
 
   void updateTextureImage(const std::function<void(VkCommandBuffer commandBuffer)>& f);
   void waitForCopy();
+  // Makes draws in this command buffer wait for uploads submitted before it
+  void waitForUploads(VkCommandBuffer commandBuffer);
 
   VkImage _textureImage;
   VkDeviceMemory _textureImageMemory;
