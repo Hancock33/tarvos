@@ -534,31 +534,6 @@ endif (WIN32)
 message(STATUS "CMAKE_SYSTEM_NAME ${CMAKE_SYSTEM_NAME}")
 message(STATUS "CMAKE_SYSTEM_PROCESSOR ${CMAKE_SYSTEM_PROCESSOR}")
 
-# c68k
-option(YAB_WANT_C68K "enable c68k compilation" OFF)
-if (YAB_WANT_C68K)
-	include(ExternalProject)
-	ExternalProject_Add(c68kinc
-		DOWNLOAD_COMMAND ""
-		SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/c68k
-		CMAKE_GENERATOR "${CMAKE_GENERATOR}"
-		#CMAKE_GENERATOR "Visual Studio 12 2013"
-		INSTALL_COMMAND ""
-		BINARY_DIR ${CMAKE_CURRENT_BINARY_DIR}/c68k
-	)
-
-	add_definitions(-DHAVE_C68K=1)
-	include_directories(${CMAKE_CURRENT_BINARY_DIR}/c68k)
-	set(yabause_SOURCES ${yabause_SOURCES} c68k/c68kexec.c c68k/c68k.c m68kc68k.c)
-	set(yabause_HEADERS ${yabause_HEADERS} c68k/c68k.h m68kc68k.h)
-	if (MSVC)
-		set_source_files_properties(c68k/c68kexec.c PROPERTIES COMPILE_FLAGS "/Od /wd4146")
-	else()
-		#set_source_files_properties(c68k/c68kexec.c PROPERTIES COMPILE_FLAGS "-O0")
-		set_source_files_properties(c68k/c68kexec.c PROPERTIES COMPILE_FLAGS "-O3")
-	endif()
-endif(YAB_WANT_C68K)
-
 option(YAB_WANT_MUSASHI "Enable musashi 68k" ON)
 if (YAB_WANT_MUSASHI)
     # m68kmake runs during the build, so it is always built for the host.
@@ -880,10 +855,6 @@ if(WIN32)
 	include_directories(${zlib_INCLUDE_DIR})
 endif()
 
-if (YAB_WANT_C68K)
-	add_dependencies(yabause c68kinc)
-endif(YAB_WANT_C68K)
-
 if (YAB_WANT_MUSASHI)
 	add_dependencies(yabause m68kmake)
 endif(YAB_WANT_MUSASHI)
@@ -918,9 +889,6 @@ foreach(PORT IN LISTS YAB_PORTS)
 endforeach(PORT)
 
 # this is stupid, but CMake automatic definitions are based on variables...
-if (YAB_WANT_C68K)
-	set(HAVE_C68K ON)
-endif()
 if (YAB_WANT_MUSASHI)
 	set(HAVE_MUSASHI ON)
 endif()
