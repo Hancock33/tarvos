@@ -21,7 +21,7 @@ set(YAB_PACKAGE yabause)
 set(YAB_VERSION_MAJOR 1)
 set(YAB_VERSION_MINOR 9)
 set(YAB_VERSION_PATCH 6)
-set(YAB_VERSION_TWEAK 16)
+set(YAB_VERSION_TWEAK 17)
 set(YAB_VERSION "${YAB_VERSION_MAJOR}.${YAB_VERSION_MINOR}.${YAB_VERSION_PATCH}.${YAB_VERSION_TWEAK}")
 
 # Builds from a source tarball have no .git, so the hash can be given instead
