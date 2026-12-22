@@ -146,6 +146,22 @@ namespace {
 
 }
 
+#if HAVE_VULKAN
+ImageView::ImageView(Widget* parent, int image)
+    : Widget(parent), mImage(image), mScale(1.0f), mOffset(Vector2f::Zero()),
+    mFixedScale(false), mFixedOffset(false), mPixelInfoCallback(nullptr) {
+    updateImageParameters();
+}
+
+ImageView::~ImageView() {
+}
+
+void ImageView::bindImage(int image) {
+    mImage = image;
+    updateImageParameters();
+    fit();
+}
+#else
 ImageView::ImageView(Widget* parent, const GLTexture &texture)
     : Widget(parent), mTexture(texture), mScale(1.0f), mOffset(Vector2f::Zero()),
     mFixedScale(false), mFixedOffset(false), mPixelInfoCallback(nullptr) {
@@ -178,6 +194,7 @@ void ImageView::bindImage(const GLTexture &texture) {
     updateImageParameters();
     fit();
 }
+#endif
 
 Vector2f ImageView::imageCoordinateAt(const Vector2f& position) const {
     auto imagePosition = position - mOffset;
@@ -367,6 +384,35 @@ void ImageView::performLayout(NVGcontext* ctx) {
     center();
 }
 
+#if HAVE_VULKAN
+void ImageView::draw(NVGcontext* ctx) {
+    Widget::draw(ctx);
+
+    drawWidgetBorder(ctx);
+    drawImageBorder(ctx);
+
+    const Vector2f origin = positionF() + mOffset;
+    const Vector2f extent = scaledImageSizeF();
+    nvgSave(ctx);
+    nvgIntersectScissor(ctx, mPos.x(), mPos.y(), mSize.x(), mSize.y());
+    nvgBeginPath(ctx);
+    nvgRect(ctx, origin.x(), origin.y(), extent.x(), extent.y());
+    nvgFillPaint(ctx, nvgImagePattern(ctx, origin.x(), origin.y(), extent.x(), extent.y(), 0, mImage, 1.0f));
+    nvgFill(ctx);
+    nvgRestore(ctx);
+
+    if (helpersVisible())
+        drawHelpers(ctx);
+}
+
+void ImageView::updateImageParameters() {
+    int w = 0, h = 0;
+    Screen* screen = dynamic_cast<Screen*>(this->window()->parent());
+    assert(screen);
+    nvgImageSize(screen->nvgContext(), mImage, &w, &h);
+    mImageSize = Vector2i(w, h);
+}
+#else
 void ImageView::draw(NVGcontext* ctx) {
     Widget::draw(ctx);
     nvgEndFrame(ctx); // Flush the NanoVG draw stack, not necessary to call nvgBeginFrame afterwards.
@@ -405,6 +451,7 @@ void ImageView::draw(NVGcontext* ctx) {
 void ImageView::updateImageParameters() {
     mImageSize = Vector2i(mTexture.width(), mTexture.height());
 }
+#endif
 
 void ImageView::drawWidgetBorder(NVGcontext* ctx) const {
     nvgBeginPath(ctx);

@@ -248,6 +248,9 @@ int YuiRevokeOGLOnThisThread();
    current status 
 */
 
+/* Folder, ending in a slash, where the Vulkan renderer keeps compiled shaders */
+const char * YuiGetShaderCachePath(void);
+
 #if defined (__cplusplus)
 }
 #endif

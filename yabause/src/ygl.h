@@ -172,6 +172,11 @@ typedef struct {
     s32 cob;
     int linescreen;
 	int id;
+	/* Everything above matches the start of vdp2draw_struct (vidshared.h).
+	 * The fields below are only used by the Vulkan VDP1 renderer. */
+	int texrow_dmax;
+	float texrow_k0;
+	float texrow_k1;
 } YglSprite;
 
 typedef struct {
@@ -350,6 +355,10 @@ typedef enum
    PG_VDP2_BACK,
    PG_VDP2_CRAM_SPECIAL_PRIORITY,
 
+   /* Vulkan only */
+   PG_VDP2_PER_LINE_GBUFFER_CRAM,
+   PG_VDP2_PER_LINE_GBUFFER,
+
    PG_MAX,
 } YglPipelineId;
 
@@ -456,7 +465,8 @@ typedef enum
 {
 	PERSPECTIVE_CORRECTION = 0,
 	CPU_TESSERATION,
-	GPU_TESSERATION
+	GPU_TESSERATION,
+	COMPUTE_RASTERIZER /* Vulkan only */
 } POLYGONMODE;
 
 typedef enum
@@ -475,7 +485,8 @@ typedef enum
   RBG_RES_2x,
   RBG_RES_720P,
   RBG_RES_1080P,
-  RBG_RES_FIT_TO_EMULATION
+  RBG_RES_FIT_TO_EMULATION,
+  RBG_RES_4x /* Vulkan only */
 } RBG_RESOLUTION_MODE;
 
 typedef enum

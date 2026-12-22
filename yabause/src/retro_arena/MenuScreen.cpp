@@ -92,10 +92,16 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
   imageWindow = new Window(this, "About");                                                                                                         
   imageWindow->setPosition(Vector2i(0, 0));                                                                                                                   
   imageWindow->setLayout(new GroupLayout(0,0,0));                                                                                                                     
+#if HAVE_VULKAN
+  int about_image = nvgCreateImageMem(mNVGContext, 0, about_png, about_png_size);
+  auto imageView = new ImageView(imageWindow, about_image);
+  float scale = (float)image_pix_size_w / imageView->imageSize().x();
+#else
   GLTexture t;    
   t.load(about_png,about_png_size);  
   float scale = (float)image_pix_size_w / t.width();
   auto imageView = new ImageView(imageWindow,t);  
+#endif
   imageView->setScale(scale);
   imageView->setFixedScale(true);
   imageView->setFixedOffset(true);

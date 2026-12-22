@@ -569,6 +569,68 @@ extern "C" void * VdpProc( void *arg ){
   return NULL;
 }
 
+// Decode the per-bank VRAM access pattern out of one register snapshot.
+//
+// VDP2genVRamCyclePattern() below keeps refreshing Vdp2External.AC_VRAM from
+// the live registers at line 1, because the CPU-cycle penalty model it also
+// computes has to track the current state. A renderer must not use that: it
+// resolves a whole frame from the line-0 snapshot (Vdp2Lines[0]), and mixing
+// in a pattern sampled one line later can disagree with the map registers of
+// that same frame. Gungriffon's movie player flips the cycle pattern and
+// NBG0's map registers together at every buffer swap, so the one-line skew
+// left single frames whose character fetches all pointed at a bank the
+// pattern said was not granted -- drawCell() emits a transparent cell for a
+// denied bank, which blanked the entire screen for that frame.
+void Vdp2GetAccessPattern(const Vdp2 * regs, u8 ac[4][8]) {
+  int i;
+
+  ac[0][0] = (regs->CYCA0L >> 12) & 0x0F;
+  ac[0][1] = (regs->CYCA0L >> 8) & 0x0F;
+  ac[0][2] = (regs->CYCA0L >> 4) & 0x0F;
+  ac[0][3] = (regs->CYCA0L >> 0) & 0x0F;
+  ac[0][4] = (regs->CYCA0U >> 12) & 0x0F;
+  ac[0][5] = (regs->CYCA0U >> 8) & 0x0F;
+  ac[0][6] = (regs->CYCA0U >> 4) & 0x0F;
+  ac[0][7] = (regs->CYCA0U >> 0) & 0x0F;
+
+  if (regs->RAMCTL & 0x100) {
+    ac[1][0] = (regs->CYCA1L >> 12) & 0x0F;
+    ac[1][1] = (regs->CYCA1L >> 8) & 0x0F;
+    ac[1][2] = (regs->CYCA1L >> 4) & 0x0F;
+    ac[1][3] = (regs->CYCA1L >> 0) & 0x0F;
+    ac[1][4] = (regs->CYCA1U >> 12) & 0x0F;
+    ac[1][5] = (regs->CYCA1U >> 8) & 0x0F;
+    ac[1][6] = (regs->CYCA1U >> 4) & 0x0F;
+    ac[1][7] = (regs->CYCA1U >> 0) & 0x0F;
+  }
+  else {
+    for (i = 0; i < 8; i++) ac[1][i] = ac[0][i];
+  }
+
+  ac[2][0] = (regs->CYCB0L >> 12) & 0x0F;
+  ac[2][1] = (regs->CYCB0L >> 8) & 0x0F;
+  ac[2][2] = (regs->CYCB0L >> 4) & 0x0F;
+  ac[2][3] = (regs->CYCB0L >> 0) & 0x0F;
+  ac[2][4] = (regs->CYCB0U >> 12) & 0x0F;
+  ac[2][5] = (regs->CYCB0U >> 8) & 0x0F;
+  ac[2][6] = (regs->CYCB0U >> 4) & 0x0F;
+  ac[2][7] = (regs->CYCB0U >> 0) & 0x0F;
+
+  if (regs->RAMCTL & 0x200) {
+    ac[3][0] = (regs->CYCB1L >> 12) & 0x0F;
+    ac[3][1] = (regs->CYCB1L >> 8) & 0x0F;
+    ac[3][2] = (regs->CYCB1L >> 4) & 0x0F;
+    ac[3][3] = (regs->CYCB1L >> 0) & 0x0F;
+    ac[3][4] = (regs->CYCB1U >> 12) & 0x0F;
+    ac[3][5] = (regs->CYCB1U >> 8) & 0x0F;
+    ac[3][6] = (regs->CYCB1U >> 4) & 0x0F;
+    ac[3][7] = (regs->CYCB1U >> 0) & 0x0F;
+  }
+  else {
+    for (i = 0; i < 8; i++) ac[3][i] = ac[2][i];
+  }
+}
+
 void VDP2genVRamCyclePattern() {
   int cpu_cycle_a = 0;
   int cpu_cycle_b = 0;

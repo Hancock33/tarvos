@@ -27,12 +27,20 @@ NAMESPACE_BEGIN(nanogui)
  */
 class NANOGUI_EXPORT ImageView : public Widget {
 public:
+#if HAVE_VULKAN
+    /// Shows a nanovg image. The widget does not own it.
+    ImageView(Widget* parent, int image);
+    ~ImageView();
+
+    void bindImage(int image);
+#else
     ImageView(Widget* parent, const GLTexture &texture);
     ~ImageView();
 
     void bindImage(const GLTexture &texture);
 
     GLShader& imageShader() { return mShader; }
+#endif
 
     Vector2f positionF() const { return mPos.cast<float>(); }
     Vector2f sizeF() const { return mSize.cast<float>(); }
@@ -132,7 +140,11 @@ public:
     void performLayout(NVGcontext* ctx) override;
     void draw(NVGcontext* ctx) override;
 
+#if HAVE_VULKAN
+    ImageView& withImage(int image) { bindImage(image); return *this; }
+#else
     ImageView& withImage(const GLTexture &texture) { bindImage(texture); return *this; }
+#endif
 
 private:
     // Helper image methods.
@@ -148,9 +160,14 @@ private:
     void writePixelInfo(NVGcontext* ctx, const Vector2f& cellPosition,
                         const Vector2i& pixel, const float stride) const;
 
+#if HAVE_VULKAN
+    int mImage;
+    // Image parameters.
+#else
     GLTexture mTexture;
     // Image parameters.
     GLShader mShader;
+#endif
     Vector2i mImageSize;
 
     // Image display parameters.

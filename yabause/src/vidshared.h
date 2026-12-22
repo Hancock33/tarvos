@@ -117,6 +117,13 @@ typedef struct
    u32 over_pattern_name;
    int linecoefenab;
    //void FASTCALL(*PlaneAddr)(void *, int, Vdp2*);
+#if defined(HAVE_VULKAN)
+   /* VRAM banks (bit b = bank b) this screen may read pattern names and
+    * character data from. Only the Vulkan compute shader uses them, and it
+    * mirrors this layout: keep them last. */
+   u32 nt_bank_mask;
+   u32 cg_bank_mask;
+#endif
 } vdp2rotationparameter_struct;
 
 typedef struct 

@@ -622,67 +622,91 @@ endif(YAB_WANT_MUSASHI)
 # Vulkan plugin
 #----------------------------------------------------------------------------
 
-option(YAB_WANT_VULKAN "Vulkan Graphics Core" OFF)
+# Experimental: replaces the OpenGL renderer, menu and OSD with Vulkan ones.
+option(YAB_WANT_VULKAN "Vulkan graphics core instead of OpenGL (experimental, x86_64 retro_arena only)" OFF)
 if (YAB_WANT_VULKAN)
 
-add_definitions(-DHAVE_VULKAN=1)
-
-include(vulkan/external_glm.cmake)
-
-if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-  include(vulkan/external_shaderc.cmake)
-	include(vulkan/external_glfw.cmake)
-	set(LIBVULKAN_INCLUDE ${CMAKE_CURRENT_SOURCE_DIR}/vulkan/include)
-	set(LIBVULKAN ${CMAKE_CURRENT_SOURCE_DIR}/vulkan/lib/x86/vulkan-1.lib )
+if (NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+	message(FATAL_ERROR "YAB_WANT_VULKAN is only supported on x86_64")
+endif()
+if (NOT "retro_arena" IN_LIST YAB_PORTS)
+	message(FATAL_ERROR "YAB_WANT_VULKAN needs -DYAB_PORTS=retro_arena")
 endif()
 
-set(VULKAN_INCLUDE_DIRS ${GLM_INCLUDE_DIRS} ${GLFW_INCLUDE_DIR} ${SHADERC_INCLUDE_DIR} ${LIBVULKAN_INCLUDE} )
-set(VULKAN_LIBRARIES  ${GLFW_LIBRARIES} ${SHADERC_LIBRARIES} ${LIBVULKAN} )
+find_package(Vulkan REQUIRED)
+# shaderc compiles the shaders at run time, glm is headers only
+find_library(SHADERC_LIBRARY NAMES shaderc_shared shaderc)
+find_path(SHADERC_INCLUDE_DIR shaderc/shaderc.hpp)
+find_path(GLM_INCLUDE_DIR glm/glm.hpp)
+if (NOT SHADERC_LIBRARY OR NOT SHADERC_INCLUDE_DIR)
+	message(FATAL_ERROR "YAB_WANT_VULKAN needs shaderc")
+endif()
+if (NOT GLM_INCLUDE_DIR)
+	message(FATAL_ERROR "YAB_WANT_VULKAN needs glm")
+endif()
 
-set( VULKAN_SOURCES 
- vulkan/FramebufferRenderer.cpp
- vulkan/FramebufferRenderer.h
- vulkan/TextureManager.cpp
- vulkan/TextureManager.h
- vulkan/VertexManager.cpp
- vulkan/VulkanTools.cpp
- vulkan/VertexManager.h
- vulkan/Vdp1Renderer.h
- vulkan/Vdp1Renderer.cpp
- vulkan/WindowRenderer.h
- vulkan/WindowRenderer.cpp
- vulkan/VdpPipeline.h
- vulkan/VdpPipeline.cpp
- vulkan/VdpPipelineFactory.h
- vulkan/VdpPipelineFactory.cpp
- vulkan/RBGGeneratorVulkan.h
- vulkan/VulkanScene.cpp
- vulkan/VulkanScene.h
- vulkan/VIDVulkan.cpp
- vulkan/VIDVulkan.h
- vulkan/VIDVulkanCInterface.h
- vulkan/Platform.cpp
- vulkan/Platform.h
- vulkan/Renderer.cpp
- vulkan/Renderer.h
- vulkan/Shared.cpp
- vulkan/Shared.h
- vulkan/Window.cpp
- vulkan/Window.h
- nanovg/nanovg_vulkan_osdcore.cpp
+add_definitions(-DHAVE_VULKAN=1)
+# Keep Xlib, which the EGL headers pull in, out of the C++ code: its Status,
+# None and Success macros break the Vulkan headers.
+add_definitions(-DEGL_NO_X11 -DMESA_EGL_NO_X11_HEADERS)
+include_directories(${Vulkan_INCLUDE_DIRS} ${SHADERC_INCLUDE_DIR} ${GLM_INCLUDE_DIR})
+
+set(yabause_SOURCES ${yabause_SOURCES}
+	vulkan/BUILD_OPTIONS.h
+	vulkan/FramebufferRenderer.cpp
+	vulkan/FramebufferRenderer.h
+	vulkan/FramebufferShaders.cpp
+	vulkan/Platform.cpp
+	vulkan/Platform.h
+	vulkan/RBGGeneratorVulkan.cpp
+	vulkan/RBGGeneratorVulkan.h
+	vulkan/Renderer.cpp
+	vulkan/Renderer.h
+	vulkan/Shared.cpp
+	vulkan/Shared.h
+	vulkan/TextureManager.cpp
+	vulkan/TextureManager.h
+	vulkan/VIDVulkan.cpp
+	vulkan/VIDVulkan.h
+	vulkan/VIDVulkanCInterface.h
+	vulkan/Vdp1ComputeCommands.h
+	vulkan/Vdp1ComputeMath.cpp
+	vulkan/Vdp1ComputeMath.h
+	vulkan/Vdp1ComputeRasterizer.cpp
+	vulkan/Vdp1ComputeRasterizer.h
+	vulkan/Vdp1Renderer.cpp
+	vulkan/Vdp1Renderer.h
+	vulkan/Vdp2ColorCalcState.h
+	vulkan/Vdp2Compositor.cpp
+	vulkan/Vdp2Compositor.h
+	vulkan/Vdp2GBuffer.cpp
+	vulkan/Vdp2GBuffer.h
+	vulkan/Vdp2SpriteDecoder.cpp
+	vulkan/Vdp2SpriteDecoder.h
+	vulkan/VdpPipeline.cpp
+	vulkan/VdpPipeline.h
+	vulkan/VdpPipelineFactory.cpp
+	vulkan/VdpPipelineFactory.h
+	vulkan/VertexManager.cpp
+	vulkan/VertexManager.h
+	vulkan/VulkanGpuProfiler.cpp
+	vulkan/VulkanGpuProfiler.h
+	vulkan/VulkanInitializers.hpp
+	vulkan/VulkanScene.cpp
+	vulkan/VulkanScene.h
+	vulkan/VulkanTools.cpp
+	vulkan/VulkanTools.h
+	vulkan/Window.cpp
+	vulkan/Window.h
+	vulkan/WindowRenderer.cpp
+	vulkan/WindowRenderer.h
+	vulkan/Window_sdl.cpp
+	vulkan/object_type_string_helper.h
+	vulkan/vdp2_rotbank.h
+	nanovg/nanovg_vulkan_osdcore.cpp
 )
 
-include_directories( ${VULKAN_INCLUDE_DIRS} )
-
-set(yabause_SOURCES 
-  ${yabause_SOURCES} 
-  ${VULKAN_SOURCES}
-)
-
-#set(YABAUSE_LIBRARIES
-#  ${YABAUSE_LIBRARIES} 
-#  ${VULKAN_LIBRARIES}
-#)
+set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${SHADERC_LIBRARY} ${Vulkan_LIBRARIES})
 
 endif(YAB_WANT_VULKAN)
 
@@ -839,15 +863,6 @@ assign_source_group(${yabause_SOURCES})
 if ("retro_arena" IN_LIST YAB_PORTS)
 	target_compile_definitions(yabause PRIVATE __RETORO_ARENA__)
 endif()
-
-#----------------------------------------------------------------------
-# Library for vulkan plugin
-if(YAB_WANT_VULKAN)
-	if(WIN32)
-		add_dependencies(yabause shaderc)
-	endif()
-add_dependencies(yabause glm)
-endif(YAB_WANT_VULKAN)
 
 #-----------------------------------------------------------------------
 # libCHD

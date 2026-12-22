@@ -481,6 +481,10 @@ void VdpRevoke( void );
 // for it
 void VdpReadVdp1FrameBuffer( void );
 
+// Decode the per-bank VRAM access pattern from one register snapshot, so it
+// cannot disagree with the other registers of the same frame
+void Vdp2GetAccessPattern(const Vdp2 * regs, u8 ac[4][8]);
+
 #ifdef __cplusplus
 }
 #endif

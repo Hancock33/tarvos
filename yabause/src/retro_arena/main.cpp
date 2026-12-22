@@ -64,6 +64,16 @@ extern "C" {
 #include "MenuScreen.h"
 #include "Preference.h"
 
+#if HAVE_VULKAN
+#include <SDL2/SDL_vulkan.h>
+#include "vulkan/VIDVulkanCInterface.h"
+#include "vulkan/VIDVulkan.h"
+#include "vulkan/Renderer.h"
+#include "vulkan/Window.h"
+
+int NanovgVulkanSetDevices(VkDevice device, VkPhysicalDevice gpu, VkRenderPass renderPass, VkCommandBuffer cmdBuffer, int preTransformFlag);
+#endif
+
 #define YUI_LOG printf
 
 static char last_state_filename[256] = "\0";
@@ -127,7 +137,11 @@ SoundInterface_struct *SNDCoreList[] = {
 
 VideoInterface_struct *VIDCoreList[] = {
   &VIDDummy,
+#if HAVE_VULKAN
+  &CVIDVulkan,
+#else
   &VIDOGL,
+#endif
   nullptr
 };
 
@@ -135,7 +149,11 @@ VideoInterface_struct *VIDCoreList[] = {
 #ifdef YAB_PORT_OSD
 #include "nanovg/nanovg_osdcore.h"
 OSD_struct *OSDCoreList[] = {
+#if HAVE_VULKAN
+  &OSDNnovgVulkan,
+#else
   &OSDNnovg,
+#endif
   &OSDDummy,
   nullptr
 };
@@ -143,7 +161,9 @@ OSD_struct *OSDCoreList[] = {
 
 
 static SDL_Window* wnd;
+#if !HAVE_VULKAN
 static SDL_GLContext glc;
+#endif
 int g_EnagleFPS = 0;
 int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
@@ -183,6 +203,37 @@ void YuiErrorMsg(const char *string)
   LOG("%s",string);
 }
 
+#if HAVE_VULKAN
+void YuiSwapBuffers(void)
+{
+  VIDVulkan::getInstance()->present();
+  SetOSDToggle(g_EnagleFPS);
+}
+
+// Vulkan has no context tied to a thread
+int YuiRevokeOGLOnThisThread(){
+  return 0;
+}
+
+int YuiUseOGLOnThisThread(){
+  return 0;
+}
+
+// Where the compiled shaders are kept, so only the first start has to
+// compile them.
+const char * YuiGetShaderCachePath(void){
+  static string path;
+  if( path.empty() ){
+    path = string(s_savepath) + "shadercache/";
+    std::error_code ec;
+    fs::create_directories(path, ec);
+    if( ec ){
+      printf("Can't create %s: %s\n", path.c_str(), ec.message().c_str());
+    }
+  }
+  return path.c_str();
+}
+#else
 void YuiSwapBuffers(void)
 {
   SDL_GL_SwapWindow(wnd);
@@ -198,6 +249,7 @@ int YuiUseOGLOnThisThread(){
   SDL_GL_MakeCurrent(wnd,glc);
   return 0;
 }
+#endif
 
 }
 
@@ -220,7 +272,11 @@ int yabauseinit()
   yinit.sh2coretype = 0; // interpreter, the only other core built
 #endif
   //yinit.vidcoretype = VIDCORE_SOFT;
+#if HAVE_VULKAN
+  yinit.vidcoretype = VIDCORE_VULKAN;
+#else
   yinit.vidcoretype = 1;
+#endif
   yinit.sndcoretype = SNDCORE_SDL;
   //yinit.sndcoretype = SNDCORE_DUMMY;
   //yinit.cdcoretype = CDCORE_DEFAULT;
@@ -277,7 +333,11 @@ int yabauseinit()
 
   padmode = inputmng->getCurrentPadMode( 0 );
   OSDInit(0);
+#if HAVE_VULKAN
+  OSDChangeCore(OSDCORE_NANOVG_VULKAN);
+#else
   OSDChangeCore(OSDCORE_NANOVG);
+#endif
   LogStart();
   LogChangeOutput(DEBUG_CALLBACK, nullptr);
   return 0;
@@ -427,8 +487,13 @@ int main(int argc, char** argv)
 
   int width = dsp.w;
   int height = dsp.h;
+#if HAVE_VULKAN
+  const Uint32 api_flag = SDL_WINDOW_VULKAN;
+#else
+  const Uint32 api_flag = SDL_WINDOW_OPENGL;
+#endif
   wnd = SDL_CreateWindow("Yaba Snashiro", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-      width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP);
+      width, height, api_flag | SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP);
   if(wnd == nullptr ) {
     printf("Fail to SDL_CreateWindow Bye! (%s)", SDL_GetError() );
     return -1;
@@ -437,11 +502,22 @@ int main(int argc, char** argv)
   SDL_SetWindowDisplayMode(wnd,&dsp);
   SDL_GetWindowSize(wnd,&width,&height);
   SDL_SetWindowInputFocus(wnd);
+#if HAVE_VULKAN
+  Renderer * renderer = new Renderer(wnd);
+  renderer->setNativeWindow(wnd);
+  VIDVulkan::getInstance()->setRenderer(renderer);
+  // The menu needs nanovg before the first frame is drawn
+  if( NanovgVulkanSetDevices(renderer->GetVulkanDevice(), renderer->GetVulkanPhysicalDevice(),
+        renderer->getWindow()->GetVulkanRenderPass(), VK_NULL_HANDLE, 0) != 0 ) {
+    return -1;
+  }
+#else
   glc = SDL_GL_CreateContext(wnd);
   if(glc == nullptr ) {
     printf("Fail to SDL_GL_CreateContext Bye! (%s)", SDL_GetError() );
     return -1;
   }
+#endif
 
 
   inputmng->init(g_keymap_filename);
@@ -456,7 +532,7 @@ int main(int argc, char** argv)
 
   VIDCore->Resize(0,0,width,height,1,Preference(cdpath).getInt("Aspect rate",0));
   
-  SDL_GL_MakeCurrent(wnd,nullptr);
+  YuiRevokeOGLOnThisThread();
 #if defined(__RP64__) || defined(__N2__)
   YabThreadSetCurrentThreadAffinityMask(0x4);
 #elif defined(__aarch64__) || defined(__arm__)
@@ -508,9 +584,11 @@ int main(int argc, char** argv)
     while(SDL_PollEvent(&e)) {
       event_count++;
       if(e.type == SDL_QUIT){
+#if !HAVE_VULKAN
         glClearColor(0.0,0.0,0.0,1.0);
         glClear(GL_COLOR_BUFFER_BIT);        
         SDL_GL_SwapWindow(wnd);
+#endif
         YabauseDeInit();
         SDL_Quit();
         return 0;
@@ -532,8 +610,13 @@ int main(int argc, char** argv)
           menu->setCurrentGameId(pngname_base);
 
           inputmng->setMenuLayer(menu);
-          SDL_GL_MakeCurrent(wnd,glc);
+          YuiUseOGLOnThisThread();
+#if HAVE_VULKAN
+          // The menu replaces textures that the last frame may still use
+          vkDeviceWaitIdle(renderer->GetVulkanDevice());
+#endif
           saveScreenshot(tmpfilename.c_str());
+#if !HAVE_VULKAN
           glUseProgram(0);
           glGetError();
           glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -545,6 +628,7 @@ int main(int argc, char** argv)
           glDisable(GL_SCISSOR_TEST);
           glDisable(GL_STENCIL_TEST);
           glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);   
+#endif
 
            SDL_ShowCursor(SDL_ENABLE);
           menu->setBackGroundImage( tmpfilename );
@@ -653,10 +737,21 @@ int main(int argc, char** argv)
     if( menu_show ){
 
       if( event_count > 0 ){
+#if HAVE_VULKAN
+        // nanovg has one set of buffers, so let the previous menu frame finish
+        vkDeviceWaitIdle(renderer->GetVulkanDevice());
+        VIDVulkan::getInstance()->renderExternal([&](
+            VkDevice device, VkPhysicalDevice gpu, VkRenderPass renderPass, VkCommandBuffer commandBuffer ){
+          NanovgVulkanSetDevices(device, gpu, renderPass, commandBuffer,
+              renderer->getWindow()->GetPreTransFlag());
+          menu->drawAll();
+        });
+#else
         glClearColor(0.0f, 0.0f, 0.0f, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         menu->drawAll();
         SDL_GL_SwapWindow(wnd);
+#endif
       }else{
         usleep( 16*1000 );
       }
@@ -675,12 +770,14 @@ void hideMenuScreen(){
   SDL_ShowCursor(SDL_DISABLE);
   menu_show = false;
   inputmng->setMenuLayer(nullptr);
+#if !HAVE_VULKAN
   glClearColor(0.0f, 0.0f, 0.0f, 1);
   glClear(GL_COLOR_BUFFER_BIT);
   SDL_GL_SwapWindow(wnd);          
   glClear(GL_COLOR_BUFFER_BIT);
   SDL_GL_SwapWindow(wnd);          
-  SDL_GL_MakeCurrent(wnd,nullptr);
+#endif
+  YuiRevokeOGLOnThisThread();
   VdpResume();
   ScspUnMuteAudio(1); 
 }
@@ -704,6 +801,20 @@ int saveScreenshot( const char * filename ){
     png_infop info_ptr = nullptr;
     int number_of_passes;
     int rtn = -1;
+#if HAVE_VULKAN
+    const char * gpu_vendor = "Vulkan";
+    const char * gpu_name = VIDVulkan::getInstance()->getRenderer()->GetVulkanPhysicalDeviceProperties().deviceName;
+    const char * gpu_version = "";
+
+    VIDCore->GetScreenshot((void **)&buf, &width, &height);
+    if( buf == nullptr ) {
+        YUI_LOG("can't read the screen\n");
+        goto FINISH;
+    }
+#else
+    const char * gpu_vendor = (const char *)glGetString(GL_VENDOR);
+    const char * gpu_name = (const char *)glGetString(GL_RENDERER);
+    const char * gpu_version = (const char *)glGetString(GL_VERSION);
   
     SDL_GetWindowSize( wnd, &width, &height);
     buf = (unsigned char *)malloc(width*height*4);
@@ -720,6 +831,7 @@ int saveScreenshot( const char * filename ){
         YUI_LOG("glReadPixels %04X\n",glerror);
          goto FINISH;
     }
+#endif
 	
 	for( u = 3; u <width*height*4; u+=4 ){
 		buf[u]=0xFF;
@@ -782,7 +894,7 @@ int saveScreenshot( const char * filename ){
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;
 
-        snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,glGetString(GL_VENDOR),glGetString(GL_RENDERER),glGetString(GL_VERSION));
+        snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,gpu_vendor,gpu_name,gpu_version);
         text[txt_fields].key ="Description";
         text[txt_fields].text=desc;
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;

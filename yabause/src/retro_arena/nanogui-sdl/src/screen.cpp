@@ -114,6 +114,11 @@
 /* nvgCreateGLES3 and friends are built once, in yabause's nanovg_osdcore.c */
 #define NANOVG_GL_NO_IMPLEMENTATION
 #include <nanovg/nanovg_gl.h>
+#if HAVE_VULKAN
+#include <SDL2/SDL_vulkan.h>
+/* The Vulkan backend is built once too, in nanovg_vulkan_osdcore.cpp */
+NVGcontext * NanovgVulkanGetContext();
+#endif
 
 NAMESPACE_BEGIN(nanogui)
 static bool __glInit = false;
@@ -261,7 +266,10 @@ void Screen::initialize(SDL_Window* window)
     flags |= NVG_DEBUG;
 #endif
 
-#ifdef NANOVG_GL2_IMPLEMENTATION
+#if HAVE_VULKAN
+    (void) flags;
+    mNVGContext = NanovgVulkanGetContext();
+#elif defined(NANOVG_GL2_IMPLEMENTATION)
     mNVGContext = nvgCreateGL2(flags);
 #elif defined(NANOVG_GL3_IMPLEMENTATION)
     mNVGContext = nvgCreateGL3(flags);
@@ -338,9 +346,14 @@ void Screen::drawWidgets()
         return;
 
     //SDL_GL_MakeCurrent( _window, _glcontext );
+#if HAVE_VULKAN
+    SDL_Vulkan_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
+    SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
+#else
     SDL_GL_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
     SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
     glViewport(0, 0, mFBSize[0], mFBSize[1]);  
+#endif
 
     /* Calculate pixel ratio for hi-dpi devices. */
     mPixelRatio = (float) mFBSize[0] / (float) mSize[0];
