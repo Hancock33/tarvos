@@ -9,8 +9,6 @@ include(CheckFunctionExists)
 include(CheckIncludeFile)
 
 
-
-
 set(yabause_HEADERS
 	bios.h
 	cdbase.h cheat.h coffelf.h core.h cs0.h cs1.h cs2.h
@@ -99,11 +97,6 @@ if (YAB_WANT_DYNAREC_DEVMIYAX)
 	  sh2_dynarec_devmiyax/DynarecSh2.h
 	  sh2_dynarec_devmiyax/opcodes.h)
 
-		if (MSVC) # NASM
-	  	set(YABAUSE_LIBRARIES 
-			  ${YABAUSE_LIBRARIES} 
-			  ${CMAKE_CURRENT_SOURCE_DIR}/sh2_dynarec_devmiyax/dynalib )
-		else() # UNIX(GAS)
 			if("${CMAKE_SYSTEM_PROCESSOR}" MATCHES  "arm")
 				enable_language(ASM)
 				set(yabause_SOURCES 
@@ -135,7 +128,6 @@ if (YAB_WANT_DYNAREC_DEVMIYAX)
 					sh2_dynarec_devmiyax/dynalib_arm64.s
 					PROPERTIES COMPILE_OPTIONS "-Wno-unused-command-line-argument")
 			endif ()
-		endif ()
 
 endif()
 
@@ -176,15 +168,8 @@ if (YAB_USE_SCSPMIDI)
 	add_definitions(-DUSE_SCSPMIDI=1)
 endif()
 
-# disable strdup warning in MSVC
-if (MSVC)
-	add_definitions(/wd4996)
-endif ()
-
 # math library
-if (UNIX)
-    set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} "m")
-endif()
+set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} "m")
 
 # Bigendian
 #include(TestBigEndian)
@@ -384,152 +369,17 @@ if (NOT MINI18N_INCLUDE_DIR STREQUAL "MINI18N_INCLUDE_DIR-NOTFOUND" AND NOT MINI
 endif (NOT MINI18N_INCLUDE_DIR STREQUAL "MINI18N_INCLUDE_DIR-NOTFOUND" AND NOT MINI18N_LIBRARY STREQUAL "MINI18N_LIBRARY-NOTFOUND")
 
 # xrandr
-if (NOT APPLE)
-	find_library(XRANDR_LIBRARY Xrandr)
-	if(XRANDR_LIBRARY)
-		add_definitions(-DHAVE_LIBXRANDR=1)
-		set(yabause_SOURCES ${yabause_SOURCES} scr-x.c)
-		set(yabause_HEADERS ${yabause_HEADERS} screen.h)
-		set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} Xrandr X11)
-	endif()
+find_library(XRANDR_LIBRARY Xrandr)
+if(XRANDR_LIBRARY)
+	add_definitions(-DHAVE_LIBXRANDR=1)
+	set(yabause_SOURCES ${yabause_SOURCES} scr-x.c)
+	set(yabause_HEADERS ${yabause_HEADERS} screen.h)
+	set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} Xrandr X11)
 endif()
 
 if (MINI18N_FOUND)
-	if (UNIX)
-		add_definitions(-DYTSDIR=\"${CMAKE_INSTALL_PREFIX}/share/${YAB_PACKAGE}/yts\")
-	elseif (WIN32)
-		add_definitions(-DYTSDIR=\"trans\")
-	endif()
+	add_definitions(-DYTSDIR=\"${CMAKE_INSTALL_PREFIX}/share/${YAB_PACKAGE}/yts\")
 endif()
-
-# APPLE // not necessary mac os x, but i don't care ;)
-if (APPLE)
-	FIND_LIBRARY(COREFOUNDATION_LIBRARY NAMES CoreFoundation )
-	FIND_LIBRARY(IOKIT_LIBRARY NAMES IOKit )
-	set(yabause_SOURCES ${yabause_SOURCES} macjoy.c permacjoy.c cd-macosx.c sndmac.c)
-	set(yabause_HEADERS ${yabause_HEADERS} macjoy.h permacjoy.h sndmac.h)
-	set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${COREFOUNDATION_LIBRARY} ${IOKIT_LIBRARY})
-
-	check_function_exists(glBindRenderbuffer HAVE_FBO)
-	if (HAVE_FBO)
-		add_definitions(-DHAVE_FBO=1)
-	endif()
-endif (APPLE)
-
-
-# Visual Studio
-if (MSVC)
-        # Find DDK
-        if (EXISTS "$ENV{SYSTEMDRIVE}/WINDDK/3790.1830/")
-		set(DDK_DIR "$ENV{SYSTEMDRIVE}/WINDDK/3790.1830/")
-        elseif (EXISTS "$ENV{SYSTEMDRIVE}/WINDDK/6000/")
-		set(DDK_DIR "$ENV{SYSTEMDRIVE}/WINDDK/6000/")
-        elseif (EXISTS "$ENV{SYSTEMDRIVE}/WINDDK/7600.16385.0/")
-		set(DDK_DIR "$ENV{SYSTEMDRIVE}/WINDDK/7600.16385.0/")
-        endif (EXISTS "$ENV{SYSTEMDRIVE}/WINDDK/3790.1830/")
-
-	add_definitions(/MP -DHAVE_C99_VARIADIC_MACROS -D_CRT_SECURE_NO_WARNINGS -DC68K_NO_JUMP_TABLE
-			-D_UNICODE -DUNICODE -D_NO_DEBUG_HEAP=1)
-endif (MSVC)
-
-if (WIN32)
-
-	# Windows ddk
-	option(YAB_WANT_DDK "Use the real DDK instead of the built-in one")
-	if(YAB_WANT_DDK)
-		message (WARNING "Windows DDK/WDK use is deprecated. Support will be removed in the future. ")
-
-		# Find ntddcdrm.h
-		find_path(ntddcdrm_INCLUDE_DIR ntddcdrm.h
-			PATHS "${DDK_DIR}" "${DDK_DIR}/inc" PATH_SUFFIXES ddk api)
-
-		if (ntddcdrm_INCLUDE_DIR)
-			include_directories(${ntddcdrm_INCLUDE_DIR})
-			message(STATUS "Found ntddcdrm.h: ${ntddcdrm_INCLUDE_DIR}")
-			add_definitions(-DHAVE_NTDDCDRM=1)
-		else (ntddcdrm_INCLUDE_DIR)
-			message(STATUS "Could not find ntddcdrm.h")
-		endif (ntddcdrm_INCLUDE_DIR)
-	endif(YAB_WANT_DDK)
-
-	set(yabause_SOURCES ${yabause_SOURCES} cd-windows.c)
-
-	option(YAB_WANT_DIRECTSOUND "use DirectX sound core if available")
-	option(YAB_WANT_DIRECTINPUT "use DirectX input core if available")
-
-	# Direct X
-	if (YAB_WANT_DIRECTSOUND OR YAB_WANT_DIRECTINPUT)
-		find_path(DirectX_INCLUDE_DIR dxerr9.h "$ENV{DXSDK_DIR}/Include")
-		if (NOT DirectX_INCLUDE_DIR)
-			find_path(DirectX_INCLUDE_DIR "dxerr.h" "$ENV{DXSDK_DIR}/Include")
-			if (DirectX_INCLUDE_DIR)
-				set(DXERRH_IS_BROKEN 1 CACHE INTERNAL "dxerr is broken")
-        		endif (DirectX_INCLUDE_DIR)
-		endif(NOT DirectX_INCLUDE_DIR)
-
-                message (STATUS "system processor = ${CMAKE_SYSTEM_PROCESSOR}")
-		if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "x86_64" OR "${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "AMD64")
-			set (DIRECTX_SEARCH_PATH "$ENV{DXSDK_DIR}/Lib/x64")
-		else()
-			set (DIRECTX_SEARCH_PATH "$ENV{DXSDK_DIR}/Lib/x86")
-		endif()
-
-		find_library(DirectX_GUID_LIBRARY dxguid "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		if (YAB_WANT_DIRECTINPUT)
-			find_library(DirectX_INPUT8_LIBRARY dinput8 "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-			find_library(DirectX_XINPUT_LIBRARY xinput "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		endif(YAB_WANT_DIRECTINPUT)
-		if (YAB_WANT_DIRECTSOUND)
-			find_library(DirectX_SOUND_LIBRARY dsound "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		endif(YAB_WANT_DIRECTSOUND)
-
-		if (DXERRH_IS_BROKEN)
-			find_library(DirectX_ERR_LIBRARY dxerr "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		elseif(MINGW)
-			find_library(DirectX_ERR_LIBRARY dxerr8 "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		else()
-			find_library(DirectX_ERR_LIBRARY dxerr9 "${DIRECTX_SEARCH_PATH}" "$ENV{DXSDK_DIR}/Lib")
-		endif()
-
-		if (DirectX_INCLUDE_DIR AND DirectX_GUID_LIBRARY AND DirectX_ERR_LIBRARY)
-			include_directories(${DirectX_INCLUDE_DIR})
-			set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${DirectX_GUID_LIBRARY} ${DirectX_ERR_LIBRARY})
-
-			if (YAB_WANT_DIRECTINPUT AND DirectX_INPUT8_LIBRARY)
-				add_definitions(-DHAVE_DIRECTINPUT)
-				set(yabause_SOURCES ${yabause_SOURCES} perdx.c)
-				set(yabause_HEADERS ${yabause_HEADERS} perdx.h)
-				set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${DirectX_INPUT8_LIBRARY})
-				if (DirectX_XINPUT_LIBRARY)
-					add_definitions(-DHAVE_XINPUT)
-					set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${DirectX_XINPUT_LIBRARY} wbemuuid)
-				endif()
-			endif ()
-        	if (YAB_WANT_DIRECTSOUND AND DirectX_SOUND_LIBRARY)
-				add_definitions(-DHAVE_DIRECTSOUND)
-				set(yabause_SOURCES ${yabause_SOURCES} snddx.c)
-				set(yabause_HEADERS ${yabause_HEADERS} snddx.h)
-				set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${DirectX_SOUND_LIBRARY})
-			endif ()
-
-			if (DXERRH_IS_BROKEN)
-				add_definitions(-DDXERRH_IS_BROKEN)
-				message(STATUS "Using work-around for dxerr.h")
-				set(yabause_HEADERS ${yabause_HEADERS} dx.h)
-			endif(DXERRH_IS_BROKEN)
-		endif (DirectX_INCLUDE_DIR AND DirectX_GUID_LIBRARY AND DirectX_ERR_LIBRARY)
-	endif (YAB_WANT_DIRECTSOUND OR YAB_WANT_DIRECTINPUT)
-	if (YAB_NETWORK OR YAB_WANT_GDBSTUB)
-    	# Add Winsock if necessary
-		set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} "wsock32")
-		set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} "ws2_32")
-	endif()
-	if (YAB_USE_SCSPMIDI)
-		set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} winmm)
-	endif()
-
-endif (WIN32)
-
 
 message(STATUS "CMAKE_SYSTEM_NAME ${CMAKE_SYSTEM_NAME}")
 message(STATUS "CMAKE_SYSTEM_PROCESSOR ${CMAKE_SYSTEM_PROCESSOR}")
@@ -754,29 +604,11 @@ if (SH2_UBC)
 endif()
 
 # Yabause Arch
-if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
-	add_definitions(-DARCH_IS_MACOSX=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-linux.cpp /*thr-dummy.c*/ )
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
-	add_definitions(-DARCH_IS_FREEBSD=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c cd-freebsd.c)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
-	add_definitions(-DARCH_IS_LINUX=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-linux.c thr-linux.cpp cd-linux.c)
-
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "NetBSD")
-	add_definitions(-DARCH_IS_NETBSD=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c cd-netbsd.c)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD")
-	add_definitions(-DARCH_IS_NETBSD=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c cd-netbsd.c)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
-	add_definitions(-DARCH_IS_WINDOWS=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-windows.c thr-windows.c)
-else ()
-	add_definitions(-DUNKNOWN_ARCH=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c)
+if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	message(FATAL_ERROR "This version only builds for Linux, not ${CMAKE_SYSTEM_NAME}")
 endif ()
+add_definitions(-DARCH_IS_LINUX=1)
+set(yabause_SOURCES ${yabause_SOURCES} sock-linux.c thr-linux.cpp cd-linux.c)
 
 set(ENABLE_SANITIZER OFF CACHE STRING "Enable/Disable Sanitizer" )
 if(ENABLE_SANITIZER)
@@ -818,11 +650,7 @@ endif()
 
 option(YAB_WERROR "Treat all warnings as errors." OFF)
 if (YAB_WERROR)
-    if(MSVC)
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /WX")
-    else()
-	    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Werror")
-    endif()
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Werror")
 endif()
 
 add_definitions(-DPACKAGE=\"${YAB_PACKAGE}\")
@@ -844,16 +672,11 @@ endif()
 include( ${CMAKE_SOURCE_DIR}/CMake/Packages/external_libchdr.cmake )
 # Use the system zlib when there is one
 find_package(ZLIB)
-if(NOT ZLIB_FOUND OR WIN32)
+if(NOT ZLIB_FOUND)
 	include( ${CMAKE_SOURCE_DIR}/CMake/Packages/external_zlib.cmake )
 endif()
 target_link_libraries(yabause ${LIBCHDR_LIBRARIES})
 
-if(WIN32)
-	# Windows need to build zlib
-	add_dependencies(yabause zlib)
-	include_directories(${zlib_INCLUDE_DIR})
-endif()
 
 if (YAB_WANT_MUSASHI)
 	add_dependencies(yabause m68kmake)
@@ -897,7 +720,7 @@ if (YAB_WANT_Q68)
 endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/config.h)
 
-if (YAB_NETWORK AND UNIX)
+if (YAB_NETWORK)
     set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} "socket")
 endif()
 
@@ -905,6 +728,5 @@ option(YAB_TESTS "Build test programs for cores" OFF)
 if (YAB_TESTS)
 	add_subdirectory("tools")
 endif()
-
 
 

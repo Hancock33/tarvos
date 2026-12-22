@@ -28,9 +28,6 @@ along with YabaSanshiro; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-#if defined (_WINDOWS)
-#define VK_USE_PLATFORM_WIN32_KHR 1
-#endif
 
 #include "Window.h"
 #include "Renderer.h"
@@ -48,14 +45,8 @@ VulkanWindow::VulkanWindow(Renderer *renderer, uint32_t size_x, uint32_t size_y,
   _surface_size_x = size_x;
   _surface_size_y = size_y;
   _window_name = name;
-#if defined(__ANDROID__)
-  window = (ANativeWindow *)nativeWindow;
-#endif
 #if defined(__RETORO_ARENA__)
     window = (SDL_Window*)nativeWindow;
-#endif
-#if defined(__SWITCH__)
-  window = nativeWindow;
 #endif
 	_InitOSWindow();
 	_InitSurface();
@@ -88,20 +79,9 @@ void VulkanWindow::resize(int width, int height) {
   // swapchain image then leaked into PlayRecorder screenshots (always black).
   bool sizeUnchanged =
       _surface_size_x == (uint32_t)width && _surface_size_y == (uint32_t)height;
-#if defined(__ANDROID__)
-  // SurfaceView swap can keep the same dims; rebuild anyway when
-  // setNativeWindow() flags it (see VulkanWindow::setNativeWindow) or when the old
-  // surface was destroyed - the new Surface can reuse the same ANativeWindow
-  // pointer, and the swapchain bound to the destroyed one stays unusable.
-  if (sizeUnchanged && !_native_window_changed && !_surface_lost) {
-    return;
-  }
-  _native_window_changed = false;
-#else
   if (sizeUnchanged && !_surface_lost) {
     return;
   }
-#endif
   cleanupSwapChain();
   _surface_lost = false;
 }

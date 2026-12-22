@@ -7,7 +7,7 @@ set(INSTALL_STATIC_LIBS OFF CACHE BOOL "" FORCE)
 # Use the system zlib when there is one; libchdr bundles miniz otherwise.
 # Its bundled lzma and zstd are always used.
 find_package(ZLIB)
-if(ZLIB_FOUND AND NOT WIN32)
+if(ZLIB_FOUND)
   set(WITH_SYSTEM_ZLIB ON CACHE BOOL "" FORCE)
 endif()
 

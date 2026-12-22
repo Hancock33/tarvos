@@ -49,16 +49,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "VulkanInitializers.hpp"
 #include "VulkanTools.h"
 
-#if defined(__ANDROID__)
-#define VK_CHECK_RESULT(f)                                                                                             \
-  {                                                                                                                    \
-    VkResult res = (f);                                                                                                \
-    if (res != VK_SUCCESS) {                                                                                           \
-      LOGE("Fatal : VkResult is \" %s \" in %s at line %d", vks::tools::errorString(res).c_str(), __FILE__, __LINE__); \
-      assert(res == VK_SUCCESS);                                                                                       \
-    }                                                                                                                  \
-  }
-#else
 #include <iostream>
 #define VK_CHECK_RESULT(f)                                                                                             \
   {                                                                                                                    \
@@ -69,7 +59,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
       assert(res == VK_SUCCESS);                                                                                       \
     }                                                                                                                  \
   }
-#endif
 
 int NanovgVulkanSetDevices(VkDevice device, VkPhysicalDevice gpu, VkRenderPass renderPass, VkCommandBuffer cmdBuffer, int preTransformFlag);
 

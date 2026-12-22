@@ -207,11 +207,7 @@ protected:
   VkImageView lineTexture = VK_NULL_HANDLE;
 
   std::string get_shader_header() {
-#if defined(ANDROID)
-    return "#version 310 es\n";
-#else
     return "#version 450\n";
-#endif
   }
 
 };

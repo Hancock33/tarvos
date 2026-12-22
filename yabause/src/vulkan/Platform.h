@@ -31,12 +31,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 #pragma once
 
-// Contact me if you're interested about adding platform
-// support in these tutorials, contact me on my youtube channel:
-// https://www.youtube.com/user/Nigo40
-// Biggest missing right now is support for Android.
-// others like Xlib and so are also welcome additions.
-
 #include "BUILD_OPTIONS.h"
 #include <stdint.h>
 #include <vector>

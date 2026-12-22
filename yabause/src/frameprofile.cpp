@@ -21,9 +21,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "yabause.h"
 #include "frameprofile.h"
 #include "osdcore.h"
-#ifdef WIN32
-#include <windows.h>
-#endif
 #ifdef _VDP_PROFILE_
 #include "time.h"
 #include "threads.h"
@@ -72,18 +69,7 @@ void FrameProfileAdd(char * p){
 
 
 
-#ifdef WIN32
-	static LARGE_INTEGER freq = { 0 };
-	u64 ticks;
-	if (freq.QuadPart == 0){
-		QueryPerformanceFrequency(&freq);
-	}
-	QueryPerformanceCounter((LARGE_INTEGER *)&ticks);
-	ticks = ticks * 1000000L / freq.QuadPart;
-	time = ticks;
-#else
 	time = clock();
-#endif
 	snprintf(g_pf[current_profile_index].event, sizeof(g_pf[current_profile_index].event), "%s(%d)",p,YabThreadGetCurrentThreadAffinityMask());
 	g_pf[current_profile_index].time = time;
 	g_pf[current_profile_index].tid = YabThreadGetCurrentThreadAffinityMask();

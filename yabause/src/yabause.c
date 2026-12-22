@@ -44,9 +44,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 
 #include <sys/types.h>
-#ifdef WIN32
-#include <windows.h>
-#endif
 #include <string.h>
 #include "yabause.h"
 #include "cheat.h"
@@ -72,19 +69,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #ifdef HAVE_LIBSDL
 #include <SDL3/SDL.h>
 #endif
-#if defined(_MSC_VER) || !defined(HAVE_SYS_TIME_H)
+#if !defined(HAVE_SYS_TIME_H)
 #include <time.h>
 #else
 #include <sys/time.h>
-#endif
-#ifdef _arch_dreamcast
-#include <arch/timer.h>
-#endif
-#ifdef GEKKO
-#include <ogc/lwp_watchdog.h>
-#endif
-#ifdef PSP
-#include "psp/common.h"
 #endif
 
 
@@ -979,17 +967,7 @@ void YabauseStopSlave(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 s64 YabauseGetTicks(void) {
-#ifdef WIN32
-  LARGE_INTEGER ticks;
-   QueryPerformanceCounter(&ticks);
-   return (s64)ticks.QuadPart;
-#elif defined(_arch_dreamcast)
-   return (s64) timer_ms_gettime64();
-#elif defined(GEKKO)  
-   return gettime();
-#elif defined(PSP)
-   return sceKernelGetSystemTimeWide();
-#elif defined(HAVE_GETTIMEOFDAY)
+#if defined(HAVE_GETTIMEOFDAY)
    struct timeval tv;
    gettimeofday(&tv, NULL);
    return (s64)tv.tv_sec * 1000000 + tv.tv_usec;
@@ -1003,15 +981,7 @@ s64 YabauseGetTicks(void) {
 void YabauseSetVideoFormat(int type) {
    yabsys.IsPal = type;
    yabsys.MaxLineCount = type ? 313 : 263;
-#ifdef WIN32
-   QueryPerformanceFrequency((LARGE_INTEGER *)&yabsys.tickfreq);
-#elif defined(_arch_dreamcast)
-   yabsys.tickfreq = 1000;
-#elif defined(GEKKO)
-   yabsys.tickfreq = secs_to_ticks(1);
-#elif defined(PSP)
-   yabsys.tickfreq = 1000000;
-#elif defined(HAVE_GETTIMEOFDAY)
+#if defined(HAVE_GETTIMEOFDAY)
    yabsys.tickfreq = 1000000;
 #elif defined(HAVE_LIBSDL)
    yabsys.tickfreq = 1000;
@@ -1368,9 +1338,7 @@ int YabauseQuickLoadGame(void)
    return 0;
 }
 
-#if !defined(IOS)
 #include <malloc.h>
-#endif
 
 // non standard function
 char* strdup_ (const char* s)

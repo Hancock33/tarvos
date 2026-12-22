@@ -138,9 +138,6 @@ void DebugChangeOutput(Debug * d, DebugOutType t, char * s) {
 	}
 }
 
-#ifdef _WINDOWS
-#include <Windows.h>
-#endif
 
 //////////////////////////////////////////////////////////////////////////////
 

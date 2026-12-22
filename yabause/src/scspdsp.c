@@ -60,12 +60,6 @@ static INLINE unsigned clz(u32 v)
 {
 #if defined(__GNUC__) || defined(__clang__) || defined(__ICC) || defined(__INTEL_COMPILER)
   return __builtin_clz(v);
-#elif defined(_MSC_VER)
-  unsigned long idx;
-
-  _BitScanReverse(&idx, v);
-
-  return 31 ^ idx;
 #else
   unsigned ret = 0;
   unsigned tmp;

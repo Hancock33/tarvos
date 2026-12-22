@@ -51,10 +51,6 @@ extern vdp2rotationparameter_struct paraA;
 
 #define ATLAS_BIAS (0.025f)
 
-#if (defined(IOS)) && !defined(__LIBRETRO__)
-PFNGLPATCHPARAMETERIPROC glPatchParameteri = NULL;
-// PFNGLMEMORYBARRIERPROC glMemoryBarrier = NULL;
-#endif
 
 void YglScalef(YglMatrix *result, GLfloat sx, GLfloat sy, GLfloat sz)
 {
@@ -1644,18 +1640,12 @@ int YglInit(int width, int height, unsigned int depth)
 
   glGetError();
 
-#ifdef __LIBRETRO__
-  _Ygl->default_fbo = YuiGetFB();
-#else
   _Ygl->default_fbo = 0;
-#endif
   _Ygl->drawframe = 0;
   _Ygl->readframe = 1;
 
-#if !defined(__LIBRETRO__)
   // This line is causing a black screen on the libretro port
   glGetIntegerv(GL_FRAMEBUFFER_BINDING, (GLint *)&_Ygl->default_fbo);
-#endif
 
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 

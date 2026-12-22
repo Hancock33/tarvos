@@ -44,28 +44,6 @@ set(CPACK_PACKAGE_FILE_NAME "yabasanshiro2-${YAB_VERSION}-${GIT_SHA1_MINI}")
 set(CPACK_PACKAGE_CONTACT "smiyaxdev@gmail.com" )
 
 
-if (APPLE)
-    set(CPACK_GENERATOR DragNDrop)
-    set(CPACK_PACKAGE_FILE_NAME yabause-${YAB_VERSION}-mac)
-endif ()
-
-if (WIN32)
-	SET(CPACK_NSIS_INSTALLED_ICON_NAME yabasanshiro.exe)
-	set(CPACK_NSIS_MENU_LINKS yabasanshiro.exe;"Yaba Sanshiro")
-	set(CPACK_NSIS_URL_INFO_ABOUT "http://www.uoyabause.org")
-	set(CPACK_NSIS_COMPRESSOR "/SOLID lzma")
-	if(${CMAKE_SIZEOF_VOID_P} EQUAL 8)
-		set(CPACK_SYSTEM_NAME "win64")
-		set(CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
-		set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "${CPACK_PACKAGE_NAME}${CPACK_PACKAGE_VERSION} (Win64)")
-	endif ()
-	set(CPACK_WIX_UPGRADE_GUID "A25AD461-7B7E-40A3-BCB5-390EAAEF10AE" )
-	set(CPACK_WIX_UI_BANNER "${CMAKE_CURRENT_SOURCE_DIR}/res/banner.png")
-	set(CPACK_WIX_UI_DIALOG "${CMAKE_CURRENT_SOURCE_DIR}/res/dialog.png")
-	set(CPACK_WIX_CULTURES en-US ja-jp pt-BR fr-FR)
-	set(CPACK_WIX_PROPERTY_ARPHELPLINK "http://www.uoyabause.org/")
-endif ()
-
 include(CPack)
 
 function(assign_source_group)

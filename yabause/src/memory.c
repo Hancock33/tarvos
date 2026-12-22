@@ -41,9 +41,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
     \brief Memory access functions.
 */
 
-#ifdef PSP  // see FIXME in T1MemoryInit()
-# include <stdint.h>
-#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -110,17 +107,7 @@ extern u32 tweak_backup_file_addr;
  * e.g. for implementing autosave of backup RAM. */
 u8 BupRamWritten;
 
-#if defined(NX)
-
-void * YabMemMap(const char * filename, u32 size ) {
-   return malloc(size);
-}
-
-void YabFreeMap(void * p) {
-  free(p);
-} 
-
-#elif defined(__GNUC__) && !defined(_WINDOWS)
+#if defined(__GNUC__)
 
 #include <stdio.h>
 #include <sys/types.h>
@@ -174,55 +161,6 @@ void YabFreeMap(void * p) {
 }
 
 
-#elif defined(_WINDOWS)
-
-#include <windows.h>
-HANDLE hFMWrite = INVALID_HANDLE_VALUE;
-HANDLE hFile = INVALID_HANDLE_VALUE;
-void * YabMemMap(const char * filename, u32 size ) {
-
-  struct stat sb;
-  off_t len;
-  char *p;
-  int fd;
-
-  hFile = CreateFileA(
-    filename, 
-    GENERIC_READ|GENERIC_WRITE, 
-    FILE_SHARE_READ,
-    0, 
-    OPEN_EXISTING, 
-    FILE_ATTRIBUTE_NORMAL,
-    0);
-  if (INVALID_HANDLE_VALUE == hFile) {
-    DWORD errorMessageID = GetLastError();
-    LPSTR messageBuffer = NULL;
-    size_t size = FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-      NULL, errorMessageID, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPSTR)&messageBuffer, 0, NULL);
-    LOG(messageBuffer);
-    return NULL;
-  }
-
-  hFMWrite = CreateFileMapping(
-    hFile,
-    NULL,
-    PAGE_READWRITE,
-    0,
-    size,
-    "BACKUP");
-  if (hFMWrite == INVALID_HANDLE_VALUE)
-    return NULL;
-
-  return MapViewOfFile(hFMWrite, FILE_MAP_ALL_ACCESS, 0, 0, size);
-}
-
-void YabFreeMap(void * p) {
-  UnmapViewOfFile(p);
-  CloseHandle(hFMWrite);
-  CloseHandle(hFile);
-  hFMWrite = NULL;
-}
-
 #else
 void * YabMemMap(const char * filename) {
   return NULL;
@@ -234,34 +172,14 @@ void * YabMemMap(const char * filename) {
 
 u8 * T1MemoryInit(u32 size)
 {
-#ifdef PSP  // FIXME: could be ported to all arches, but requires stdint.h
-            //        for uintptr_t
-   u8 * base;
-   u8 * mem;
-
-   if ((base = calloc((size * sizeof(u8)) + sizeof(u8 *) + 64, 1)) == NULL)
-      return NULL;
-
-   mem = base + sizeof(u8 *);
-   mem = mem + (64 - ((uintptr_t) mem & 63));
-   *(u8 **)(mem - sizeof(u8 *)) = base; // Save base pointer below memory block
-
-   return mem;
-#else
    return calloc(size, sizeof(u8));
-#endif
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void T1MemoryDeInit(u8 * mem)
 {
-#ifdef PSP
-   if (mem)
-      free(*(u8 **)(mem - sizeof(u8 *)));
-#else
    free(mem);
-#endif
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1863,11 +1781,7 @@ int YabSaveStateSlot(const char *dirpath, u8 slot)
    if (cdip == NULL)
       return -1;
 
-#ifdef WIN32
-   rtn = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
-#else
    rtn = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
-#endif
    if (rtn < 0 || rtn >= (int)sizeof(filename))
       return -1;
 
@@ -1885,11 +1799,7 @@ int YabLoadStateSlot(const char *dirpath, u8 slot)
    if (cdip == NULL)
       return -1;
 
-#ifdef WIN32
-   rtn = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
-#else
    rtn = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
-#endif
    if (rtn < 0 || rtn >= (int)sizeof(filename))
       return -1;
 

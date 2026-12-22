@@ -11,9 +11,6 @@ This file is part of YabaSanshiro.
 #include <cstring>
 #include <cstdio>
 
-#if defined(__ANDROID__)
-#include <unistd.h>
-#endif
 
 VulkanGpuProfiler::VulkanGpuProfiler() = default;
 
@@ -48,9 +45,6 @@ void VulkanGpuProfiler::init(VkDevice inDevice,
   // on Adreno (each query may force per-dispatch serialization). Disable on
   // Android to remove that confounder while we measure VDP1 compute perf.
   // Re-enable explicitly via VKPROF_FORCE_PIPELINE_STATS for opt-in tests.
-#if defined(__ANDROID__) && !defined(VKPROF_FORCE_PIPELINE_STATS)
-  (void)pipelineStatisticsSupported;
-#else
   if (pipelineStatisticsSupported) {
     VkQueryPoolCreateInfo sqci{};
     sqci.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
@@ -65,7 +59,6 @@ void VulkanGpuProfiler::init(VkDevice inDevice,
       pipelineStatsEnabled = true;
     }
   }
-#endif
 
   enabled = true;
   LOGI("[VKPROF] enabled: timestampPeriod=%.3f ns samples=%u pipelineStats=%d\n",
@@ -253,21 +246,7 @@ void VulkanGpuProfiler::recordFenceWait(Zone zone, double waitMs) {
 }
 
 bool VulkanGpuProfiler::runtimeDebugPackageEnabled() const {
-#if defined(__ANDROID__)
-  char cmdline[256] = {};
-  FILE* fp = std::fopen("/proc/self/cmdline", "rb");
-  if (!fp) {
-    return false;
-  }
-  const size_t n = std::fread(cmdline, 1, sizeof(cmdline) - 1, fp);
-  std::fclose(fp);
-  if (n == 0) {
-    return false;
-  }
-  return std::strstr(cmdline, ".debug") != nullptr;
-#else
   return false;
-#endif
 }
 
 uint32_t VulkanGpuProfiler::allocateSample() {

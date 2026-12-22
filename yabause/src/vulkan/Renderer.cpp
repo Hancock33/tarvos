@@ -132,25 +132,8 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debug_messenger_callback(VkDebugUtilsMessageSever
     }
   }
 
-#if defined(_WINDOWS)
-  std::cout << stream.str();
-  std::string debugMessage = stream.str();
-  OutputDebugStringA(debugMessage.c_str());
-#endif
 
-#if defined(ANDROID)
-  // LOGE compiles to no-op when NDEBUG is defined (the default for the
-  // assembleDebug native lib). Use printf which yui.cpp redirects to
-  // __android_log_vprint(ANDROID_LOG_DEBUG, "yabause", ...) so messages
-  // reach logcat as `D/yabause`.
-  printf("%s", stream.str().c_str());
-#endif
 
-//#if defined( _WIN32 )
-//  if (flags & VK_DEBUG_REPORT_ERROR_BIT_EXT) {
-//    //MessageBox( NULL, stream.str().c_str(), _T("Vulkan Error!"), 0 );
-//  }
-//#endif
   return false;
 }
 
@@ -188,15 +171,9 @@ Renderer::~Renderer()
 
 void Renderer::setNativeWindow(void * nativeWindow) {
   if (_window == NULL) {
-#if defined(ANDROID)
-    LOGI("%s", "setNativeWindow first");
-#endif
     OpenWindow(800, 600, "Yaba sanshiro Vulkan", nativeWindow);
   }
   else {
-#if defined(ANDROID)
-    LOGI("%s", "setNativeWindow 2");
-#endif
     _window->setNativeWindow(nativeWindow);
   }
 
@@ -474,9 +451,6 @@ void Renderer::_InitDevice()
     if (_supports_pipeline_statistics_query) {
       features.pipelineStatisticsQuery = VK_TRUE;
     }
-#ifdef _WINDOWS
-    features.samplerAnisotropy = VK_TRUE;
-#endif
     VkDeviceCreateInfo device_create_info{};
     device_create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     device_create_info.pNext = deviceNext;
@@ -526,10 +500,6 @@ void Renderer::_InitDevice()
     if (_supports_pipeline_statistics_query) {
       features.pipelineStatisticsQuery = VK_TRUE;
     }
-#ifdef _WINDOWS
-    // I don't know hwy this is needed. but validation error happed when samplerAnisotropy is false
-    features.samplerAnisotropy = VK_TRUE;
-#endif
     VkDeviceCreateInfo device_create_info{};
     device_create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     device_create_info.pNext = deviceNext;
@@ -595,20 +565,7 @@ VulkanDebugCallback(
   stream << msg << std::endl;
   std::cout << stream.str();
 
-#if defined(ANDROID)
-  LOGE("%s", stream.str().c_str());
-  backtraceToLogcat();
 
-  if (flags & VK_DEBUG_REPORT_ERROR_BIT_EXT) {
-    abort();
-  }
-#endif
-
-#if defined( _WIN32 )
-  if (flags & VK_DEBUG_REPORT_ERROR_BIT_EXT) {
-    //MessageBox( NULL, stream.str().c_str(), _T("Vulkan Error!"), 0 );
-  }
-#endif
 
   return false;
 }
