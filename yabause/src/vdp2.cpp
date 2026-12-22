@@ -849,11 +849,13 @@ void frameSkipAndLimit() {
       if (onesecondticks > (s64)( (yabsys.OneFrameTime>>frameLimitShift)  * 4)) {
         onesecondticks = 0;
       }
+      // Leave lastticks alone. Setting it back by a frame let the first frame of
+      // every second through without waiting, so a fast machine ran at 61 fps.
       framecount = 1;
-      lastticks = (curticks - (yabsys.OneFrameTime>>frameLimitShift) );
     }
 
-    u64 targetTime = ( (yabsys.OneFrameTime>>frameLimitShift)  * (u64)framecount);
+    // Signed, as onesecondticks can be just below zero at the start of a second.
+    s64 targetTime = ( (s64)(yabsys.OneFrameTime>>frameLimitShift)  * (s64)framecount);
     if (framecount == fps) {
       targetTime = yabsys.tickfreq; // 1sec
     }

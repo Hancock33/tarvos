@@ -644,7 +644,8 @@ void InputManager::init( const std::string & fname )
 // Without an EmulationStation input config (batocera writes only
 // keymapv2.json) a pad's InputConfig stays empty and the menu ignores it.
 // Fill it from each player's Saturn key map instead: the d-pad and left stick
-// move, Saturn B accepts ("a") and Saturn A goes back ("b"), matching
+// move, Saturn B is the menu's "a" and Saturn A its "b" (parseEventMenu then
+// swaps what the two do), matching
 // batocera's mapping of its own a/b buttons to Saturn B/A.
 void InputManager::mapMenuInputsFromKeymap( const json & j )
 {
@@ -1018,6 +1019,9 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
       if( cfg == nullptr ) return false;
       evstr = cfg->getMappedTo(Input(ev.jbutton.which, TYPE_BUTTON, ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, false));
       if( evstr.size() ) {
+        // In the menu, pad B selects and pad A goes back.
+        if( evstr[0] == "a" ) evstr[0] = "b";
+        else if( evstr[0] == "b" ) evstr[0] = "a";
         menu_layer_->keyboardEvent(evstr[0],0,ev.jbutton.state == SDL_PRESSED,0);
       }
       {
