@@ -7986,7 +7986,7 @@ void VIDVulkan::onUpdateColorRamWord(u32 addr) {
     tmp = T2ReadWord(Vdp2ColorRam, addr);
     if (tmp & 0x8000)
       alpha = 0xFF;
-    cram.dynamicBuf[(addr >> 1) & 0x7FF] = SAT2YAB1(alpha, tmp);
+    cramShadow[(addr >> 1) & 0x7FF] = SAT2YAB1(alpha, tmp);
     break;
   }
   case 2: {
@@ -7995,7 +7995,7 @@ void VIDVulkan::onUpdateColorRamWord(u32 addr) {
     u8 alpha = 0;
     if (tmp1 & 0x8000)
       alpha = 0xFF;
-    cram.dynamicBuf[(addr >> 2) & 0x7FF] = SAT2YAB2(alpha, tmp1, tmp2);
+    cramShadow[(addr >> 2) & 0x7FF] = SAT2YAB2(alpha, tmp1, tmp2);
     break;
   }
   default:
@@ -8007,6 +8007,8 @@ void VIDVulkan::onUpdateColorRamWord(u32 addr) {
 void VIDVulkan::updateColorRam(VkCommandBuffer commandBuffer) {
   YabThreadLock(crammutex);
   if (Vdp2ColorRamUpdated) {
+    // The previous copy has finished here, so the GPU isn't reading the buffer
+    memcpy(cram.dynamicBuf, cramShadow, sizeof(cramShadow));
     cram.update(this, commandBuffer);
 	Vdp2ColorRamUpdated = 0;
   }
@@ -8019,7 +8021,10 @@ void DynamicTexture::update(VIDVulkan *vulkan, VkCommandBuffer commandBuffer) {
   VkPipelineStageFlags sourceStage;
   VkPipelineStageFlags destinationStage;
 
-  VkImageLayout oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+  // create() and the end of this function leave the image in this layout.
+  // Don't say UNDEFINED: Mesa's Raspberry Pi driver skips such barriers, and
+  // the copy then overwrites the image while the last frame still samples it.
+  VkImageLayout oldLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
   VkImageLayout newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 
   VkImageMemoryBarrier barrier = {};
@@ -8034,9 +8039,9 @@ void DynamicTexture::update(VIDVulkan *vulkan, VkCommandBuffer commandBuffer) {
   barrier.subresourceRange.levelCount = 1;
   barrier.subresourceRange.baseArrayLayer = 0;
   barrier.subresourceRange.layerCount = 1;
-  barrier.srcAccessMask = 0;
+  barrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
   barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-  sourceStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+  sourceStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
   destinationStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
 
   vkCmdPipelineBarrier(commandBuffer, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, 1, &barrier);

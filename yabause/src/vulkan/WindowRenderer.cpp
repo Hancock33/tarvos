@@ -121,6 +121,14 @@ int Vdp2Window::flush(VkCommandBuffer commandBuffer) {
   copyRegion.size = vertexcnt * sizeof(Vertex);
   vkCmdCopyBuffer(commandBuffer, stagingBuffer, vertexBuffer, 1, &copyRegion);
 
+  // Finish the copy before the window is drawn
+  VkMemoryBarrier barrier = {};
+  barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+  barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  barrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT;
+  vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT,
+    0, 1, &barrier, 0, nullptr, 0, nullptr);
+
   VkDeviceSize bufferSize = sizeof(Vertex) * MAX_VERTEX_COUNT;
   vkMapMemory(device, stagingBufferMemory, 0, bufferSize, 0, (void**)&vertex);
 

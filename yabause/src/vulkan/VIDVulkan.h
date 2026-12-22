@@ -604,6 +604,8 @@ protected:
 
   YabMutex * crammutex;
   DynamicTexture cram;
+  // Emulation writes colors here at any time; they are copied to cram once per frame
+  u32 cramShadow[2048] = {};
   DynamicTexture backColor;
   DynamicTexture lineColor;
   DynamicTexture perline[enBGMAX];
