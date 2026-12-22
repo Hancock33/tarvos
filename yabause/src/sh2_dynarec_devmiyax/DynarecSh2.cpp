@@ -343,14 +343,14 @@ void DumpInstX( int i, u32 pc, u16 op  )
 
 #if defined(__x86_64__)
 // Offsets of the templates in dynalib_x86_64.asm (assembled with nasm -O0)
-#define PROLOGSIZE		     (0x31)
-#define SEPERATORSIZE_NORMAL (0x3c - 0x31)
-#define SEPERATORSIZE_DELAY_SLOT  (0x6a - 0x3c)
-#define SEPERATORSIZE_DELAY_AFTER (0x85 - 0x6a)
-#define EPILOGSIZE		     (0x95 - 0x85)
-#define DELAYJUMPSIZE	     (0xb5 - 0x95)
-#define SEPERATORSIZE_DEBUG  (0xe3 - 0xb5)
-#define SEPERATORSIZE_DELAYD_DEBUG (0x11d - 0xe3)
+#define PROLOGSIZE		     (0x33)
+#define SEPERATORSIZE_NORMAL (0x3e - 0x33)
+#define SEPERATORSIZE_DELAY_SLOT  (0x6e - 0x3e)
+#define SEPERATORSIZE_DELAY_AFTER (0x8b - 0x6e)
+#define EPILOGSIZE		     (0x9d - 0x8b)
+#define DELAYJUMPSIZE	     (0xbf - 0x9d)
+#define SEPERATORSIZE_DEBUG  (0xef - 0xbf)
+#define SEPERATORSIZE_DELAYD_DEBUG (0x12b - 0xef)
 #define DALAY_CLOCK_OFFSET 10
 #define NORMAL_CLOCK_OFFSET 10
 #define DALAY_CLOCK_OFFSET_DEBUG 10

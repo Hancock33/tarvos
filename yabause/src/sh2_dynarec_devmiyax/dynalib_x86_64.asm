@@ -96,14 +96,16 @@ section .code
     push rdi	
     push rsi
 	push r12
+	push r13
 	push r14
-	sub rsp,0x28
+	sub rsp,0x20
 %endmacro # pushaq
 
 
 %macro popaq 0
-	add RSP,0x28
+	add RSP,0x20
     pop r14
+	pop r13
 	pop r12
 	pop rsi
 	pop rdi
@@ -284,7 +286,7 @@ opdesc SETT,	3,0xFF,0xFF,0xFF,0xFF,0xFF
 opfunc SETT
 or [rbx],byte 1
 
-opdesc SLEEP,	34,0xFF,0xFF,0xFF,0xFF,0xFF
+opdesc SLEEP,	36,0xFF,0xFF,0xFF,0xFF,0xFF
 opfunc SLEEP
 add dword [r12+4],byte 1   ;4 
 mov  rax,EachClock ;5
@@ -2010,7 +2012,7 @@ jne  Q_M_FLG
 
 	  Q_NM_NQ_FLG:
 	  cmp [rbp],eax      ; tmp1 = (sh2i->R[n]<tmp0);
-	  ja Q_NM_NQ_00_FLG
+	  jnb Q_NM_NQ_00_FLG
 
 		  Q_NM_NQ_01_FLG:
 		  or   dword [rbx],0x00000100  ;6 Set Q Flg
@@ -2022,7 +2024,7 @@ jne  Q_M_FLG
   
 	  Q_NM_Q_FLG:
 	  cmp [rbp],eax      ; tmp1 = (sh2i->R[n]<tmp0);
-	  ja Q_NM_NQ_10_FLG  
+	  jnb Q_NM_NQ_10_FLG  
 
 		  Q_NM_NQ_11_FLG:
 		  and  dword [rbx],0xFFFFFEFF  ;6 Clear Q Flg
@@ -2042,7 +2044,7 @@ jne  Q_M_FLG
 
 	  Q_M_NQ_FLG:
 	  cmp [rbp],eax      ; tmp1 = (sh2i->R[n]>tmp0);
-	  jb Q_M_NQ_00_FLG
+	  jna Q_M_NQ_00_FLG
 
 		  Q_M_NQ_01_FLG:
 		  and  dword [rbx],0xFFFFFEFF  ;6 Clear Q Flg
@@ -2054,7 +2056,7 @@ jne  Q_M_FLG
  
 	  Q_M_Q_FLG:
 	  cmp [rbp],eax      ; tmp1 = (sh2i->R[n]>tmp0);
-	  jb Q_M_NQ_10_FLG
+	  jna Q_M_NQ_10_FLG
 
 		  Q_M_NQ_11_FLG:
 		  or   dword [rbx],0x00000100  ;6 Set Q Flg
