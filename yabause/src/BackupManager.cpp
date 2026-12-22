@@ -217,12 +217,14 @@ int BackupManager::putFile( const string & rootstr ) {
     if (!header["filename"].isString()) return -1;
     base64 = header["filename"].asString();
     bin = base64_decode(base64);
-    strncpy(save.filename, bin.c_str(), 12);
+    strncpy(save.filename, bin.c_str(), sizeof(save.filename) - 1);
+    save.filename[sizeof(save.filename) - 1] = '\0';
 
     if (!header["comment"].isString()) return -1;
     base64 = header["comment"].asString();
     bin = base64_decode(base64);
-    strncpy(save.comment, bin.c_str(), 11);
+    strncpy(save.comment, bin.c_str(), sizeof(save.comment) - 1);
+    save.comment[sizeof(save.comment) - 1] = '\0';
 
     if (!header["language"].isInt()) return -1;
     save.language = header["language"].asInt();

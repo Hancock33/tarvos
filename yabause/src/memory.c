@@ -1860,10 +1860,13 @@ int YabSaveStateSlot(const char *dirpath, u8 slot)
       return -1;
 
 #ifdef WIN32
-   sprintf(filename, "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   rtn = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
 #else
-   sprintf(filename, "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   rtn = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
 #endif
+   if (rtn < 0 || rtn >= (int)sizeof(filename))
+      return -1;
+
    rtn = YabSaveState(filename);
    return rtn;
 }
@@ -1879,10 +1882,13 @@ int YabLoadStateSlot(const char *dirpath, u8 slot)
       return -1;
 
 #ifdef WIN32
-   sprintf(filename, "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   rtn = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
 #else
-   sprintf(filename, "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   rtn = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
 #endif
+   if (rtn < 0 || rtn >= (int)sizeof(filename))
+      return -1;
+
    rtn = YabLoadState(filename);
    return rtn;
 }

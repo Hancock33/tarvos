@@ -149,7 +149,7 @@ void DebugLog( const char * format, ... ) {
   int i=0;
   va_list l;
   va_start(l, format);
-  i += vsprintf(strtmp + i, format, l);
+  i += vsnprintf(strtmp + i, sizeof(strtmp) - i, format, l);
   OSDAddLogString(strtmp);
   va_end(l);        
 }
@@ -192,7 +192,7 @@ void DebugPrintf(Debug * d, const char * file, u32 line, const char * format, ..
         dfp = fopen("debug.txt", "w");
       }
       //i = sprintf(strtmp, "%s (%s:%ld): ", d->name, file, (long)line);
-      i += vsprintf(strtmp + i, format, l);
+      i += vsnprintf(strtmp + i, sizeof(strtmp) - i, format, l);
      // for ( ; i>0 ; i-- ) strnewhash += (int)(strtmp[i]);
       //if (strnewhash != strhash) {
         //OutputDebugString(strtmp);

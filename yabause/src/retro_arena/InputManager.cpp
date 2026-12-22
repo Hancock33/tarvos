@@ -430,8 +430,7 @@ int getPlayerJsonFromInputConfig( int joy, InputConfig * inputconfig, json & pla
     return -1;
   }
 
-  char p[64];
-  sprintf(p,"player%d",joy+1);
+  const std::string p = "player" + std::to_string(joy+1);
 
   std::string guid;
 

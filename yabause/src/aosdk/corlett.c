@@ -186,7 +186,7 @@ int corlett_decode(u8 *input, u32 input_len, u8 **output, u64 *size, corlett_t *
 					num_tags++;
 					l = 0;
 				}
-				else
+				else if (l < 255) // longer tags are cut short
 				{
 					(*c)->tag_data[num_tags][l++] = *tag_dec;
 				}
@@ -199,7 +199,7 @@ int corlett_decode(u8 *input, u32 input_len, u8 **output, u64 *size, corlett_t *
 					l = 0;
 					data = 1;//true
 				}
-				else
+				else if (l < 255)
 				{
 					(*c)->tag_name[num_tags][l++] = *tag_dec;
 				}

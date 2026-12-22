@@ -109,7 +109,9 @@ int LoadStateSlotScreenshot(const char * dirpath, const char * itemnum, int slot
    FILE * fp;
    int status;
 
-   sprintf(filename, "%s/%s_%03d.yss", dirpath, itemnum, slot);
+   status = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, itemnum, slot);
+   if (status < 0 || status >= (int)sizeof(filename))
+      return -1;
 
    fp = fopen(filename, "r");
    if (fp == NULL)

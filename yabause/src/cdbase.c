@@ -565,7 +565,7 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
   fseek(iso_file, 0, SEEK_SET);
 
   // Allocate buffer with enough space for reading cue
-  if ((temp_buffer = (char *)calloc(size, 1)) == NULL)
+  if ((temp_buffer = (char *)calloc((size_t)size + 1, 1)) == NULL)
     return -1;
 
   // Skip image filename
@@ -777,7 +777,7 @@ static int LoadBinCueMultiFile(const char *cuefilename, FILE *iso_file)
    fseek(iso_file, 0, SEEK_SET);
 
    // Allocate buffer with enough space for reading cue
-   if ((temp_buffer = (char *)calloc(size, 1)) == NULL)
+   if ((temp_buffer = (char *)calloc((size_t)size + 1, 1)) == NULL)
       return -1;
 
    // Time to generate TOC
@@ -973,9 +973,10 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
             fseek(iso_file, footer.filename_offset, SEEK_SET);
             if (footer.is_widechar)
             {
-               wchar_t filename[512];
-               wchar_t img_filename[512];
-               memset(img_filename, 0, 512 * sizeof(wchar_t));
+               // One more than is read, so the name is always terminated
+               wchar_t filename[513];
+               wchar_t img_filename[513];
+               memset(img_filename, 0, sizeof(img_filename));
 
                if (fwscanf(iso_file, L"%512c", img_filename) != 1)
                {
@@ -987,8 +988,14 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
                if (wcsncmp(img_filename, L"*.", 2) == 0)
                {
                   wchar_t *ext;
-                  swprintf(filename, sizeof(filename)/sizeof(wchar_t), L"%S", mds_filename);
-                  ext = wcsrchr(filename, '.');
+                  if (swprintf(filename, sizeof(filename)/sizeof(wchar_t), L"%S", mds_filename) < 0 ||
+                      (ext = wcsrchr(filename, '.')) == NULL ||
+                      wcslen(img_filename+1) >= sizeof(filename)/sizeof(wchar_t) - (size_t)(ext - filename))
+                  {
+                     YabSetError(YAB_ERR_FILEREAD, mds_filename);
+                     free(session->track);
+                     return -1;
+                  }
                   wcscpy(ext, img_filename+1);
                }
                else
@@ -1002,9 +1009,10 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
             }
             else
             {
-               char filename[512];
-               char img_filename[512];
-               memset(img_filename, 0, 512);
+               // One more than is read, so the name is always terminated
+               char filename[513];
+               char img_filename[513];
+               memset(img_filename, 0, sizeof(img_filename));
 
                if (fscanf(iso_file, "%512c", img_filename) != 1)
                {
@@ -1025,6 +1033,13 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
                   }
                   strcpy(filename, mds_filename);
                   ext = strrchr(filename, '.');
+                  if (ext == NULL ||
+                      strlen(img_filename+1) >= sizeof(filename) - (size_t)(ext - filename))
+                  {
+                     YabSetError(YAB_ERR_FILEREAD, mds_filename);
+                     free(session->track);
+                     return -1;
+                  }
                   strcpy(ext, img_filename+1);
                }
                else
@@ -1212,7 +1227,7 @@ char* StripPreSuffixWhitespace(char* string)
 
 int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 {
-	char text[60], section[CCD_MAX_SECTION], old_name[CCD_MAX_NAME] = "";
+	char text[60], section[CCD_MAX_SECTION] = "", old_name[CCD_MAX_NAME] = "";
 	char * start, *end, *name, *value;
 	int lineno = 0, error = 0, max_size = 100;
 
@@ -1241,8 +1256,7 @@ int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 			else
 			{
 				end[0] = '\0';
-				memset(section, 0, sizeof(section));
-				strncpy(section, start + 1, sizeof(section));
+				snprintf(section, sizeof(section), "%s", start + 1);
 				old_name[0] = '\0';
 			}
 		}
@@ -1256,8 +1270,7 @@ int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 				name = StripPreSuffixWhitespace(start);
 				value = StripPreSuffixWhitespace(end + 1);
 
-				memset(old_name, 0, sizeof(old_name));
-				strncpy(old_name, name, sizeof(old_name));
+				snprintf(old_name, sizeof(old_name), "%s", name);
 				if (ccd->num_dict+1 > max_size)
 				{
 					max_size *= 2;
@@ -1268,9 +1281,10 @@ int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 						return -2;
 					}
 				}
-				strcpy(ccd->dict[ccd->num_dict].section, section);
-				strcpy(ccd->dict[ccd->num_dict].name, name);
-				strcpy(ccd->dict[ccd->num_dict].value, value);
+				// Long values, such as CD-Text, are cut short: only numbers are used
+				snprintf(ccd->dict[ccd->num_dict].section, CCD_MAX_SECTION, "%s", section);
+				snprintf(ccd->dict[ccd->num_dict].name, CCD_MAX_NAME, "%s", name);
+				snprintf(ccd->dict[ccd->num_dict].value, CCD_MAX_VALUE, "%s", value);
 				ccd->num_dict++;
 			}
 			else
@@ -1745,6 +1759,10 @@ typedef struct ChdInfo_ {
 
 ChdInfo * pChdInfo = NULL;
 
+// libchdr's CDROM_TRACK_METADATA formats, limited to LoadCHD's 64 byte strings
+#define CHD_TRACK_FORMAT  "TRACK:%d TYPE:%63s SUBTYPE:%63s FRAMES:%d"
+#define CHD_TRACK2_FORMAT CHD_TRACK_FORMAT " PREGAP:%d PGTYPE:%63s PGSUB:%63s POSTGAP:%d"
+
 int checkCHD(const char *filename ) {
 
   chd_file *chd;
@@ -1769,7 +1787,7 @@ static int LoadCHD(const char *chd_filename, FILE *iso_file)
   int postgap = 0;
 
   int meta_outlen = 512 * 1024;
-  u8 * buf = malloc(meta_outlen);
+  u8 * buf = calloc(meta_outlen, 1);
   u32 resultlen;
   u32 resulttag;
   u8 resultflags;
@@ -1795,18 +1813,18 @@ static int LoadCHD(const char *chd_filename, FILE *iso_file)
 
   trk[num_tracks].fad_start = frame + pregap + 150;
   
-  while ( chd_get_metadata(pChdInfo->chd, 0, num_tracks, buf, meta_outlen, &resultlen, &resulttag, &resultflags) == CHDERR_NONE )  {
+  while ( chd_get_metadata(pChdInfo->chd, 0, num_tracks, buf, meta_outlen - 1, &resultlen, &resulttag, &resultflags) == CHDERR_NONE )  {
 
     LOG("track info %s", buf);
     switch (resulttag) {
     case CDROM_TRACK_METADATA_TAG:
-      sscanf(buf, CDROM_TRACK_METADATA_FORMAT, &trak_number, track_type, track_subtype, &frame);
+      sscanf(buf, CHD_TRACK_FORMAT, &trak_number, track_type, track_subtype, &frame);
       pregap = 0;
       postgap = 0;
       sprintf(pg_type, "NONE");
       break;
     case CDROM_TRACK_METADATA2_TAG:
-      sscanf(buf, CDROM_TRACK_METADATA2_FORMAT, &trak_number, track_type, track_subtype, &frame, &pregap, pg_type, pg_sub_type, &postgap);
+      sscanf(buf, CHD_TRACK2_FORMAT, &trak_number, track_type, track_subtype, &frame, &pregap, pg_type, pg_sub_type, &postgap);
       break;
     default:
       return -1;

@@ -325,7 +325,10 @@ void StopMovie(void) {
 
 int SaveMovie(const char *filename) {
 
-	char* str=malloc(1024);
+	char* str=strdup(filename);
+
+	if (str == NULL)
+		return -1;
 
 	if(Movie.Status == Playback)
 		StopMovie();
@@ -336,7 +339,6 @@ int SaveMovie(const char *filename) {
 		return -1;
 	}
 
-	strcpy(str, filename);
 	Movie.filename=str;
 	RecordingFileOpened=1;
 	framecounter=0;
@@ -352,7 +354,10 @@ int SaveMovie(const char *filename) {
 
 int PlayMovie(const char *filename) {
 
-	char* str=malloc(1024);
+	char* str=strdup(filename);
+
+	if (str == NULL)
+		return -1;
 
 	if(Movie.Status == Recording)
 		StopMovie();
@@ -364,7 +369,6 @@ int PlayMovie(const char *filename) {
 		return -1;
 	}
 
-	strcpy(str, filename);
 	Movie.filename=str;
 	PlaybackFileOpened=1;
 	framecounter=0;

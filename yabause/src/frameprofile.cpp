@@ -84,7 +84,7 @@ void FrameProfileAdd(char * p){
 #else
 	time = clock();
 #endif
-	sprintf(g_pf[current_profile_index].event, "%s(%d)",p,YabThreadGetCurrentThreadAffinityMask());
+	snprintf(g_pf[current_profile_index].event, sizeof(g_pf[current_profile_index].event), "%s(%d)",p,YabThreadGetCurrentThreadAffinityMask());
 	g_pf[current_profile_index].time = time;
 	g_pf[current_profile_index].tid = YabThreadGetCurrentThreadAffinityMask();
 	current_profile_index++;

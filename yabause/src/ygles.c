@@ -5083,7 +5083,7 @@ void YglOnScreenDebugMessage(char *string, ...)
   va_list arglist;
 
   va_start(arglist, string);
-  vsprintf(_Ygl->message, string, arglist);
+  vsnprintf(_Ygl->message, sizeof(_Ygl->message), string, arglist);
   va_end(arglist);
   _Ygl->msglength = (int)strlen(_Ygl->message);
 }

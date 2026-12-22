@@ -283,11 +283,30 @@ int yabauseinit()
   return 0;
 }
 
+// Copies a path into a fixed buffer. One that doesn't fit is refused: cutting
+// it short would open the wrong file.
+template <size_t N>
+static bool copyPath( char (&dest)[N], const std::string & path ){
+  if( path.size() >= N ){
+    printf("Path is too long (%zu characters at most): %s\n", N - 1, path.c_str());
+    return false;
+  }
+  memcpy( dest, path.c_str(), path.size() + 1 );
+  return true;
+}
+
 int main(int argc, char** argv)
 {
   inputmng = InputManager::getInstance();
   
   //printf("\033[2J");
+
+  // Paths built from HOME have to fit the 256 byte buffers above
+  const char * home = getenv("HOME");
+  if( home == nullptr || strlen(home) > 200 ){
+    printf("HOME is not set or is too long\n");
+    return -1;
+  }
 
   // Inisialize home directory
   std::string home_dir = getenv("HOME");
@@ -326,10 +345,10 @@ int main(int argc, char** argv)
     string x = all_args[i];
 		if(( x == "-b" || x == "--bios") && (i+1<all_args.size() ) ) {
       g_emulated_bios = 0;
-      strncpy(biospath, all_args[i+1].c_str(), 256);
+      if( !copyPath(biospath, all_args[i+1]) ) return -1;
     }
 		else if(( x == "-i" || x == "--iso") && (i+1<all_args.size() ) ) {
-      strncpy(cdpath, all_args[i+1].c_str(), 256);
+      if( !copyPath(cdpath, all_args[i+1]) ) return -1;
     }
 		else if(( x == "-r" || x == "--resolution_mode") && (i+1<all_args.size() ) ) {
       g_resolution_mode = std::stoi( all_args[i+1] );
@@ -577,7 +596,7 @@ int main(int argc, char** argv)
       }
       else if(e.type == evCloseTray ){
         if( e.user.data1 != nullptr ){
-          strcpy( cdpath, (const char*)e.user.data1 );
+          copyPath( cdpath, (const char*)e.user.data1 ); // too long: keep the old disc
           free(e.user.data1);
         }
         Cs2ForceCloseTray(CDCORE_ISO, cdpath );
@@ -605,7 +624,7 @@ int main(int argc, char** argv)
         YUI_LOG("MSG_LOAD_STATE");
 
         // Find latest filename
-        sprintf(last_state_filename, "%s/%s_%d.yss", s_savepath, cdip->itemnum, e.user.code);
+        snprintf(last_state_filename, 256, "%s/%s_%d.yss", s_savepath, cdip->itemnum, e.user.code);
         rtn = YabLoadState(last_state_filename);
         switch(rtn){
           case 0:
@@ -766,7 +785,7 @@ int saveScreenshot( const char * filename ){
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;
         txt_fields++;
 
-        sprintf( desc, "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,glGetString(GL_VENDOR),glGetString(GL_RENDERER),glGetString(GL_VERSION));
+        snprintf( desc, sizeof(desc), "Yaba Sanshiro Version %s\n VENDER: %s\n RENDERER: %s\n VERSION %s\n",YAB_VERSION,glGetString(GL_VENDOR),glGetString(GL_RENDERER),glGetString(GL_VERSION));
         text[txt_fields].key ="Description";
         text[txt_fields].text=desc;
         text[txt_fields].compression = PNG_TEXT_COMPRESSION_NONE;

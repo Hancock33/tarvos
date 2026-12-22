@@ -135,7 +135,7 @@ void OSDPushMessage(int msgtype, int ttl, const char * format, ...)
    if (ttl == 0) return;
 
    va_start(arglist, format);
-   vsprintf(message, format, arglist);
+   vsnprintf(message, sizeof(message), format, arglist);
    va_end(arglist);
 
    osdmessages[msgtype].type = msgtype;

@@ -403,7 +403,8 @@ void FASTCALL NetlinkWriteByte(u32 addr, u8 val)
                               // Fetch IP
                               char ipstring[45];
 
-                              sscanf(p+1, "%[^\r]\r", ipstring);
+                              ipstring[0] = '\0';
+                              sscanf(p+1, "%44[^\r]\r", ipstring);
 
                               // replace ',' with '.'
                               for (j = 0; ipstring[j] != '\0'; j++)
@@ -414,16 +415,17 @@ void FASTCALL NetlinkWriteByte(u32 addr, u8 val)
                               if ((p = strchr(ipstring, '*')) != NULL)
                               {
                                  p[0] = '\0';
-                                 strcpy(NetlinkArea->portstring, p+1);
+                                 snprintf(NetlinkArea->portstring, sizeof(NetlinkArea->portstring), "%s", p+1);
                               }
-                              strcpy(NetlinkArea->ipstring, ipstring);
+                              snprintf(NetlinkArea->ipstring, sizeof(NetlinkArea->ipstring), "%s", ipstring);
                            }
                            else
                            {
                               // If we're using Sega's old network, just assume we're using internet mode
                               char number[45];
 
-                              sscanf(inbuffer+i+2, "%[^\r]\r", number);
+                              number[0] = '\0';
+                              sscanf(inbuffer+i+2, "%44[^\r]\r", number);
                               remove_all_chars(number, '-');
                               if (strcmp(number, "18007798852") == 0 ||
                                   strcmp(number, "8007798852") == 0)
@@ -659,8 +661,15 @@ int NetlinkInit(const char *ip, const char *port)
    if (ip == NULL || strcmp(ip, "") == 0)
       // Use Loopback ip
       sprintf(NetlinkArea->ipstring, "127.0.0.1");
-	else
-		strcpy(NetlinkArea->ipstring, ip);
+   else
+   {
+      if (strlen(ip) >= sizeof(NetlinkArea->ipstring))
+      {
+         YabSetError(YAB_ERR_OTHER, "Netlink IP address is too long");
+         return 0;
+      }
+      strcpy(NetlinkArea->ipstring, ip);
+   }
 
 	if (port == NULL || strcmp(port, "") == 0)
 		// Default port
@@ -975,7 +984,7 @@ static void NetworkConnect(const char *ip, const char *port)
 {
    netlink_thread *connect;
    connect = malloc(sizeof(netlink_thread));
-   strcpy(connect->ip, ip);
+   snprintf(connect->ip, sizeof(connect->ip), "%s", ip);
    connect->port = atoi(port);
 
    NetworkStopListener();
