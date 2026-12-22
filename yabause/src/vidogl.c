@@ -5916,7 +5916,7 @@ static void Vdp2DrawBackScreen(void)
 
   ReadVdp2ColorOffset(fixVdp2Regs, &info, 0x20);
 
-#if defined(_OGLES3_) || defined(_OGL3_)
+#if defined(_OGLES3_)
   dot = T1ReadWord(Vdp2Ram, scrAddr);
 
   if ((fixVdp2Regs->BKTAU & 0x8000) != 0 ) {

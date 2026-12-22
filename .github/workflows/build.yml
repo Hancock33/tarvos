@@ -54,7 +54,6 @@ jobs:
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold \
             -DBUILD_SHARED_LIBS=OFF \
-            -DUSE_EGL=ON \
             -DYAB_GIT_SHA1=$GITHUB_SHA \
             -DYAB_PORTS=retro_arena \
             -DYAB_WANT_DYNAREC_DEVMIYAX=ON \

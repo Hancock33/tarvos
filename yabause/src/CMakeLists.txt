@@ -265,19 +265,14 @@ elseif (YAB_RGB STREQUAL "565")
 endif ()
 
 # OpenGL
-option(YAB_WANT_OPENGL "use OpenGL for video output (most ports require it)" ON)
+option(YAB_WANT_OPENGL "use OpenGL ES for video output (most ports require it)" ON)
 if (YAB_WANT_OPENGL AND (YAB_RGB STREQUAL ""))
 	include(FindOpenGL)
 	if (OPENGL_FOUND )
 		add_definitions(-DHAVE_LIBGL=1)
-		if( USE_EGL )
-			add_definitions(-D_OGLES3_)
-			set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} EGL GLESv2)
-			add_definitions(-DYAB_ASYNC_RENDERING)
-		else()
-			add_definitions(-D_OGL3_)
-			set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${OPENGL_LIBRARIES})
-		endif()
+		add_definitions(-D_OGLES3_)
+		set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} EGL GLESv2)
+		add_definitions(-DYAB_ASYNC_RENDERING)
 		include_directories(./ ./nanovg)
 		set(yabause_SOURCES ${yabause_SOURCES} 
 			nanovg/nanovg.c 
@@ -309,22 +304,6 @@ if (YAB_WANT_OPENGL AND (YAB_RGB STREQUAL ""))
 				yglshaderes.c
 			)
 		#endif()
-
-		if( USE_EGL )
-		else()
-			include(FindGLEW)
-			add_definitions(-D_USEGLEW_)
-			if (GLEW_FOUND)
-					include_directories( ${GLEW_INCLUDE_DIRS})
-					set(YABAUSE_LIBRARIES ${YABAUSE_LIBRARIES} ${GLEW_LIBRARIES})
-			else()
-				add_definitions(-DGLEW_STATIC)
-					include_directories( ${CMAKE_CURRENT_SOURCE_DIR}/gllibs/include/ )
-				set(yabause_SOURCES
-					${yabause_SOURCES}
-					gllibs/glew/glew.c)
-			endif()
-		endif()
 
 		set(yabause_SOURCES ${yabause_SOURCES} yglcache.c ygles.c yglshaderes.c )
 
