@@ -61,6 +61,7 @@ scudspregs_struct * ScuDsp;
 scubp_struct * ScuBP;
 static int incFlg[4] = { 0 };
 static void ScuTestInterruptMask(void);
+void ScuRemoveInterrupt(u8 vector, u8 level, u32 statusbit);
 
 void ScuRemoveInterruptByCPU(u32 pre, u32 after);
 void step_dsp_dma(scudspregs_struct *sc);
@@ -1281,6 +1282,12 @@ void ScuDmaProc(Scu * scu, int time) {
 
 //////////////////////////////////////////////////////////////////////////////
 void ScuExec(u32 timing) {
+   // ScuTestInterruptMask() hands over one queued interrupt per call. Keep
+   // going while any are unmasked, or the rest wait for the next IMS/IST write
+   // and can arrive a frame late, right behind a new one of the same kind.
+   if (ScuRegs->NumberOfInterrupts > 0)
+      ScuTestInterruptMask();
+
    int i;
 
    if ( ScuRegs->T1MD & 0x1 ){
@@ -3131,6 +3138,10 @@ static INLINE void SendInterrupt(u8 vector, u8 level, u16 mask, u32 statusbit) {
       }
     }
   }else if (!(ScuRegs->IMS & mask)){
+
+    // Only one interrupt of each kind can be pending: this one replaces it
+    if (ScuRegs->NumberOfInterrupts > 0)
+      ScuRemoveInterrupt(vector, level, statusbit);
 
     ScuRegs->IST |= statusbit;
     //if (vector != 0x41) LOG("INT %d", vector);

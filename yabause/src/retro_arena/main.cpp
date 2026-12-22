@@ -403,6 +403,8 @@ int main(int argc, char** argv)
       printf("  -sm NUMBER  --scsp_mode NUMBER           pace the sound CPU by: 0 .. emulated time, 1 .. real time\n");
       printf("  -nf         --no_frame_skip              disable frame skip\n");    
       printf("  -R STRING  --renderer STRING             opengl (default) or vulkan\n");
+      printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
+      printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
       printf("  -v         --version\n");    
       exit(0);
     }
@@ -453,6 +455,12 @@ int main(int argc, char** argv)
         printf("Unknown renderer %s, use opengl or vulkan\n", name.c_str());
         return -1;
       }
+    }
+		else if(( x == "-a1" || x == "--analog1") ) {
+      inputmng->start_analog_[0] = true;
+    }
+		else if(( x == "-a2" || x == "--analog2") ) {
+      inputmng->start_analog_[1] = true;
     }
 		else if(( x == "-v" || x == "--version") ) {
       printf("YabaSanshiro version %s(%s)\n",YAB_VERSION, GIT_SHA1 );

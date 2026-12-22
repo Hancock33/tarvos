@@ -127,7 +127,7 @@ uint32_t genidjson( int user, int joyId, const json & result ){
       return MAKE_PAD(0,((joyId << 18)|SDL_MAX_AXIS_VALUE|result["id"].get<int>() ));
     }
   }else if( result["type"] == "hat" ){
-    return MAKE_PAD(0, (joyId << 18) | SDL_HAT_VALUE | ( (result["value"].get<int>()) <<4));
+    return MAKE_PAD(0, (joyId << 18) | SDL_HAT_VALUE | ( (result["value"].get<int>()) <<4) | result["id"].get<int>());
   }else if( result["type"] == "key" ){
     return result["id"].get<int>() | KEYBOARD_MASK ;
   }
@@ -144,6 +144,18 @@ uint32_t genidAnalogjson( int user, int joyId, const json & result ){
   return MAKE_PAD(0,((joyId << 18)|SDL_MEDIUM_AXIS_VALUE|result["id"].get<int>() ));
 }
 
+
+// Binds an analog trigger. It follows the pad's own L/R mapping: a trigger that
+// is an axis gives its full range, a button or hat gives pressed or released.
+static void setAnalogTrigger( void * padbits, int user, int joyId, const json & player,
+                              const char * digital, const char * analog, u8 name ){
+  if( player.find(digital) != player.end() ){
+    const json & in = player[digital];
+    PerSetKey( in["type"] == "axis" ? genidAnalogjson(user,joyId,in) : genidjson(user,joyId,in), name, padbits );
+  }else if( player.find(analog) != player.end() ){
+    PerSetKey( genidAnalogjson(user,joyId,player[analog]), name, padbits );
+  }
+}
 
 int setPlayerKeys( void * padbits, int user, int joyId, const json & player ){
 
@@ -163,20 +175,12 @@ int setPlayerKeys( void * padbits, int user, int joyId, const json & player ){
 
     if( player.find("analogx") != player.end()) {
       PerSetKey(genidAnalogjson(user,joyId,player["analogx"]), PERANALOG_AXIS1, padbits);
-      InputManager::getInstance()->_analogType[joyId] = 0;
     }
     if( player.find("analogy") != player.end()) {
       PerSetKey(genidAnalogjson(user,joyId,player["analogy"]), PERANALOG_AXIS2, padbits);
-      InputManager::getInstance()->_analogType[joyId] = 0; 
     }
-    if( player.find("analogleft") != player.end()) {
-      PerSetKey(genidAnalogjson(user,joyId,player["analogleft"]), PERANALOG_AXIS4, padbits);
-      InputManager::getInstance()->_analogType[joyId] = 1;
-    }
-    if( player.find("analogright") != player.end()) {
-      PerSetKey(genidAnalogjson(user,joyId,player["analogright"]), PERANALOG_AXIS3, padbits);  
-      InputManager::getInstance()->_analogType[joyId] = 1; 
-    }
+    setAnalogTrigger( padbits, user, joyId, player, "l", "analogleft", PERANALOG_AXIS4 );
+    setAnalogTrigger( padbits, user, joyId, player, "r", "analogright", PERANALOG_AXIS3 );
     return 0;
 }
 
@@ -601,6 +605,23 @@ void InputManager::init( const std::string & fname )
    
   std::ifstream fin( fname );
   fin >> j;
+  fin.close();
+
+  // The command line picks each player's pad type. Store it in the key map,
+  // which is where the menu reads and changes it.
+  bool changed = false;
+  for( int i = 0; i < 2; i++ ){
+    const string player = "player" + std::to_string(i+1);
+    if( j.find(player) == j.end() || !j[player].is_object() ) continue;
+    const int mode = start_analog_[i] ? 1 : 0;
+    if( j[player].contains("padmode") && j[player]["padmode"] == mode ) continue;
+    j[player]["padmode"] = mode;
+    changed = true;
+  }
+  if( changed ){
+    std::ofstream out( fname );
+    out << j.dump(2);
+  }
 
   mapKeys(j);
   mapMenuInputsFromKeymap(j);
@@ -901,11 +922,7 @@ int InputManager::handleJoyEvents(void) {
     {
       cur = SDL_JoystickGetAxis( joy, i );
      
-      if( _analogType[joyId] == 1 ){ 
-        PerAxisValue((joyId << 18) | SDL_MEDIUM_AXIS_VALUE | i, (u8)(((int)cur+32768) >> 8));
-      }else{
-	PerAxisValue((joyId << 18) | SDL_MEDIUM_AXIS_VALUE | i, (u8)(((int)cur+32768) >> 8)-128 );
-      }
+      PerAxisValue((joyId << 18) | SDL_MEDIUM_AXIS_VALUE | i, (u8)(((int)cur+32768) >> 8));
 
       if ( cur < -SDL_MEDIUM_AXIS_VALUE )
       {

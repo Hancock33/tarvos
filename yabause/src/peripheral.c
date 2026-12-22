@@ -100,11 +100,17 @@ PerBaseConfig_struct permousebaseconfig[] = {
 	{ PERMOUSE_AXIS, NULL, NULL, NULL, PERMOVECB(PerMouseMove) },
 };
 
+// Lets a plain button drive an analog trigger: fully pressed or fully released
+static void PerAxis3Pressed(PerAnalog_struct * analog) { PerAxis3Value(analog, 0xFF); }
+static void PerAxis3Released(PerAnalog_struct * analog) { PerAxis3Value(analog, 0); }
+static void PerAxis4Pressed(PerAnalog_struct * analog) { PerAxis4Value(analog, 0xFF); }
+static void PerAxis4Released(PerAnalog_struct * analog) { PerAxis4Value(analog, 0); }
+
 PerBaseConfig_struct peranalogbaseconfig[] = {
 	{ PERANALOG_AXIS1, NULL, NULL, PERVALCB(PerAxis1Value), NULL },
 	{ PERANALOG_AXIS2, NULL, NULL, PERVALCB(PerAxis2Value), NULL },
-	{ PERANALOG_AXIS3, NULL, NULL, PERVALCB(PerAxis3Value), NULL },
-	{ PERANALOG_AXIS4, NULL, NULL, PERVALCB(PerAxis4Value), NULL },
+	{ PERANALOG_AXIS3, PERCB(PerAxis3Pressed), PERCB(PerAxis3Released), PERVALCB(PerAxis3Value), NULL },
+	{ PERANALOG_AXIS4, PERCB(PerAxis4Pressed), PERCB(PerAxis4Released), PERVALCB(PerAxis4Value), NULL },
 	{ PERANALOG_AXIS5, NULL, NULL, PERVALCB(PerAxis5Value), NULL },
 	{ PERANALOG_AXIS6, NULL, NULL, PERVALCB(PerAxis6Value), NULL },
 	{ PERANALOG_AXIS7, NULL, NULL, PERVALCB(PerAxis7Value), NULL },
@@ -716,8 +722,8 @@ void * PerAddPeripheral(PortData_struct *port, int perid)
          port->data[peroffset+1] = 0xFF;
          port->data[peroffset+2] = 0x7F;
          port->data[peroffset+3] = 0x7F;
-         port->data[peroffset+4] = 0x7F;
-         port->data[peroffset+5] = 0x7F;
+         port->data[peroffset+4] = 0x00; // triggers rest at 0
+         port->data[peroffset+5] = 0x00;
          port->size = peroffset+(perid&0xF);
          break;
       case PERGUN:
