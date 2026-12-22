@@ -97,6 +97,10 @@ static SDL_AudioStream *soundstream;
 static u8 soundvolume;
 static int muted = 0;
 
+// For --check
+volatile u32 SNDSDLGaps;   // times the ring ran dry after it had filled
+volatile u32 SNDSDLHeard;  // set once anything but silence was made
+
 static double soundratio;  // output frames made per input frame
 static double soundfrac;   // read position inside the input block
 static s32 soundlastl;     // last input frame, to interpolate across blocks
@@ -156,7 +160,11 @@ static void SDLCALL MixAudio(UNUSED void *userdata, SDL_AudioStream *stream, int
    // Ran dry. Wait for the whole cushion, so that a hitch is one short gap
    // rather than a click on every callback until the ring has recovered.
    if (want > 0)
+   {
+      if (!soundpriming)
+         SNDSDLGaps++;
       soundpriming = 1;
+   }
 
    while (want > 0)
    {
@@ -272,6 +280,8 @@ static void SNDSDLUpdateAudio(u32 *leftchanbuffer, u32 *rightchanbuffer, u32 num
 
       dst[0] = ScaleSample(l + (srcl[i] - l) * f);
       dst[1] = ScaleSample(r + (srcr[i] - r) * f);
+      if (dst[0] | dst[1])
+         SNDSDLHeard = 1;
 
       soundoffset += FRAMEBYTES;
       if (soundoffset >= soundbufsize)

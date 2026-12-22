@@ -59,6 +59,8 @@ message("Nlohmann/json dir =" ${EXTERNAL_JSON_INCLUDE_DIR})
 
 set(yabause_ra_SOURCES
 	main.cpp
+	GameCheck.h
+	GameCheck.cpp
 	InputManager.h
 	InputManager.cpp
 	InputConfig.h

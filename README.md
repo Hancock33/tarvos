@@ -76,21 +76,38 @@ yabasanshiro -i /path/to/game.chd
 | `-r`, `--resolution_mode N` | `0` native (display), `1` 4x, `2` 2x, `3` original (Saturn) |
 | `-rr`, `--rotate_resolution_mode N` | Resolution of rotating backgrounds: `0` original, `1` 2x, `2` 720p, `3` 1080p, `4` native |
 | `-a`, `--keep_aspect_rate` | Start with a 4:3 picture |
-| `-s`, `--g_scsp_sync N` | Sound CPU syncs per frame (default `1`) |
+| `-s`, `--scps_sync_per_frame N` | Sound CPU syncs per frame (default `1`) |
 | `-sm`, `--scsp_mode N` | Pace the sound CPU by `0` emulated time (x86_64 default) or `1` real time (ARM default) |
 | `-nf`, `--no_frame_skip` | Disable frame skipping |
 | `-R`, `--renderer NAME` | `opengl` (default) or `vulkan` |
 | `-vf`, `--video NAME` | `ntsc` 60 Hz (default), `pal` 50 Hz, or `auto` to follow the first region on the disc |
 | `-a1`, `--analog1` | Player 1 starts with the analog pad (default digital) |
 | `-a2`, `--analog2` | Player 2 starts with the analog pad (default digital) |
+| `-c`, `--check SECONDS` | Play unattended that long, report speed, sound, picture and save states, then quit |
 | `-v`, `--version` | Print the version |
-| `-h` | Print the option list. Must be the first option |
+| `-h`, `--help` | Print the option list. Must be the first option |
+
+Unknown options are reported and ignored.
 
 The resolution and aspect ratio options only set the starting values for a game.
 Once a game has a saved settings file, that file takes priority.
 
 If Vulkan is requested but is not built in, or no driver is found, the emulator
 falls back to OpenGL.
+
+### Checking games
+
+`tools/check_games.sh` runs `--check` on a list of games with each renderer. Copy
+it to the Pi or PC that runs the emulator and start it there:
+
+```sh
+sh check_games.sh /path/to/roms/*.chd
+```
+
+A game fails if it runs below 97% speed, makes no sound, shows the same picture
+for 20 seconds, or if its memory differs after saving and loading a state. The
+check presses Start and A in turn and uses its own backup memory, so it leaves
+your saves alone.
 
 ### Menu
 
