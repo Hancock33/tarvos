@@ -5386,6 +5386,11 @@ void ScspExec(){
 #include <inttypes.h>
 #define __STDC_FORMAT_MACROS
 
+// 68k clocks in one video frame: 735 samples at 60 Hz, 882 at 50 Hz (PAL)
+static int ScspFrameClocks(void) {
+  return (44100 / (yabsys.IsPal ? 50 : 60)) * 256;
+}
+
 void * ScspAsynMainCpuTime( void * p ){
 
   s64 before;
@@ -5397,7 +5402,6 @@ void * ScspAsynMainCpuTime( void * p ){
   int frame_count = 0;
   int i;
   int frame_div = g_scsp_sync_count_per_frame;
-  int framecnt = 188160 / frame_div; // 11289600/60
   int hzcheck = 0;
 
 #if defined(ARCH_IS_LINUX)
@@ -5412,8 +5416,6 @@ void * ScspAsynMainCpuTime( void * p ){
   u64 pre_m68k_cycle = 0;
   u64 m68k_inc = 0;
   
-  framecnt = 188160; // 11289600/60
-
   //YabWaitEventQueue(q_scsp_frame_start);
   now = 0;
   before = 0;
@@ -5448,6 +5450,7 @@ void * ScspAsynMainCpuTime( void * p ){
       hzcheck++;
 
       frame += samplecnt;
+      const int framecnt = ScspFrameClocks(); // The game can change video format
       if (frame >= framecnt) {
         frame = frame - framecnt;
         ScspInternalVars->scsptiming2 = 0;
@@ -5484,7 +5487,6 @@ void * ScspAsynMainRealtime(void * p) {
   int frame_count = 0;
   int i;
   int frame_div = g_scsp_sync_count_per_frame;
-  int framecnt = 188160 / frame_div; // 11289600/60
   int hzcheck = 0;
 
 #if defined(ARCH_IS_LINUX)
@@ -5501,7 +5503,6 @@ void * ScspAsynMainRealtime(void * p) {
   char * pCurrentGame = Cs2GetCurrentGmaecode();
   if (!strcmp(pCurrentGame, "T-1811G") && frame_div < 4) {
     frame_div = 4; 
-    framecnt = 188160 / frame_div;
     LOG("Thunder Force V is detected. Force frame_div to 4");
   }
 
@@ -5533,7 +5534,9 @@ void * ScspAsynMainRealtime(void * p) {
       scsp_update_timer(1);
     }
 
-    // Sync 1/4 Frame(60Hz)
+    // Sync 1/frame_div of a frame. The game can change video format.
+    const int framecnt = ScspFrameClocks() / frame_div;
+    const s64 frametime = yabsys.IsPal ? 20000000L : 16666666L;
     frame += samplecnt;
     if (frame >= framecnt) {
       frame = frame - framecnt;
@@ -5560,7 +5563,7 @@ void * ScspAsynMainRealtime(void * p) {
         else {
           difftime = (now + (LLONG_MAX - before)) * 1000000000L / yabsys.tickfreq;
         }
-        sleeptime = ((16666666L / frame_div) - difftime);
+        sleeptime = ((frametime / frame_div) - difftime);
         if(initsleeptime==0){
           initsleeptime = sleeptime; 
           initnow = now; 
