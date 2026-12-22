@@ -842,25 +842,32 @@ int EachClock() {
 // Reached from dynalib_x86_64.asm through its _ms thunks, which convert the
 // Windows x64 calling convention. Arguments arrive as full 32-bit values.
 // Memory goes through the direct (NoCache) functions unless the SH2 cache is
-// emulated, as the aarch64 dynarec does.
+// emulated, the same choice as the DynarecSh2 constructor makes for aarch64.
+// Without CACHE_ENABLE the other functions emulate no cache but charge every
+// main RAM access as a miss (8 cycles), which starves the game of CPU time.
+#if CACHE_ENABLE
+#define DYNA_USE_CACHE (yabsys.use_sh2_cache)
+#else
+#define DYNA_USE_CACHE 0
+#endif
 extern "C" {
 u32 memGetByte_dyn(u32 addr) {
-  return yabsys.use_sh2_cache ? memGetByte(addr) : memGetByteNoCache(addr);
+  return DYNA_USE_CACHE ? memGetByte(addr) : memGetByteNoCache(addr);
 }
 u32 memGetWord_dyn(u32 addr) {
-  return yabsys.use_sh2_cache ? memGetWord(addr) : memGetWordNoCache(addr);
+  return DYNA_USE_CACHE ? memGetWord(addr) : memGetWordNoCache(addr);
 }
 u32 memGetLong_dyn(u32 addr) {
-  return yabsys.use_sh2_cache ? memGetLong(addr) : memGetLongNoCache(addr);
+  return DYNA_USE_CACHE ? memGetLong(addr) : memGetLongNoCache(addr);
 }
 void memSetByte_dyn(u32 addr, u32 data) {
-  if (yabsys.use_sh2_cache) memSetByte(addr, (u8)data); else memSetByteNoCache(addr, (u8)data);
+  if (DYNA_USE_CACHE) memSetByte(addr, (u8)data); else memSetByteNoCache(addr, (u8)data);
 }
 void memSetWord_dyn(u32 addr, u32 data) {
-  if (yabsys.use_sh2_cache) memSetWord(addr, (u16)data); else memSetWordNoCache(addr, (u16)data);
+  if (DYNA_USE_CACHE) memSetWord(addr, (u16)data); else memSetWordNoCache(addr, (u16)data);
 }
 void memSetLong_dyn(u32 addr, u32 data) {
-  if (yabsys.use_sh2_cache) memSetLong(addr, data); else memSetLongNoCache(addr, data);
+  if (DYNA_USE_CACHE) memSetLong(addr, data); else memSetLongNoCache(addr, data);
 }
 int EachClock_dyn() { return EachClock(); }
 int DelayEachClock_dyn() { return DelayEachClock(); }
