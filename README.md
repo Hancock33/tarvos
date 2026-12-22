@@ -4,11 +4,10 @@ YabaSanshiro is a Sega Saturn emulator, known for its hardware-accelerated
 renderers and its speed on modest hardware. It is devMiyax's fork of
 [Yabause](https://github.com/Yabause/yabause).
 
-This repository is a cut-down version of the 1.9 series for Linux, used by the
-`yabasanshiro` package in [Batocera](https://batocera.org). It keeps one front
-end, `retro_arena`: a full-screen SDL2 program that is started from the command
-line and has its own gamepad-driven menu. The Qt, Android and other front ends
-are not included.
+This repository is a cut-down version of the 1.9 series for Linux. It keeps one
+front end, `retro_arena`: a full-screen SDL2 program that is started from the 
+command line and has its own gamepad-driven menu. The Qt, Android and other front
+ends are not included.
 
 ## Features
 
