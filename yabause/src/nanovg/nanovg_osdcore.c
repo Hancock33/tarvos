@@ -316,7 +316,7 @@ void OSDNanovgDisplayMessage(OSDMessage_struct * message, pixel_t * buffer, int 
   if (message->type == OSDMSG_FPS) {
 
     nvgBeginPath(vg);
-    nvgRect(vg, 0, 0, 320 + 8, 32);
+    nvgRect(vg, 0, 0, nvgTextBounds(vg, 0, 0, message->message, NULL, NULL) + 2 * LeftX, 32);
     nvgFillColor(vg, nvgRGBA(8, 8, 8, 128));
     nvgFill(vg);
     
