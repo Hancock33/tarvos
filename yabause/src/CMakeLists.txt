@@ -624,11 +624,11 @@ endif(YAB_WANT_MUSASHI)
 
 # Experimental: adds a Vulkan renderer next to the OpenGL one, chosen at startup
 # with --renderer vulkan.
-option(YAB_WANT_VULKAN "Vulkan graphics core (experimental, x86_64 retro_arena only)" OFF)
+option(YAB_WANT_VULKAN "Vulkan graphics core (experimental, x86_64 and arm64 retro_arena only)" OFF)
 if (YAB_WANT_VULKAN)
 
-if (NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-	message(FATAL_ERROR "YAB_WANT_VULKAN is only supported on x86_64")
+if (NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|aarch64|arm64")
+	message(FATAL_ERROR "YAB_WANT_VULKAN is only supported on x86_64 and arm64")
 endif()
 if (NOT "retro_arena" IN_LIST YAB_PORTS)
 	message(FATAL_ERROR "YAB_WANT_VULKAN needs -DYAB_PORTS=retro_arena")
