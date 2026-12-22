@@ -32,13 +32,22 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include <fstream>
 #include <sstream>
 
-#include <experimental/filesystem>
+#include <chrono>
+#include <filesystem>
 #include <ctime>
 #include <iomanip>
 
 #include <nanogui/imageview.h>
 
-namespace fs = std::experimental::filesystem ;
+namespace fs = std::filesystem;
+
+// std::filesystem has its own clock, whose epoch is not 1970
+static std::time_t lastWriteTime(const std::string & path)
+{
+  auto t = std::chrono::file_clock::to_sys(fs::last_write_time(path));
+  return std::chrono::system_clock::to_time_t(
+    std::chrono::time_point_cast<std::chrono::system_clock::duration>(t));
+}
 
 using namespace std;
 
@@ -357,10 +366,7 @@ void MenuScreen::showSaveStateDialog( Popup *popup ){
     img_stream << ".yss";
 
     if( fs::exists( img_stream.str() ) ){
-      auto ftime = fs::last_write_time(img_stream.str());
-      namespace chrono = std::chrono;
-      auto sec = chrono::duration_cast<chrono::seconds>(ftime.time_since_epoch());
-      std::time_t t = sec.count();
+      std::time_t t = lastWriteTime(img_stream.str());
       const tm* lt = std::localtime(&t);
       std::ostringstream ss;
       stream << "  " << std::put_time(lt, "%c");
@@ -416,10 +422,7 @@ void MenuScreen::showLoadStateDialog( Popup *popup ){
     img_stream << ".yss";
 
     if( fs::exists( img_stream.str() ) ){
-      auto ftime = fs::last_write_time(img_stream.str());
-      namespace chrono = std::chrono;
-      auto sec = chrono::duration_cast<chrono::seconds>(ftime.time_since_epoch());
-      std::time_t t = sec.count();
+      std::time_t t = lastWriteTime(img_stream.str());
       const tm* lt = std::localtime(&t);
       std::ostringstream ss;
       stream << "  " << std::put_time(lt, "%c");
@@ -675,7 +678,7 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
                 j[taeget_userid]["deviceName"] = "Disable";    
                 const std::vector<std::string> & items = player_configs_[i].cb->items(); 
                 for( int ii = 0; ii < items.size(); ii++ ) {
-                  if( items[ii] == j[taeget_userid]["deviceName"] ){
+                  if( items[ii] == j[taeget_userid]["deviceName"].get<std::string>() ){
                     player_configs_[i].cb->setSelectedIndex(ii);
                   }
                 }

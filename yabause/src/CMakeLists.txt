@@ -37,7 +37,7 @@ option(YAB_MULTIBUILD "Choose wether to build all ports or only a single one")
 set(YAB_PORT_BUILT FALSE)
 set(YAB_PORTS "qt" CACHE STRING "List of ports to build")
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -fomit-frame-pointer -DJSONCPP_NO_LOCALE_SUPPORT")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fomit-frame-pointer -DJSONCPP_NO_LOCALE_SUPPORT")
 		
 set(yabause_SOURCES
 	bios.c
@@ -64,48 +64,6 @@ set(yabause_SOURCES
 	PlayRecorder.cpp
 	sh2cache.c )
 
-if ("${CMAKE_SYSTEM_NAME}" STREQUAL "Switch")
-add_definitions(-DYAB_PORT_OSD)
-add_definitions(-D_OGLES3_)
-#add_definitions(-DYAB_ASYNC_RENDERING)
-add_definitions(-DYAB_PORT_OSD)
-include_directories(./ ./nanovg)		
-set(yabause_SOURCES
-	${yabause_SOURCES}
-	yglcache.c
-	ygles.c
-	yglshaderes.c 
-	nanovg/nanovg.c 
-	nanovg/nanovg_osdcore.h 
-	nanovg/nanovg_osdcore.c
-	)
-endif ()
-
-if (IOS)
-add_definitions(-DIOS=1)
-add_definitions(-DHAVE_LIBGL)
-add_definitions(-DYAB_PORT_OSD)
-add_definitions(-D_OGLES3_)
-add_definitions(-DYAB_ASYNC_RENDERING)
-
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -g -fobjc-abi-version=2 -fobjc-arc -std=gnu++11 -stdlib=libc++ -fno-aligned-allocation -isysroot ${CMAKE_OSX_SYSROOT}")
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -g -fobjc-abi-version=2 -fobjc-arc -fno-aligned-allocation -isysroot ${CMAKE_OSX_SYSROOT}")
-#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fobjc-abi-version=2 -fobjc-arc -std=gnu++11 -stdlib=libc++ -isysroot ${CMAKE_OSX_SYSROOT}")
-#set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -fobjc-abi-version=2 -fobjc-arc -isysroot ${CMAKE_OSX_SYSROOT}")
-IF (${SIMULATOR})
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mios-simulator-version-min=11.0")
-ENDIF()
-set(yabause_SOURCES
-${yabause_SOURCES}
-yglcache.c
-ygles.c
-yglshaderes.c )
-
-set(yabause_SOURCES ${yabause_SOURCES} SNDCoreAudio.c)
-set(yabause_HEADERS ${yabause_HEADERS} SNDCoreAudio.h)
-
-endif (IOS)
-
 include_directories(nanovg)
 set(yabause_SOURCES ${yabause_SOURCES} nanovg/nanovg.c)
 
@@ -116,11 +74,7 @@ if (WEB_INTERFACE)
 	add_subdirectory(webinterface)
 endif()
 
-if (IOS)
-	# iOS can't use compute shader
-else ()
-	set(yabause_SOURCES ${yabause_SOURCES} ygl_texture.cpp)
-endif ()
+set(yabause_SOURCES ${yabause_SOURCES} ygl_texture.cpp)
 
 option(YAB_WANT_SH2_CACHE "Enable Sh2 cache emulation" OFF)
 if (YAB_WANT_SH2_CACHE)
@@ -450,7 +404,7 @@ if (MINI18N_FOUND)
 endif()
 
 # APPLE // not necessary mac os x, but i don't care ;)
-if (APPLE AND NOT IOS)
+if (APPLE)
 	FIND_LIBRARY(COREFOUNDATION_LIBRARY NAMES CoreFoundation )
 	FIND_LIBRARY(IOKIT_LIBRARY NAMES IOKit )
 	set(yabause_SOURCES ${yabause_SOURCES} macjoy.c permacjoy.c cd-macosx.c sndmac.c)
@@ -461,7 +415,7 @@ if (APPLE AND NOT IOS)
 	if (HAVE_FBO)
 		add_definitions(-DHAVE_FBO=1)
 	endif()
-endif (APPLE AND NOT IOS)
+endif (APPLE)
 
 
 # Visual Studio
@@ -804,15 +758,9 @@ endif()
 if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
 	add_definitions(-DARCH_IS_MACOSX=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-linux.cpp /*thr-dummy.c*/ )
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "iOS")
-	add_definitions(-DARCH_IS_MACOSX=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-linux.cpp /*thr-dummy.c*/ )
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
 	add_definitions(-DARCH_IS_FREEBSD=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-dummy.c cd-freebsd.c)
-elseif (${CMAKE_SYSTEM_NAME} MATCHES "Switch")
-#	add_definitions(-DARCH_IS_FREEBSD=1)
-	set(yabause_SOURCES ${yabause_SOURCES} sock-dummy.c thr-nx.c )
 elseif (${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 	add_definitions(-DARCH_IS_LINUX=1)
 	set(yabause_SOURCES ${yabause_SOURCES} sock-linux.c thr-linux.cpp cd-linux.c)
@@ -838,12 +786,11 @@ set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address  -fsanitize=leak" )
 endif()
 
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "i686")
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${YAB_OPTIMIZATION} -std=gnu99 -march=i686 -msse")
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
+	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${YAB_OPTIMIZATION} -march=i686 -msse")
 endif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "i686")
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "x86_64")
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -fPIC -std=gnu99 ${YAB_OPTIMIZATION}")
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fPIC -std=c++17 ${YAB_OPTIMIZATION}")
+	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -fPIC ${YAB_OPTIMIZATION}")
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -fPIC ${YAB_OPTIMIZATION}")
 endif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "x86_64")
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "armv5tel")
 	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${YAB_OPTIMIZATION}")
@@ -857,8 +804,8 @@ if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "armv7l")
 
 endif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "armv7l")
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "armv7-a")
-    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -std=c99 -march=armv8-a")
-		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -march=armv8-a -std=c++11")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g -march=armv8-a")
+		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -march=armv8-a")
 endif()
 if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "aarch64")
 		add_definitions(-DAARCH64)
@@ -882,11 +829,7 @@ endif()
 add_definitions(-DPACKAGE=\"${YAB_PACKAGE}\")
 add_definitions(-DVERSION=\"${YAB_VERSION}\")
 
-if( IOS )
-	add_library(yabause OBJECT ${yabause_SOURCES} ${yabause_HEADERS})
-else()
-	add_library(yabause ${yabause_SOURCES} ${yabause_HEADERS})
-endif()
+add_library(yabause ${yabause_SOURCES} ${yabause_HEADERS})
 
 assign_source_group(${yabause_SOURCES})
 

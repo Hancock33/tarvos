@@ -57,13 +57,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 #include <string>
 
-#if GCC_VERSION < 9
-#include <experimental/filesystem>
-namespace fs = std::experimental::filesystem;
-#else
 #include <filesystem>
 namespace fs = std::filesystem;
-#endif
 
 #ifdef ARCH_IS_MACOSX
 pid_t gettid(void)
