@@ -562,7 +562,7 @@ int main(int argc, char** argv)
 #if HAVE_VULKAN
   if( g_use_vulkan ){
     if( isVulkanAvailable() ){
-      wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN);
+      wnd = SDL_CreateWindow("Tarvos", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN);
       if( wnd == nullptr ) printf("Can't create a Vulkan window (%s), using OpenGL\n", SDL_GetError());
     }else{
       printf("No Vulkan driver found, using OpenGL\n");
@@ -571,7 +571,7 @@ int main(int argc, char** argv)
   }
 #endif
   if( wnd == nullptr ){
-    wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
+    wnd = SDL_CreateWindow("Tarvos", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
   }
   if(wnd == nullptr ) {
     printf("Fail to SDL_CreateWindow Bye! (%s)", SDL_GetError() );
