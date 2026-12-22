@@ -1800,10 +1800,14 @@ int YabLoadStateStream(FILE *fp)
    yread(&check, (void *)&temp, sizeof(int), 1, fp);
    yread(&check, (void *)&temp32, sizeof(u32), 1, fp);
    yread(&check, (void *)&yabsys.CurSH2FreqType, sizeof(int), 1, fp);
+   const int waspal = yabsys.IsPal;
    yread(&check, (void *)&yabsys.IsPal, sizeof(int), 1, fp);
    yread(&check, (void *)&yabsys.saved_scsp_cycles, sizeof(u32), 1, fp);
    yread(&check, (void *)&yabsys.saved_m68k_cycles, sizeof(u64), 1, fp);
    yread(&check, (void *)&yabsys.scsp_main_mode, sizeof(u32), 1, fp);
+   // The game carries on in the video format the state was saved in
+   if (yabsys.IsPal != waspal)
+      YabauseSetVideoFormat(yabsys.IsPal);
    YabauseChangeTiming(yabsys.CurSH2FreqType);
    yabsys.UsecFrac = (temp32 << YABSYS_TIMING_BITS) * temp / 10;
 

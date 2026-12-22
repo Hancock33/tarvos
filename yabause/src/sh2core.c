@@ -2617,8 +2617,8 @@ void FASTCALL MSH2InputCaptureWriteWord(UNUSED u32 addr, UNUSED u16 data)
        SH2_struct * tmpCurrentSH2 = CurrentSH2;
        SH2Exec(MSH2, syncCycle);
        CurrentSH2 = tmpCurrentSH2;
-       CurrentSH2->depth--;
      }
+     CurrentSH2->depth--;
    }
 }
 
@@ -2656,8 +2656,8 @@ void FASTCALL SSH2InputCaptureWriteWord(UNUSED u32 addr, UNUSED u16 data)
        SH2_struct * tmpCurrentSH2 = CurrentSH2;
        SH2Exec(SSH2, syncCycle);
        CurrentSH2 = tmpCurrentSH2;
-       CurrentSH2->depth--;
      }
+     CurrentSH2->depth--;
    }
 #endif
 

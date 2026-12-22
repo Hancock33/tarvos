@@ -1286,6 +1286,8 @@ static void FASTCALL SH2macw(SH2_struct * sh)
     sh->regs.MACL = sum;
   }
   else {
+    // With S clear the SH-2 adds to all 64 bits of MACH:MACL
+    sum = (((u64)sh->regs.MACH << 32) | sh->regs.MACL) + (s64)b;
     sh->regs.MACL = sum;
     sh->regs.MACH = sum >> 32;
   }
