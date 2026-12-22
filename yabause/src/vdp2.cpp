@@ -89,7 +89,34 @@ int vdp2_is_odd_frame = 0;
 // Asyn rendering
 YabEventQueue * evqueue = NULL; // Event Queue for async rendring
 YabEventQueue * rcv_evqueue = NULL;
-YabEventQueue * vdp1_rcv_evqueue = NULL;
+
+#if defined(YAB_ASYNC_RENDERING)
+// VDP1 draws handed to the render thread, and draws it has finished. The game
+// may only be told a draw ended once the two match: it rewrites the command
+// list straight away, and the render thread would read it half changed.
+static std::atomic<int> vdp1_ev_dispatched{0};
+static std::atomic<int> vdp1_ev_retired{0};
+
+// Lines left until the draw end interrupt, 0 when none is due
+int vdp1_drawend_lines = 0;
+
+void Vdp1MarkRenderDispatched(void) {
+  vdp1_ev_dispatched.fetch_add(1, std::memory_order_relaxed);
+}
+
+static void Vdp1MarkRenderRetired(void) {
+  vdp1_ev_retired.fetch_add(1, std::memory_order_release);
+}
+
+void Vdp1JoinPendingRenders(void) {
+  while (vdp1_ev_retired.load(std::memory_order_acquire) <
+         vdp1_ev_dispatched.load(std::memory_order_relaxed)) {
+    YabThreadYield();
+  }
+}
+
+extern "C" int Vdp1EstimateDrawLines(u8 * ram, Vdp1 * regs);
+#endif
 YabEventQueue * vout_rcv_evqueue = NULL;
 static s64 syncticks = 0;       // CPU time sync for real time.
 static int vdp_proc_running = 0;
@@ -353,7 +380,6 @@ int Vdp2Init(void) {
 
 #if defined(YAB_ASYNC_RENDERING)
    if (rcv_evqueue==NULL) rcv_evqueue = YabThreadCreateQueue(8);
-   if (vdp1_rcv_evqueue==NULL) vdp1_rcv_evqueue = YabThreadCreateQueue(8);
    if (vout_rcv_evqueue==NULL) vout_rcv_evqueue = YabThreadCreateQueue(2);
    yabsys.wait_line_count = -1;
 #endif
@@ -500,10 +526,8 @@ void Vdp2Reset(void) {
      YabThreadDestoryQueue(rcv_evqueue);
      rcv_evqueue = YabThreadCreateQueue(8);
    }
-   if (vdp1_rcv_evqueue != NULL){
-     YabThreadDestoryQueue(vdp1_rcv_evqueue);
-     vdp1_rcv_evqueue = YabThreadCreateQueue(8);
-   }
+   Vdp1JoinPendingRenders();
+   vdp1_drawend_lines = 0;
    yabsys.wait_line_count = -1;
 #endif
 
@@ -536,7 +560,9 @@ extern "C" void * VdpProc( void *arg ){
       FrameProfileAdd("VOUT start");
       vdp2VBlankOUT();
       FrameProfileAdd("VOUT end");
-      //YabAddEventQueue(vout_rcv_evqueue, 0);
+#if defined(YAB_ASYNC_RENDERING)
+      Vdp1MarkRenderRetired();
+#endif
       break;
     case VDPEV_DIRECT_DRAW:
       FrameProfileAdd("DirectDraw start");
@@ -545,7 +571,9 @@ extern "C" void * VdpProc( void *arg ){
       VIDCore->Vdp1DrawEnd();
       Vdp1External.frame_change_plot = 0;
       FrameProfileAdd("DirectDraw end");
-      YabAddEventQueue(vdp1_rcv_evqueue, 0);
+#if defined(YAB_ASYNC_RENDERING)
+      Vdp1MarkRenderRetired();
+#endif
       break;
     case VDPEV_MAKECURRENT:
       YuiUseOGLOnThisThread();
@@ -965,6 +993,88 @@ using std::atomic;
 extern atomic<int> vdp1_clock;
 
 
+#if defined(YAB_ASYNC_RENDERING)
+// Set when Vdp2VBlankOUT already latched the coming frame change
+static int vdp1_latched_this_frame = 0;
+
+// Latch the VDP1 frame change: consume manual change / one cycle mode,
+// derive the plot trigger, shift EDSR on a swap and schedule the modelled
+// draw-end as a scanline countdown (vdp1_drawend_lines, fired from
+// Vdp2HBlankOUT decoupled from the render thread rendez-vous).
+//
+// Phase matters, and three variants are known wrong:
+// - Firing the draw-end from the render rendez-vous a whole VBlank after
+//   the hand-off pushed every draw-end a frame late; a game that arms its
+//   next frame from the draw-end IRQ then missed every other swap (Sonic
+//   Jam (Europe) ran at half its swap rate).
+// - Latching at VBlank-IN cleared CEF a whole VBlank early. Astal samples
+//   EDSR during VBlank and relies on CEF surviving into the next field.
+// - Latching at the VBlank-OUT boundary before the VBlank-OUT interrupt
+//   cleared CEF before the game's VBlank-OUT handler could see it. Astal
+//   reads EDSR right after VBlank-OUT and only pumps its next manual
+//   frame change when it sees CEF still set, so it froze fading to the
+//   title screen.
+//
+// Therefore the regular latch runs at the render hand-off (the line-1
+// block in Vdp2HBlankOUT), which is after the game's VBlank-OUT handler
+// ran - matching where the culprit-free legacy code latched. The single
+// exception is a list the VDP1 finishes instantly (estimate 0): its
+// draw-end must be pending together with the VBlank-OUT interrupt itself,
+// before mainline code resumes, so Vdp2VBlankOUT pre-latches exactly that
+// case at the boundary (see the est == 0 branch below and the caller).
+//
+// Runs on the emulation thread with the render thread joined (idle), so
+// the Vdp1External flags are safe to touch.
+static void Vdp1FrameChangeLatch(void) {
+  // Manual change armed by an FBCR write before this point.
+  if (Vdp1External.manualchange == 1) {
+    Vdp1External.swap_frame_buffer = 1;
+    Vdp1External.manualchange = 0;
+  }
+
+  // One cycle mode changes the frame buffer every field.
+  if ((Vdp1Regs->FBCR & 0x03) == 0x00 ||
+    (Vdp1Regs->FBCR & 0x03) == 0x01) {  // 0x01 is treated as one cyscle mode in Sonic R.
+    Vdp1External.swap_frame_buffer = 1;
+  }
+
+  // Plot trigger mode = Draw when frame is changed
+  if (Vdp1Regs->PTMR == 2) {
+    Vdp1External.frame_change_plot = 1;
+    FRAMELOG("frame_change_plot 1");
+  }
+  else {
+    Vdp1External.frame_change_plot = 0;
+    FRAMELOG("frame_change_plot 0");
+  }
+
+
+  if (Vdp1External.swap_frame_buffer == 1) {
+    Vdp1Regs->EDSR >>= 1;
+    if (Vdp1External.frame_change_plot == 1) {
+      int est = Vdp1EstimateDrawLines(Vdp1Ram, Vdp1Regs);
+      if (est == 0) {
+        // A list the VDP1 finishes instantly (first command is END, or a
+        // trivial draw): real hardware completes it within the frame
+        // switch itself, so the draw-end must be pending together with
+        // the VBlank-OUT interrupt and handled before mainline code
+        // resumes. Any delay (the culprit build fired it a line later,
+        // an earlier attempt floored it to 45 lines) drops the IRQ into
+        // the master/slave restart handshake Die Hard Trilogy runs right
+        // after VBlank-OUT and deadlocks the boot (GitLab #136).
+        Vdp1Regs->EDSR |= 2;
+        ScuSendDrawEnd();
+        FRAMELOG("Vdp1Draw end immediate (empty list) EDSR=%02X", Vdp1Regs->EDSR);
+      }
+      else {
+        vdp1_drawend_lines = est;
+        FRAMELOG("SET Vdp1 end in %d lines", vdp1_drawend_lines);
+      }
+    }
+  }
+}
+#endif
+
 void Vdp2HBlankOUT(void) {
   int i;
   if (yabsys.LineCount < yabsys.VBlankLineCount)
@@ -1058,6 +1168,28 @@ void Vdp2HBlankOUT(void) {
   if (Vdp2External.frame_render_flg == 0 && vdp1_clock>0 ){ // Delay if vdp1 ram was written
     FrameProfileAdd("VOUT event");
     Vdp2External.frame_render_flg = 1;
+#if defined(YAB_ASYNC_RENDERING)
+    // Only one draw in flight at a time
+    Vdp1JoinPendingRenders();
+    if (!vdp1_latched_this_frame)
+      Vdp1FrameChangeLatch();
+    vdp1_latched_this_frame = 0;
+
+    FRAMELOG("YabAddEventQueue(evqueue, VDPEV_VBLANK_OUT)");
+    YabAddEventQueue(evqueue, VDPEV_VBLANK_OUT);
+    Vdp1MarkRenderDispatched();
+    YabThreadYield();
+  }
+
+  if (vdp1_drawend_lines > 0 && --vdp1_drawend_lines == 0) {
+    // The render thread must be done with the command list first
+    Vdp1JoinPendingRenders();
+    FrameProfileAdd("DirectDraw sync");
+    FRAMELOG("Vdp1Draw end at %d line EDSR=%02X", yabsys.LineCount, Vdp1Regs->EDSR);
+    Vdp1Regs->EDSR |= 2;
+    ScuSendDrawEnd();
+  }
+#else
     // Manual Change
     if (Vdp1External.manualchange == 1) {
       Vdp1External.swap_frame_buffer = 1;
@@ -1079,55 +1211,6 @@ void Vdp2HBlankOUT(void) {
       Vdp1External.frame_change_plot = 0;
       FRAMELOG("frame_change_plot 0");
     }
-#if defined(YAB_ASYNC_RENDERING)
-/*
-    if (vdp_proc_running == 0) {
-      YuiRevokeOGLOnThisThread();
-      evqueue = YabThreadCreateQueue(32);
-      vdp_proc_running = 1;
-      YabThreadStart(YAB_THREAD_VDP, "vdp", VdpProc, NULL);
-    }
-*/    
-    if (Vdp1External.swap_frame_buffer == 1)
-    {
-      Vdp1Regs->EDSR >>= 1;
-      if (Vdp1External.frame_change_plot == 1 ) {
-        yabsys.wait_line_count += 45;
-        yabsys.wait_line_count %= yabsys.VBlankLineCount;
-        FRAMELOG("SET Vdp1 end wait at %d", yabsys.wait_line_count);
-      }
-    }else{
-      // Continue from previus frame
-      if ( Vdp1External.status == VDP1_STATUS_RUNNING) {
-        //yabsys.wait_line_count += 45;
-        //yabsys.wait_line_count %= yabsys.VBlankLineCount;
-      }
-    }
-    //YabClearEventQueue(vdp1_rcv_evqueue);
-    if (YaGetQueueSize(vdp1_rcv_evqueue) != 0) {
-      FRAMELOG("YaGetQueueSizeYaGetQueueSize !=0  %d", YaGetQueueSize(vdp1_rcv_evqueue));
-    }
-
-    FRAMELOG("YabAddEventQueue(evqueue, VDPEV_VBLANK_OUT)");
-    YabAddEventQueue(evqueue, VDPEV_VBLANK_OUT);
-    YabThreadYield();
-    //YabThreadUSleep(10000);
-
-  }
-  if (yabsys.wait_line_count != -1 && yabsys.LineCount == yabsys.wait_line_count) {
-    FRAMELOG("**WAIT START %d %d**", yabsys.wait_line_count, YaGetQueueSize(vdp1_rcv_evqueue));
-    YabWaitEventQueue(vdp1_rcv_evqueue); // sync VOUT
-    YabClearEventQueue(vdp1_rcv_evqueue);
-    FRAMELOG("**WAIT END**");
-    yabsys.wait_line_count = -1;
-    FrameProfileAdd("DirectDraw sync");        
-    if (Vdp1External.status == VDP1_STATUS_IDLE) {
-      FRAMELOG("Vdp1Draw end at %d line EDSR=%02X", yabsys.LineCount, Vdp1Regs->EDSR);
-      Vdp1Regs->EDSR |= 2;
-      ScuSendDrawEnd();
-    }  
-  }
-#else
     vdp2VBlankOUT();
   }
   
@@ -1402,21 +1485,8 @@ void vdp2VBlankOUT(void) {
       LOG("[VDP1] Start Drawing continue");
       Vdp1Draw();
       isrender = 1;
-#if defined(YAB_ASYNC_RENDERING)
-      yabsys.wait_line_count += 45;
-      yabsys.wait_line_count %= yabsys.VBlankLineCount;
-#endif
-
     }
   }
-
-#if defined(YAB_ASYNC_RENDERING)
-  if (isrender){
-    YabAddEventQueue(vdp1_rcv_evqueue, 0);
-  }
-#else
-  //yabsys.wait_line_count = 45;
-#endif
 
   if (Vdp2Regs->TVMD & 0x8000) {
      FRAMELOG("Vdp2DrawScreens");
@@ -1516,6 +1586,29 @@ void Vdp2VBlankOUT(void) {
    }
 
    Vdp2Regs->TVSTAT = ((Vdp2Regs->TVSTAT & ~0x0008) & ~0x0002) | (vdp2_is_odd_frame << 1);
+
+#if defined(YAB_ASYNC_RENDERING)
+   // Instant-list pre-latch: when the upcoming frame change
+   // would start a plot that the VDP1 finishes instantly, the draw-end
+   // interrupt must be pending together with the VBlank-OUT interrupt
+   // sent below, before mainline code resumes (Die Hard Trilogy, GitLab
+   // #136). All other fields latch at the render hand-off in
+   // Vdp2HBlankOUT instead, after the game's VBlank-OUT handler ran
+   // (Astal requires CEF to survive into that handler). The peek must
+   // not consume any state - the real latch does that.
+   {
+     int would_swap = (Vdp1External.manualchange == 1) ||
+                      ((Vdp1Regs->FBCR & 0x03) == 0x00) ||
+                      ((Vdp1Regs->FBCR & 0x03) == 0x01);
+     if (would_swap && Vdp1Regs->PTMR == 2) {
+       Vdp1JoinPendingRenders();
+       if (Vdp1EstimateDrawLines(Vdp1Ram, Vdp1Regs) == 0) {
+         Vdp1FrameChangeLatch();
+         vdp1_latched_this_frame = 1;
+       }
+     }
+   }
+#endif
 
    ScuSendVBlankOUT();
 

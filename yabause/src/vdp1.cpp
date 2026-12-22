@@ -414,7 +414,130 @@ extern "C" void FASTCALL Vdp1WriteByte(u32 addr, UNUSED u8 val) {
    LOG("trying to byte-write a Vdp1 register - %08X\n", addr);
 }
 
-extern YabEventQueue * vdp1_rcv_evqueue;
+#if defined(YAB_ASYNC_RENDERING)
+extern YabEventQueue * evqueue;
+extern int vdp1_drawend_lines;
+void Vdp1JoinPendingRenders(void);
+void Vdp1MarkRenderDispatched(void);
+
+// Estimate how many scanlines the real VDP1 would need to process the
+// command table currently in VRAM. The legacy code used a flat 50-line
+// delay before raising the draw-end interrupt, which is far too late for
+// small command lists: e.g. Die Hard Trilogy kicks a tiny draw (PTMR=1)
+// during VBlank and requires the draw-end IRQ to be delivered before its
+// main loop starts a slave-SH2 restart handshake right after VBlank-OUT;
+// a flat 50-line delay lands the IRQ inside that handshake window and
+// deadlocks the boot. Walk the table the same way Vdp1DrawCommands does,
+// sum an approximate cycle cost (fixed fetch overhead plus filled
+// bounding-box area) and convert it to scanlines. The result is clamped
+// to MAX_LINES below.
+extern "C" int Vdp1EstimateDrawLines(u8 * ram, Vdp1 * regs) {
+   const u32 CYCLES_PER_LINE = 1700; // ~26.8MHz / (263 lines * 60Hz)
+   // Keep the legacy 50-line cap: the estimate must stay well below one
+   // frame. In one cycle mode the latch reschedules the draw-end every
+   // field, so an estimate longer than the swap interval can never fire -
+   // Astal's intro FMV estimates at ~343 lines (bounding-box inflation),
+   // and with a raised cap the modelled CEF never set, deadlocking the
+   // game's FMV-skip which only arms its manual frame change when the
+   // VBlank-OUT handler sees CEF. Real hardware completes these draws
+   // within the field.
+   const u32 MAX_LINES = 50;
+   u32 addr = (Vdp1External.status == VDP1_STATUS_IDLE) ? 0 : (regs->addr & 0x7FFFF);
+   u32 returnAddr = 0xFFFFFFFF;
+   u32 cycles = 0;
+   int count = 0;
+
+   while (count < 2000) {
+      u16 command = T1ReadWord(ram, addr);
+      if (command & 0x8000)
+         break;
+      if (!(command & 0x4000)) { // if (!skip)
+         u32 area = 0;
+         cycles += 70; // rough per-command fetch/setup cost
+         switch (command & 0x000F) {
+         case 0:   // normal sprite: texture size
+         case 1: { // scaled sprite: approximate with texture size / vertex box
+            u16 size = T1ReadWord(ram, addr + 0xA);
+            u32 w = ((size >> 8) & 0x3F) * 8;
+            u32 h = size & 0xFF;
+            area = w * h;
+            if ((command & 0x000F) == 0)
+               break;
+         }
+         /* fall through: scaled sprite also checks the vertex box */
+         case 2: case 3: case 4:   // distorted sprite / polygon: vertex bounding box
+         case 5: case 6: case 7: { // polyline / line: bounding box perimeter
+            s32 minx = 0x7FFFFFFF, maxx = -0x7FFFFFFF, miny = 0x7FFFFFFF, maxy = -0x7FFFFFFF;
+            u32 bbox;
+            int i;
+            int nvert = ((command & 0x000F) == 1 || (command & 0x000F) == 6) ? 2 : 4;
+            for (i = 0; i < nvert; i++) {
+               s16 x = (s16)T1ReadWord(ram, addr + 0xC + i * 4);
+               s16 y = (s16)T1ReadWord(ram, addr + 0xE + i * 4);
+               if (x < minx) minx = x;
+               if (x > maxx) maxx = x;
+               if (y < miny) miny = y;
+               if (y > maxy) maxy = y;
+            }
+            if ((command & 0x000F) == 5 || (command & 0x000F) == 6 || (command & 0x000F) == 7)
+               bbox = ((u32)(maxx - minx) + (u32)(maxy - miny)) * 4; // outline only
+            else
+               bbox = (u32)(maxx - minx + 1) * (u32)(maxy - miny + 1);
+            if (bbox > area)
+               area = bbox;
+            break;
+         }
+         default: // clipping / local coordinates: fetch cost only
+            break;
+         }
+         cycles += area; // ~1 VDP1 cycle per filled texel (rough)
+         if (cycles >= MAX_LINES * CYCLES_PER_LINE)
+            return (int)MAX_LINES; // early out: saturated
+      }
+      // Next, determine where to go next (mirrors Vdp1DrawCommands)
+      switch ((command & 0x3000) >> 12) {
+      case 0: // NEXT
+         addr += 0x20;
+         break;
+      case 1: // ASSIGN
+         addr = T1ReadWord(ram, addr + 2) * 8;
+         if (addr == 0)
+            goto walk_done;
+         break;
+      case 2: // CALL
+         if (returnAddr == 0xFFFFFFFF)
+            returnAddr = addr + 0x20;
+         addr = T1ReadWord(ram, addr + 2) * 8;
+         if (addr == 0)
+            goto walk_done;
+         break;
+      case 3: // RETURN
+         if (returnAddr != 0xFFFFFFFF) {
+            addr = returnAddr;
+            returnAddr = 0xFFFFFFFF;
+         }
+         else
+            addr += 0x20;
+         if (addr == 0)
+            goto walk_done;
+         break;
+      }
+      addr &= 0x7FFFF;
+      count++;
+   }
+walk_done:
+   {
+      // No +1 floor: a tiny list must complete on the very line it was
+      // kicked so that a draw-end-chained render loop drains its queue
+      // before the interrupted mainline code gets to run again (games
+      // rely on this ordering, e.g. Die Hard Trilogy's slave restart).
+      u32 lines = cycles / CYCLES_PER_LINE;
+      if (lines > MAX_LINES)
+         lines = MAX_LINES;
+      return (int)lines;
+   }
+}
+#endif
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -447,20 +570,21 @@ extern "C" void FASTCALL Vdp1WriteWord(u32 addr, u16 val) {
       //printf("COPR = 0 at %d\n", __LINE__);
       Vdp1Regs->PTMR = val;
 #if YAB_ASYNC_RENDERING
-      if (val == 1){ 
-        FRAMELOG("[VDP1] VDPEV_DIRECT_DRAW %d/%d", YaGetQueueSize(vdp1_rcv_evqueue), yabsys.LineCount);
-        if ( YaGetQueueSize(vdp1_rcv_evqueue) > 0){
-          yabsys.wait_line_count = -1;
-          do{
-            YabWaitEventQueue(vdp1_rcv_evqueue);
-          } while (YaGetQueueSize(vdp1_rcv_evqueue) != 0);
-        }
+      if (val == 1){
+        // Let the previous draw finish, then forget its draw end
+        Vdp1JoinPendingRenders();
         Vdp1Regs->EDSR >>= 1;
-        yabsys.wait_line_count = yabsys.LineCount + 50;
-        yabsys.wait_line_count %= yabsys.MaxLineCount;
-        if (yabsys.wait_line_count == 5) { yabsys.wait_line_count = 4; }
-        FRAMELOG("SET DIRECT WAIT %d", yabsys.wait_line_count);
-        YabAddEventQueue(evqueue,VDPEV_DIRECT_DRAW); 
+        vdp1_drawend_lines = Vdp1EstimateDrawLines(Vdp1Ram, Vdp1Regs);
+        YabAddEventQueue(evqueue,VDPEV_DIRECT_DRAW);
+        Vdp1MarkRenderDispatched();
+        if (vdp1_drawend_lines == 0) {
+          // The real VDP1 finishes a list this small within the current line
+          Vdp1JoinPendingRenders();
+          if (Vdp1External.status == VDP1_STATUS_IDLE) {
+            Vdp1Regs->EDSR |= 2;
+            ScuSendDrawEnd();
+          }
+        }
         YabThreadYield();
       }
 #else
@@ -489,6 +613,9 @@ extern "C" void FASTCALL Vdp1WriteWord(u32 addr, u16 val) {
          Vdp1Regs->ENDR = val;
          Vdp1External.status = VDP1_STATUS_IDLE;
          yabsys.wait_line_count = -1;
+#if defined(YAB_ASYNC_RENDERING)
+         vdp1_drawend_lines = 0;
+#endif
          LOG("Force to stop Vdp1\n", addr);
          break;
       default:
