@@ -37,8 +37,8 @@ OpenAL and Xrandr are also used when they are found.
 ### Compiling
 
 ```sh
-git clone https://github.com/Hancock33/yabause.git
-cd yabause/yabause
+git clone https://github.com/Hancock33/tarvos.git
+cd tarvos/yabause
 cmake . \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF \
