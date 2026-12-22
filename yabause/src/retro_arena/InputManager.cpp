@@ -233,19 +233,19 @@ static bool anyPads(){
 int setDefalutSettings( void * padbits ){
 
     // Set Defaults
-    PerSetKey(SDLK_UP,PERPAD_UP, padbits);
-    PerSetKey(SDLK_DOWN,PERPAD_DOWN, padbits);
-    PerSetKey(SDLK_LEFT,PERPAD_LEFT, padbits);
-    PerSetKey(SDLK_RIGHT,PERPAD_RIGHT, padbits);
-    PerSetKey(SDLK_RETURN, PERPAD_START, padbits);
-    PerSetKey(SDLK_Z,PERPAD_A, padbits);
-    PerSetKey(SDLK_X,PERPAD_B, padbits);
-    PerSetKey(SDLK_C,PERPAD_C, padbits);
-    PerSetKey(SDLK_A,PERPAD_X, padbits);
-    PerSetKey(SDLK_S,PERPAD_Y, padbits);
-    PerSetKey(SDLK_D,PERPAD_Z, padbits);
-    PerSetKey(SDLK_Q,PERPAD_LEFT_TRIGGER, padbits);
-    PerSetKey(SDLK_E,PERPAD_RIGHT_TRIGGER, padbits); 
+    PerSetKey(SDLK_UP | KEYBOARD_MASK,PERPAD_UP, padbits);
+    PerSetKey(SDLK_DOWN | KEYBOARD_MASK,PERPAD_DOWN, padbits);
+    PerSetKey(SDLK_LEFT | KEYBOARD_MASK,PERPAD_LEFT, padbits);
+    PerSetKey(SDLK_RIGHT | KEYBOARD_MASK,PERPAD_RIGHT, padbits);
+    PerSetKey(SDLK_RETURN | KEYBOARD_MASK, PERPAD_START, padbits);
+    PerSetKey(SDLK_Z | KEYBOARD_MASK,PERPAD_A, padbits);
+    PerSetKey(SDLK_X | KEYBOARD_MASK,PERPAD_B, padbits);
+    PerSetKey(SDLK_C | KEYBOARD_MASK,PERPAD_C, padbits);
+    PerSetKey(SDLK_A | KEYBOARD_MASK,PERPAD_X, padbits);
+    PerSetKey(SDLK_S | KEYBOARD_MASK,PERPAD_Y, padbits);
+    PerSetKey(SDLK_D | KEYBOARD_MASK,PERPAD_Z, padbits);
+    PerSetKey(SDLK_Q | KEYBOARD_MASK,PERPAD_LEFT_TRIGGER, padbits);
+    PerSetKey(SDLK_E | KEYBOARD_MASK,PERPAD_RIGHT_TRIGGER, padbits); 
 
     return 0;
 }
