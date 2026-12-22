@@ -154,6 +154,16 @@ int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
 int g_keep_aspect_rate = 0;
 int g_scsp_sync = 1;
+// How the sound CPU is paced: 0 = by emulated time, 1 = by real time.
+// In real time it sleeps on its own thread until the next 1/60 s, which only
+// works while the SH2s take a good part of the frame to emulate. A fast x86
+// CPU finishes them almost at once, so a game waiting for an answer from the
+// sound CPU can lose the frame.
+#if defined(__JETSON__) || defined(__x86_64__)
+int g_scsp_mode = 0;
+#else
+int g_scsp_mode = 1;
+#endif
 int g_frame_skip = 1;
 int g_emulated_bios = 1;
 InputManager* inputmng;
@@ -246,11 +256,7 @@ int yabauseinit()
   yinit.rotate_screen = pre.getBool( "Rotate screen" , false );
   yinit.scsp_sync_count_per_frame = g_scsp_sync;
   yinit.extend_backup = 1;
-#if defined(__JETSON__)  
-  yinit.scsp_main_mode = 0;
-#else
-  yinit.scsp_main_mode = 1;
-#endif
+  yinit.scsp_main_mode = g_scsp_mode;
   yinit.rbg_resolution_mode = pre.getInt( "Rotate screen resolution" ,g_rotate_resolution_mode);
 #if defined(__JETSON__)
   yinit.rbg_use_compute_shader = pre.getBool( "Use compute shader" , true);
@@ -312,6 +318,7 @@ int main(int argc, char** argv)
       printf("  -rr NUMBER  --rotate_resolution_mode NUMBER      0 .. Original, 1 .. 2x, 2 .. 720p, 3 .. 1080p, 4 .. Native\n");
       printf("  -a         --keep_aspect_rate\n");
       printf("  -s NUMBER  --scps_sync_per_frame NUMBER\n");
+      printf("  -sm NUMBER  --scsp_mode NUMBER           pace the sound CPU by: 0 .. emulated time, 1 .. real time\n");
       printf("  -nf         --no_frame_skip              disable frame skip\n");    
       printf("  -v         --version\n");    
       exit(0);
@@ -340,6 +347,9 @@ int main(int argc, char** argv)
     }
 		else if(( x == "-s" || x == "--g_scsp_sync")&& (i+1<all_args.size() ) ) {
       g_scsp_sync = std::stoi( all_args[i+1] );
+    }
+		else if(( x == "-sm" || x == "--scsp_mode")&& (i+1<all_args.size() ) ) {
+      g_scsp_mode = std::stoi( all_args[i+1] ) ? 1 : 0;
     }
 		else if(( x == "-nf" || x == "--no_frame_skip") ) {
       g_frame_skip = 0;
