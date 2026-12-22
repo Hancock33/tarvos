@@ -3772,7 +3772,7 @@ void Vdp1ComputeRasterizer::logFrameDiagnostic(uint32_t tileOverflow) {
         // Throttle spike prints: at 60fps a sustained scene would flood
         // logcat. Print every 30 frames to keep enough samples for trend.
         if ((s_winSpikeCount % 30u) == 1u) {
-            printf("[Vdp1Compute] SPIKE frame=%u reason=%s cmds=%u "
+            LOGI("[Vdp1Compute] SPIKE frame=%u reason=%s cmds=%u "
                    "N=%u Sc=%u D=%u Pg=%u Pl=%u L=%u clipCmd=%u "
                    "overflow=%u key=0x%03x UCLIP=%u GOUR=%u MESH=%u "
                    "tiles=%dx%d\n",
@@ -3794,7 +3794,7 @@ void Vdp1ComputeRasterizer::logFrameDiagnostic(uint32_t tileOverflow) {
         const uint32_t avgPl = s_winSumPolyline / 60u;
         const uint32_t avgL  = s_winSumLine     / 60u;
         const uint32_t avgC  = s_winSumClipCmd  / 60u;
-        printf("[Vdp1Compute] window60 frame=%u maxCmds=%u maxOverflow=%u "
+        LOGI("[Vdp1Compute] window60 frame=%u maxCmds=%u maxOverflow=%u "
                "meshGouraudFrames=%u userClipFrames=%u spikes=%u "
                "avgN=%u Sc=%u D=%u Pg=%u Pl=%u L=%u clipCmd=%u\n",
             s_frame, s_winMaxCmds, s_winMaxOverflow,
@@ -4015,7 +4015,7 @@ VkPipeline Vdp1ComputeRasterizer::getOrBuildShadePipeline(uint32_t key) {
     auto us = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
     // Log every NEW variant built so we can collect the observed-set per game
     // and seed a hardcoded prebuild list. Grep: "ShadeVariant".
-    printf("[Vdp1Compute] ShadeVariant built key=0x%03x SPCTL=0x%02x UCLIP=%u GOUR=%u MESH=%u MSB=%u (%lld us)\n",
+    LOGI("[Vdp1Compute] ShadeVariant built key=0x%03x SPCTL=0x%02x UCLIP=%u GOUR=%u MESH=%u MSB=%u (%lld us)\n",
          key, key & 0x3Fu,
          (key & 0x40u)  ? 1u : 0u,
          (key & 0x80u)  ? 1u : 0u,
@@ -4052,14 +4052,14 @@ void Vdp1ComputeRasterizer::prebuildAllShadeVariants() {
     auto t1 = std::chrono::steady_clock::now();
     auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
     const size_t TOTAL = sizeof(kPrebuildKeys) / sizeof(kPrebuildKeys[0]);
-    printf("[Vdp1Compute] Prebuilt %u/%zu observed shade variants (failed=%u) in %lld ms\n",
+    LOGI("[Vdp1Compute] Prebuilt %u/%zu observed shade variants (failed=%u) in %lld ms\n",
          built, TOTAL, failed, (long long)ms);
 }
 
 void Vdp1ComputeRasterizer::createPipelines() {
     VkDevice device = vulkan->getDevice();
 
-    printf("[Vdp1Compute] createPipelines start\n");
+    LOGI("[Vdp1Compute] createPipelines start\n");
 
     // Phase B1 - Bin pipeline (Pass 1). Single pipeline, no specialization.
     {

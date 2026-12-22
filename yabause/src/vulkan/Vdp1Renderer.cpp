@@ -3021,9 +3021,8 @@ void Vdp1Renderer::genClearPipeline() {
   SpvCompilationResult result =
       compiler.CompileGlslToSpv(get_shader_header() + vertexShaderName, shaderc_vertex_shader, "clear vertex", options);
 
-  std::cout << " erros: " << result.GetNumErrors() << std::endl;
   if (result.GetNumErrors() != 0) {
-    std::cout << "messages: " << result.GetErrorMessage() << std::endl;
+    std::cout << "Vulkan shader error: " << result.GetErrorMessage() << std::endl;
     throw std::runtime_error(result.GetErrorMessage());
   }
   std::vector<uint32_t> shaderData = {result.cbegin(), result.cend()};
@@ -3062,9 +3061,8 @@ void Vdp1Renderer::genClearPipeline() {
     result = compiler.CompileGlslToSpv(get_shader_header() + fragmentShaderName, shaderc_fragment_shader,
                                        "clear fragment", options);
 
-    std::cout << " erros: " << result.GetNumErrors() << std::endl;
     if (result.GetNumErrors() != 0) {
-      std::cout << "messages: " << result.GetErrorMessage() << std::endl;
+      std::cout << "Vulkan shader error: " << result.GetErrorMessage() << std::endl;
       throw std::runtime_error(result.GetErrorMessage());
     }
 

@@ -139,22 +139,22 @@ VKAPI_ATTR VkBool32 VKAPI_CALL debug_messenger_callback(VkDebugUtilsMessageSever
 
 Renderer::Renderer(SDL_Window *window) : _sdl_window(window)
 {
-  LOGI("InitPlatform in");
+  LOGI("InitPlatform in\n");
   InitPlatform();
-  LOGI("InitPlatform out");
+  LOGI("InitPlatform out\n");
   _SetupLayersAndExtensions();
 #if _DEBUG_
   _SetupDebug();
 #endif
-  LOGI("_InitInstance in");
+  LOGI("_InitInstance in\n");
   _InitInstance();
-  LOGI("_InitInstance out");
+  LOGI("_InitInstance out\n");
 #if _DEBUG_
   _InitDebug();
 #endif
-  LOGI("_InitDevice in");
+  LOGI("_InitDevice in\n");
   _InitDevice();
-  LOGI("_InitDevice out");
+  LOGI("_InitDevice out\n");
 }
 
 Renderer::~Renderer()
@@ -638,7 +638,7 @@ void Renderer::_SetupDebug()
       // thread while the UI threads are still running, which surfaces as
       // "pthread_mutex_lock called on a destroyed mutex" plus a SIGSEGV in
       // RenderThread instead of a diagnosable error.
-      LOGI("Vulkan: %s not found, continuing without validation",
+      LOGI("Vulkan: %s not found, continuing without validation\n",
            instance_validation_layers[0]);
       return;
     }
@@ -735,7 +735,7 @@ void Renderer::_InitDebug()
     if (nullptr == fvkCreateDebugReportCallbackEXT || nullptr == fvkDestroyDebugReportCallbackEXT) {
       // Neither debug-utils nor debug-report is usable. Validation messages
       // are lost, but that is not worth aborting a running emulator over.
-      LOGI("%s", "Vulkan: no debug callback entry points, validation messages disabled");
+      LOGI("%s\n", "Vulkan: no debug callback entry points, validation messages disabled");
       _debug_enabled = false;
       return;
     }

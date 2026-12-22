@@ -61,7 +61,7 @@ void VulkanGpuProfiler::init(VkDevice inDevice,
   }
 
   enabled = true;
-  LOGI("[VKPROF] enabled: timestampPeriod=%.3f ns samples=%u pipelineStats=%d\n",
+  printf("[VKPROF] enabled: timestampPeriod=%.3f ns samples=%u pipelineStats=%d\n",
        timestampPeriodNs, MaxSamples, pipelineStatsEnabled ? 1 : 0);
 }
 

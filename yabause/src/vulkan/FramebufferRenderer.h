@@ -81,7 +81,7 @@ public:
       pgid = prg->second;
     }
     if (pgid == 0) {
-      printf("fail to find shader");
+      printf("fail to find shader\n");
     }
     return pgid;
   }

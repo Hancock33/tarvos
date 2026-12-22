@@ -840,7 +840,7 @@ void FramebufferRenderer::draw(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer
   }
 
   if (pgid == 0) {
-    printf("Fail to find shader");
+    printf("Fail to find shader\n");
   }
 
 
@@ -1156,7 +1156,7 @@ VkPipeline FramebufferRenderer::compileShader(const char * code, const char * na
   }
 
 
-  LOGI("%s%s", "compiling: ", name);
+  LOGI("%s%s\n", "compiling: ", name);
   std::vector<uint32_t> data;
   std::vector<char> buffer;
   SpvCompilationResult result;
@@ -1194,10 +1194,9 @@ VkPipeline FramebufferRenderer::compileShader(const char * code, const char * na
       name,
       options);
 
-    LOGI("%s%d\n", " erros: ", (int)result.GetNumErrors());
     if (result.GetNumErrors() != 0) {
 		const std::string msg = result.GetErrorMessage();
-      LOGE("%s%s\n", "messages", msg.c_str());
+      LOGE("Vulkan shader error: %s\n", msg.c_str());
       throw std::runtime_error("failed to create shader module!");
     }
     data = { result.cbegin(), result.cend() };
@@ -1404,7 +1403,7 @@ VkPipeline FramebufferRenderer::compileShader(const char * code, const char * na
   pipelines[key] = graphicsPipeline;
 
   if (graphicsPipeline == 0) {
-    printf("failed to create graphics pipeline!");
+    printf("failed to create graphics pipeline!\n");
   }
 
   return graphicsPipeline;
@@ -1558,9 +1557,8 @@ void FramebufferRenderer::createDescriptorSets() {
       "framebuffer",
       options);
 
-    std::cout << " erros: " << result.GetNumErrors() << std::endl;
     if (result.GetNumErrors() != 0) {
-      std::cout << "messages: " << result.GetErrorMessage() << std::endl;
+      std::cout << "Vulkan shader error: " << result.GetErrorMessage() << std::endl;
       throw std::runtime_error("failed to create shader module!");
     }
     data = { result.cbegin(), result.cend() };

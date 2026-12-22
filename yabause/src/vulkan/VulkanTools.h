@@ -38,9 +38,15 @@
 		assert(res == VK_SUCCESS);																		\
 	}																									\
 }
+// Progress and debug messages. Build with -DVULKAN_VERBOSE to see them.
+#ifdef VULKAN_VERBOSE
 #define LOGI printf
-#define LOGW printf
 #define LOGD printf
+#else
+#define LOGI(...) ((void)0)
+#define LOGD(...) ((void)0)
+#endif
+#define LOGW printf
 #define LOGE printf
 
 const std::string getAssetPath();

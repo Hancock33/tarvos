@@ -19,6 +19,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
 #include "TextureManager.h"
+#include "VulkanTools.h"
 #include "VIDVulkan.h"
 #include <vulkan/Shared.h>
 #include "vulkan/vulkan.hpp"
@@ -237,7 +238,7 @@ void * TextureManager::createTextureImage(int texWidth, int texHeight) {
 void * TextureManager::reallocTextureImage(void * pixels, int texWidth, int texHeight) {
 
 
-  std::cout << "reallocTextureImage height:" << texHeight << std::endl;
+  LOGI("reallocTextureImage height:%d\n", texHeight);
 
   const VkDevice device = vulkan->getDevice();
   if (device == VK_NULL_HANDLE) return NULL;

@@ -83,7 +83,7 @@ std::string ShaderManager::get_shader_header() {
 VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, int type) {
     const VkDevice device = vulkan->getDevice();
 
-    LOGI("%s%d", "compiling: ", id);
+    LOGI("%s%d\n", "compiling: ", id);
 
     string target = get_shader_header() + code;
 
@@ -122,9 +122,8 @@ VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, in
         "VdpPipeline",
         options);
 
-      LOGI("%s%d", "erros: ", (int)result.GetNumErrors());
       if (result.GetNumErrors() != 0) {
-        LOGE("%s%s", "messages: ", result.GetErrorMessage().c_str());
+        LOGE("Vulkan shader error: %s\n", result.GetErrorMessage().c_str());
         cout << target;
         throw std::runtime_error("failed to create shader module!");
       }
