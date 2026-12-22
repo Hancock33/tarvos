@@ -81,7 +81,6 @@ yabasanshiro -i /path/to/game.chd
 | `-nf`, `--no_frame_skip` | Disable frame skipping |
 | `-R`, `--renderer NAME` | `opengl` (default) or `vulkan` |
 | `-vf`, `--video NAME` | `ntsc` 60 Hz (default), `pal` 50 Hz, or `auto` to follow the first region on the disc |
-| `-p`, `--pal` | Same as `--video pal` |
 | `-a1`, `--analog1` | Player 1 starts with the analog pad (default digital) |
 | `-a2`, `--analog2` | Player 2 starts with the analog pad (default digital) |
 | `-v`, `--version` | Print the version |

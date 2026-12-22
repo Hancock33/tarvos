@@ -161,7 +161,7 @@ static SDL_GLContext glc;
 #if HAVE_VULKAN
 static bool g_use_vulkan = false; // chosen with --renderer
 #endif
-static int g_video_format = VIDEOFORMATTYPE_NTSC; // chosen with --video or --pal
+static int g_video_format = VIDEOFORMATTYPE_NTSC; // chosen with --video
 int g_EnagleFPS = 0;
 int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
@@ -405,7 +405,6 @@ int main(int argc, char** argv)
       printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
       printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
       printf("  -vf NAME   --video NAME                  ntsc (60 Hz, default), pal (50 Hz) or auto (from the disc's region)\n");
-      printf("  -p         --pal                         same as --video pal\n");
       printf("  -v         --version\n");    
       exit(0);
     }
@@ -462,9 +461,6 @@ int main(int argc, char** argv)
     }
 		else if(( x == "-a2" || x == "--analog2") ) {
       inputmng->start_analog_[1] = true;
-    }
-		else if(( x == "-p" || x == "--pal") ) {
-      g_video_format = VIDEOFORMATTYPE_PAL;
     }
 		else if(( x == "-vf" || x == "--video") && (i+1<all_args.size() ) ) {
       const string & name = all_args[i+1];
