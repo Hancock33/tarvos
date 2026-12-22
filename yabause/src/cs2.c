@@ -2710,6 +2710,7 @@ void Cs2GetThenDeleteSectorData(void)
    Cs2Area->cdwnum = 0;
    Cs2Area->datatranstype = CDB_DATATRANSTYPE_GETDELSECTOR;
    Cs2Area->datatranspartition = Cs2Area->partition + gtdsdbufno;
+   Cs2Area->datatranspartitionnum = (u8)gtdsdbufno;
    Cs2Area->datatransoffset = 0;
    Cs2Area->datanumsecttrans = 0;
    Cs2Area->datatranssectpos = (u16)gtdsdsectoffset;
@@ -4288,7 +4289,7 @@ int Cs2SaveState(FILE * fp) {
 
    // This is mostly kludge, but it will have to do until I have time to rewrite it all
 
-   offset = StateWriteHeader(fp, "CS2 ", 3);
+   offset = StateWriteHeader(fp, "CS2 ", 4);
 
    // Write cart type
    ywrite(&check, (void *) &Cs2Area->carttype, 4, 1, fp);
@@ -4486,6 +4487,17 @@ int Cs2LoadState(FILE * fp, int version, int size) {
       Cs2Area->outconhost = Cs2Area->filter + Cs2Area->outconhostnum;
 
    yread(&check, (void *)&Cs2Area->datatranspartitionnum, 1, 1, fp);
+   if (Cs2Area->datatranspartitionnum >= MAX_SELECTORS)
+   {
+      Cs2Area->datatranspartition = NULL;
+      Cs2Area->datatranstype = CDB_DATATRANSTYPE_INVALID;
+   }
+   // Before version 4 the number was not kept for get-and-delete, so there it
+   // is only better than nothing
+   else if (version > 3 || Cs2Area->datatranspartition == NULL ||
+            Cs2Area->datatranstype != CDB_DATATRANSTYPE_GETDELSECTOR)
+      Cs2Area->datatranspartition = Cs2Area->partition + Cs2Area->datatranspartitionnum;
+
    yread(&check, (void *)&Cs2Area->datatransoffset, 4, 1, fp);
    yread(&check, (void *)&Cs2Area->datanumsecttrans, 4, 1, fp);
    yread(&check, (void *)&Cs2Area->datatranssectpos, 2, 1, fp);
