@@ -30,27 +30,7 @@ endif()
 # nlohmann/json
 #  * sets EXTERNAL_JSON_INCLUDE_DIR 
 
-ExternalProject_Add(
-     Json
-     PREFIX ${CMAKE_CURRENT_BINARY_DIR}/Json
-     #GIT_REPOSITORY https://github.com/nlohmann/json.git
-     # For shallow git clone (without downloading whole history)
-     #GIT_SHALLOW 1
-     # For point at certain tag
-     #GIT_TAG v3.2.0
-     #disables auto update on every build
-     UPDATE_DISCONNECTED 1
-     #disable following
-     CONFIGURE_COMMAND "" BUILD_COMMAND "" INSTALL_DIR "" INSTALL_COMMAND ""
-     )
- # Update json target
- add_custom_target(external-Json-update
-     COMMENT "Updated Nlohmann/Json"
-     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/Json/src/Json
-     COMMAND ${GIT_EXECUTABLE} pull
-     DEPENDS Json)
-# set include directory
-set(EXTERNAL_JSON_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/Json/src/Json/single_include")
+set(EXTERNAL_JSON_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Json/src/Json/single_include")
 
 set(PORT_INCLUDE_DIRS ${EXTERNAL_JSON_INCLUDE_DIR} ${png_INCLUDE_DIR} ${zlib_INCLUDE_DIR} )
 set(PORT_LIBRARIES SDL3::SDL3 ${OPENGLES2_LIBRARIES} ${png_STATIC_LIBRARIES} ${zlib_STATIC_LIBRARIES} )
@@ -83,7 +63,7 @@ endif()
 target_link_libraries(yabause-retro-arena yabause  pugixml ${YABAUSE_LIBRARIES} ${PORT_LIBRARIES} nanogui  ${LIBCHDR_LIBRARIES} )
 target_link_libraries( yabause-retro-arena ${zlib_STATIC_LIBRARIES} )
 # png and zlib are only targets when the bundled copies are built
-foreach(dep Json png zlib libchdr)
+foreach(dep png zlib libchdr)
   if(TARGET ${dep})
     add_dependencies(yabause-retro-arena ${dep})
   endif()
