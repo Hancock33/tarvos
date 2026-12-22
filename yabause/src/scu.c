@@ -2973,10 +2973,10 @@ void ScuRemoveInterruptByCPU(u32 pre, u32 after) {
       u32 ii, i2;
       int hit = -1;
       for (ii = 0; ii < ScuRegs->NumberOfInterrupts; ii++) {
-        if (ScuRegs->interrupts[i].statusbit == (1<<i)) {
+        if (ScuRegs->interrupts[ii].statusbit == (1<<i)) {
           hit = ii;
-          ScuRegs->IST &= ~ScuRegs->interrupts[i].statusbit;
-          LOG("%s(%0X) is removed at frame %d:%d", ScuGetVectorString(ScuRegs->interrupts[i].vector), ScuRegs->interrupts[i].vector, yabsys.frame_count, yabsys.LineCount);
+          ScuRegs->IST &= ~ScuRegs->interrupts[ii].statusbit;
+          LOG("%s(%0X) is removed at frame %d:%d", ScuGetVectorString(ScuRegs->interrupts[ii].vector), ScuRegs->interrupts[ii].vector, yabsys.frame_count, yabsys.LineCount);
           break;
         }
       }
