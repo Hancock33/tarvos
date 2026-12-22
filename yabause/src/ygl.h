@@ -45,13 +45,7 @@ extern "C" {
 
 #if defined(HAVE_LIBGL)
 
-    #if defined(_OGL3_)
-        #define GL_GLEXT_PROTOTYPES 1
-        #define GLX_GLXEXT_PROTOTYPES 1
-        //#include <GL/glew.h>
-        #include <GL/gl.h>
-        #include <GL/glext.h>
-    #elif defined(_OGLES3_)
+    #if defined(_OGLES3_)
         #define GL_GLEXT_PROTOTYPES 1
         #define GLX_GLXEXT_PROTOTYPES 1
 	#include <EGL/egl.h>
@@ -652,7 +646,7 @@ int YglCleanUpWindow(YglProgram * prg);
 void YglEraseWriteVDP1();
 void YglFrameChangeVDP1();
 
-#if !defined(_USEGLEW_) && !defined(_OGLES3_)
+#if !defined(_OGLES3_)
 
 extern GLuint (STDCALL *glCreateProgram)(void);
 extern GLuint (STDCALL *glCreateShader)(GLenum);
@@ -702,7 +696,7 @@ extern PFNGLUNIFORMMATRIX4FVPROC glUniformMatrix4fv;
 
 
 
-#endif // !defined(_USEGLEW_) && !defined(_OGLES3_)
+#endif // !defined(_OGLES3_)
 
 #if defined WORDS_BIGENDIAN
 #define SAT2YAB1(alpha,temp)      (alpha | (temp & 0x7C00) << 1 | (temp & 0x3E0) << 14 | (temp & 0x1F) << 27)

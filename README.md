@@ -44,7 +44,6 @@ cmake . \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF \
   -DYAB_PORTS=retro_arena \
-  -DUSE_EGL=ON \
   -DYAB_WANT_DYNAREC_DEVMIYAX=ON
 cmake --build . --parallel
 ```
@@ -56,7 +55,6 @@ The program is written to `src/retro_arena/yabasanshiro`.
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `YAB_PORTS` | `qt` | Front end to build. Must be set to `retro_arena`, the only one here |
-| `USE_EGL` | off | Use EGL and OpenGL ES instead of desktop OpenGL |
 | `YAB_WANT_DYNAREC_DEVMIYAX` | `OFF` | Build the SH-2 recompiler |
 | `YAB_WANT_VULKAN` | `OFF` | Add the Vulkan renderer alongside OpenGL |
 | `YAB_INPUT_CONFIG_PATH` | empty | EmulationStation input file to read. Empty means `~/.emulationstation/es_temporaryinput.cfg` |

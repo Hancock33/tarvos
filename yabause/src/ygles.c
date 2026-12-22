@@ -1633,11 +1633,6 @@ int YglInit(int width, int height, unsigned int depth)
     _Ygl->crammutex = YabThreadCreateMutex();
   }
 
-#if defined(_USEGLEW_)
-  glewInit();
-#endif
-
-
   glGetError();
 
   _Ygl->default_fbo = 0;
