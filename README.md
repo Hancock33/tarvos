@@ -6,7 +6,7 @@ It is a fork of YabaSanshiro by devMiyax, which is itself a fork of
 either project, so please report problems here and not to them. It was called
 YabaSanshiro up to version 1.9.6.27.
 
-This is a cut-down version of the 1.9 series. It keeps one
+This is a cut-down version of the YabaSanshiro 1.9 series. It keeps one
 front end, `retro_arena`: a full-screen SDL3 program that is started from the 
 command line and has its own gamepad-driven menu. The Qt, Android and other front
 ends are not included.

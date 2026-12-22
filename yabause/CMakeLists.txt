@@ -18,11 +18,10 @@ LIST(APPEND CMAKE_MODULE_PATH
 )
 
 set(YAB_PACKAGE yabause)
-set(YAB_VERSION_MAJOR 1)
-set(YAB_VERSION_MINOR 9)
-set(YAB_VERSION_PATCH 6)
-set(YAB_VERSION_TWEAK 27)
-set(YAB_VERSION "${YAB_VERSION_MAJOR}.${YAB_VERSION_MINOR}.${YAB_VERSION_PATCH}.${YAB_VERSION_TWEAK}")
+set(YAB_VERSION_MAJOR 2)
+set(YAB_VERSION_MINOR 0)
+set(YAB_VERSION_PATCH 0)
+set(YAB_VERSION "${YAB_VERSION_MAJOR}.${YAB_VERSION_MINOR}.${YAB_VERSION_PATCH}")
 
 # Builds from a source tarball have no .git, so the hash can be given instead
 set(YAB_GIT_SHA1 "" CACHE STRING "Git commit hash to report, when building outside a git checkout")
