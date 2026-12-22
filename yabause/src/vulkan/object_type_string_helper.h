@@ -21,9 +21,6 @@
  ****************************************************************************/
 
 #pragma once
-#ifdef _MSC_VER
-#pragma warning(disable : 4065)
-#endif
 
 #include <vulkan/vulkan.h>
 

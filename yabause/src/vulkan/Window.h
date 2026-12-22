@@ -79,27 +79,11 @@ public:
     return _surface_format.format;
   }
   VkSurfaceTransformFlagBitsKHR GetPreTransFlag() { return _surface_capabilities.currentTransform; }
-#if defined(__ANDROID__)
-  void setNativeWindow(void* nativeWindow) {
-    ANativeWindow* newWindow = (ANativeWindow*)nativeWindow;
-    if (window != newWindow) {
-      // SurfaceView swap: bypass resize()'s equal-size early-return
-      // so the swapchain is rebuilt against the new VkSurfaceKHR.
-      _native_window_changed = true;
-    }
-    window = newWindow;
-  }
-  ANativeWindow* window;
-#elif defined(__RETORO_ARENA__)
+#if defined(__RETORO_ARENA__)
   void setNativeWindow(void* nativeWindow) {
     window = (SDL_Window*)nativeWindow;
   }
   SDL_Window* window;
-#elif defined(__SWITCH__)
-  void setNativeWindow(void* nativeWindow) {
-    window = nativeWindow;
-  }
-  void* window; // NWindow*
 #else
   void setNativeWindow(void* nativeWindow) {}
   GLFWwindow *getWindowHandle() { return _glfw_window; }
@@ -182,12 +166,6 @@ private:
 
   uint32_t _surface_size_x = 512;
   uint32_t _surface_size_y = 512;
-#if defined(__ANDROID__)
-  // Set by setNativeWindow() when the underlying ANativeWindow pointer
-  // changes (SurfaceView recreate). resize() must rebuild the swapchain
-  // even at equal dims to drop the stale VkSurfaceKHR.
-  bool _native_window_changed = false;
-#endif
   std::string _window_name;
   uint32_t _swapchain_image_count = 2;
   uint32_t _active_swapchain_image_id = UINT32_MAX;

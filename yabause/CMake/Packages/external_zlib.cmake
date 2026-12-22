@@ -20,26 +20,10 @@ set(ZLIB_BUILD ${CMAKE_CURRENT_BINARY_DIR}/zlib/src/zlib)
 set(ZLIB_INSTALL ${CMAKE_CURRENT_BINARY_DIR}/zlib/install)
 set(ZLIB_TAG 50893291621658f355bc5b4d450a8d06a563053d)
 
-if(WIN32)
-  set(zlib_STATIC_LIBRARIES
-      debug ${CMAKE_CURRENT_BINARY_DIR}/zlib/install/lib/zlibstaticd.lib
-      optimized ${CMAKE_CURRENT_BINARY_DIR}/zlib/install/lib/zlibstatic.lib)
-else()
-  set(zlib_STATIC_LIBRARIES
-      ${CMAKE_CURRENT_BINARY_DIR}/zlib/install/lib/libz.a)
-endif()
+set(zlib_STATIC_LIBRARIES
+    ${CMAKE_CURRENT_BINARY_DIR}/zlib/install/lib/libz.a)
 
-if(IOS)
-
-  get_filename_component(TOOL_CHAIN_ABSOLUTE_PATH "${CMAKE_TOOLCHAIN_FILE}"
-                       REALPATH BASE_DIR "${CMAKE_BINARY_DIR}")
-  set( ADDITIONAL_CMAKE_ARGS 
-    -DCMAKE_TOOLCHAIN_FILE=${TOOL_CHAIN_ABSOLUTE_PATH}
-  )
-
-else()
-  set(ADDITIONAL_CMAKE_ARGS "")
-endif()
+set(ADDITIONAL_CMAKE_ARGS "")
 
 set(ZLIB_HEADERS
     "${ZLIB_INSTALL}/include/zconf.h"

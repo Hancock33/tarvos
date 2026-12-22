@@ -3,9 +3,6 @@
 #include <string.h>
 #include <ctype.h>
 
-#if defined(_WIN32)
-#pragma warning(disable : 4996) // The POSIX name for this item is deprecated.
-#endif
 // non standard function
 #include <malloc.h>
 char* strdup_ (const char* s)

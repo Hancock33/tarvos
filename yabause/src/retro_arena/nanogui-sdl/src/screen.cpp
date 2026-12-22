@@ -22,9 +22,6 @@
 
 #if 0
 #ifndef GL_GLEXT_PROTOTYPES
-#ifdef WIN32
-  PFNGLACTIVETEXTUREPROC glActiveTexture;
-#else
   typedef void (GLAPIENTRY *PFNGLGENVERTEXARRAYSPROC) (GLsizei n, GLuint* arrays);
   typedef void (GLAPIENTRY *PFNGLGENVERTEXARRAYSPROC) (GLsizei n, GLuint* arrays);
   typedef void (GLAPIENTRY * PFNGLBINDVERTEXARRAYPROC) (GLuint array);
@@ -43,7 +40,6 @@
   typedef void (GLAPIENTRY * PFNGLBLITFRAMEBUFFERPROC) (GLint srcX0, GLint srcY0, GLint srcX1, GLint srcY1, GLint dstX0, GLint dstY0, GLint dstX1, GLint dstY1, GLbitfield mask, GLenum filter);
   typedef void (GLAPIENTRY * PFNGLGENERATEMIPMAPPROC) (GLenum target);
   typedef void (GLAPIENTRY * PFNGLBINDBUFFERRANGEPROC) (GLenum target, GLuint index, GLuint buffer, GLintptr offset, GLsizeiptr size);
-#endif
   #ifndef GL_UNIFORM_BUFFER
   #define GL_UNIFORM_BUFFER 0x8A11
   #endif
@@ -133,9 +129,6 @@ static void __initGl()
 #if 0    
  #ifndef GL_GLEXT_PROTOTYPES
     #define ASSIGNGLFUNCTION(type,name) name = (type)SDL_GL_GetProcAddress( #name );
-#ifdef WIN32
-    ASSIGNGLFUNCTION(PFNGLACTIVETEXTUREPROC,glActiveTexture)
-#endif
 #if defined(NANOVG_GLES3_IMPLEMENTATION)
     ASSIGNGLFUNCTION(PFNGLDRAWBUFFERSPROC,glDrawBuffers)
 #endif

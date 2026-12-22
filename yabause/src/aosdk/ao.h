@@ -39,9 +39,6 @@ int ao_get_lib(char *filename, u8 **buffer, u64 *length);
 s32 ssf_start(u8 *buffer, u32 length, int m68k_core, int sndcore, char* filename);
 s32 ssf_fill_info(ao_display_info *);
 
-#ifdef _MSC_VER
-#define strcasecmp _strcmpi
-#endif
 
 #ifndef WORDS_BIG_ENDIAN
 #define LE16(x) (x)

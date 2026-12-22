@@ -494,7 +494,7 @@ void VulkanScene::getScreenshot(void ** outbuf, int & width, int & height)
 
     // Create the image
     VK_CHECK_RESULT(vkCreateImage(getDevice(), &imageCreateCI, nullptr, &dstScreenImage));
-    printf("dstScreenImage = %llx\n", (unsigned long long)dstScreenImage);
+    LOGI("dstScreenImage = %llx\n", (unsigned long long)dstScreenImage);
     vkDebugNameObject(getDevice(), VK_OBJECT_TYPE_IMAGE, (uint64_t)dstScreenImage, "VulkanScene dstScreenImage");
 
     // Create memory to back up the image

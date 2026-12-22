@@ -28,9 +28,6 @@ along with YabaSanshiro; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-#if defined (_WINDOWS)
-#define VK_USE_PLATFORM_WIN32_KHR 1
-#endif
 
 #include "Window.h"
 #include "Renderer.h"
@@ -48,14 +45,8 @@ VulkanWindow::VulkanWindow(Renderer *renderer, uint32_t size_x, uint32_t size_y,
   _surface_size_x = size_x;
   _surface_size_y = size_y;
   _window_name = name;
-#if defined(__ANDROID__)
-  window = (ANativeWindow *)nativeWindow;
-#endif
 #if defined(__RETORO_ARENA__)
     window = (SDL_Window*)nativeWindow;
-#endif
-#if defined(__SWITCH__)
-  window = nativeWindow;
 #endif
 	_InitOSWindow();
 	_InitSurface();
@@ -81,27 +72,16 @@ VulkanWindow::~VulkanWindow() {
 
 void VulkanWindow::resize(int width, int height) {
 
-  LOGI("%s %d %d", "resize called", width, height);
+  LOGI("%s %d %d\n", "resize called", width, height);
   // Skip rebuild when the requested size matches the current surface size.
   // Qt's paintEvent loop emits resizeEvent on every frame at steady state,
   // which used to silently rebuild the swapchain each time -- an empty
   // swapchain image then leaked into PlayRecorder screenshots (always black).
   bool sizeUnchanged =
       _surface_size_x == (uint32_t)width && _surface_size_y == (uint32_t)height;
-#if defined(__ANDROID__)
-  // SurfaceView swap can keep the same dims; rebuild anyway when
-  // setNativeWindow() flags it (see VulkanWindow::setNativeWindow) or when the old
-  // surface was destroyed - the new Surface can reuse the same ANativeWindow
-  // pointer, and the swapchain bound to the destroyed one stays unusable.
-  if (sizeUnchanged && !_native_window_changed && !_surface_lost) {
-    return;
-  }
-  _native_window_changed = false;
-#else
   if (sizeUnchanged && !_surface_lost) {
     return;
   }
-#endif
   cleanupSwapChain();
   _surface_lost = false;
 }
@@ -159,7 +139,7 @@ int VulkanWindow::BeginRender() {
   VkResult acquired = vkAcquireNextImageKHR(device, _swapchain, kAcquireTimeoutNs, VK_NULL_HANDLE,
                                             _swapchain_image_available, &_active_swapchain_image_id);
   if (acquired != VK_SUCCESS && acquired != VK_SUBOPTIMAL_KHR) {
-    LOGI("BeginRender: acquire failed (%d), skipping frame", (int)acquired);
+    LOGW("Vulkan: acquire failed (%d), skipping frame\n", (int)acquired);
     return -1;
   }
 
@@ -172,7 +152,7 @@ int VulkanWindow::BeginRender() {
       break;
     }
     if (ready != VK_TIMEOUT || _surface_lost) {
-      LOGI("BeginRender: image not ready (%d), skipping frame", (int)ready);
+      LOGW("Vulkan: image not ready (%d), skipping frame\n", (int)ready);
       return -1;
     }
   }
@@ -264,7 +244,7 @@ void VulkanWindow::_InitSurface() {
 
   uint32_t findex = _renderer->GetVulkanGraphicsQueueFamilyIndex();
 
-  LOGI("%s %d", "vkGetPhysicalDeviceSurfaceSupportKHR in ", findex);
+  LOGI("%s %d\n", "vkGetPhysicalDeviceSurfaceSupportKHR in ", findex);
   VkBool32 WSI_supported = false;
 
   ErrorCheck(vkGetPhysicalDeviceSurfaceSupportKHR(gpu, findex, _surface,
@@ -274,9 +254,9 @@ void VulkanWindow::_InitSurface() {
     std::exit(-1);
   }
 
-  LOGI("%s", "vkGetPhysicalDeviceSurfaceSupportKHR out");
+  LOGI("%s\n", "vkGetPhysicalDeviceSurfaceSupportKHR out");
 
-  LOGI("%s", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR in");
+  LOGI("%s\n", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR in");
   ErrorCheck(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(gpu, _surface, &_surface_capabilities));
 
   /*
@@ -313,22 +293,22 @@ void VulkanWindow::_InitSurface() {
     _surface_capabilities.currentExtent.width = height;
   }
 
-  LOGI("%s %d,%d,%08X", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR out", _surface_size_x, _surface_size_y,
+  LOGI("%s %d,%d,%08X\n", "vkGetPhysicalDeviceSurfaceCapabilitiesKHR out", _surface_size_x, _surface_size_y,
        _surface_capabilities.currentTransform);
 
   {
     uint32_t format_count = 0;
-    LOGI("%s", "vkGetPhysicalDeviceSurfaceFormatsKHR In");
+    LOGI("%s\n", "vkGetPhysicalDeviceSurfaceFormatsKHR In");
     ErrorCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(gpu, _surface, &format_count, nullptr));
     if (format_count == 0) {
       assert(0 && "Surface formats missing.");
       std::exit(-1);
     }
-    LOGI("%s %d", "vkGetPhysicalDeviceSurfaceFormatsKHR out", format_count);
+    LOGI("%s %d\n", "vkGetPhysicalDeviceSurfaceFormatsKHR out", format_count);
 
     std::vector<VkSurfaceFormatKHR> formats(format_count);
 
-    LOGI("%s", "vkGetPhysicalDeviceSurfaceFormatsKHR In");
+    LOGI("%s\n", "vkGetPhysicalDeviceSurfaceFormatsKHR In");
     ErrorCheck(vkGetPhysicalDeviceSurfaceFormatsKHR(gpu, _surface, &format_count, formats.data()));
     if (formats[0].format == VK_FORMAT_UNDEFINED) {
       _surface_format.format = VK_FORMAT_B8G8R8A8_UNORM;
@@ -344,8 +324,8 @@ void VulkanWindow::_InitSurface() {
         }
       }
     }
-    printf("Vulkan window format: %d (first offered: %d)\n", _surface_format.format, formats[0].format);
-    LOGI("%s", "vkGetPhysicalDeviceSurfaceFormatsKHR OUT");
+    LOGI("Vulkan window format: %d (first offered: %d)\n", _surface_format.format, formats[0].format);
+    LOGI("%s\n", "vkGetPhysicalDeviceSurfaceFormatsKHR OUT");
   }
 }
 
@@ -421,7 +401,7 @@ void VulkanWindow::_InitSwapchain() {
       VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
       ((VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT) &
        _surface_capabilities.supportedUsageFlags);
-  LOGI("swapchain imageUsage=%08X (surface supports %08X)", swapchain_create_info.imageUsage,
+  LOGI("swapchain imageUsage=%08X (surface supports %08X)\n", swapchain_create_info.imageUsage,
        _surface_capabilities.supportedUsageFlags);
   swapchain_create_info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
   swapchain_create_info.queueFamilyIndexCount = 0;

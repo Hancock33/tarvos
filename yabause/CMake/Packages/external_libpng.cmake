@@ -22,13 +22,7 @@ set(png_BUILD ${CMAKE_CURRENT_BINARY_DIR}/png/src/png)
 set(png_INSTALL ${CMAKE_CURRENT_BINARY_DIR}/png/install)
 set(png_INCLUDE_DIR ${png_INSTALL}/include) 
 
-if(WIN32)
-  set(png_STATIC_LIBRARIES 
-    debug ${CMAKE_CURRENT_BINARY_DIR}/png/install/lib/libpng16_staticd.lib
-    optimized ${CMAKE_CURRENT_BINARY_DIR}/png/install/lib/libpng16_static.lib)
-else()
-  set(png_STATIC_LIBRARIES ${CMAKE_CURRENT_BINARY_DIR}/png/install/lib/libpng16.a)
-endif()
+set(png_STATIC_LIBRARIES ${CMAKE_CURRENT_BINARY_DIR}/png/install/lib/libpng16.a)
 
 set(png_HEADERS
     "${png_INSTALL}/include/libpng16/png.h"

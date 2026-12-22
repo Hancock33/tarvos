@@ -22,19 +22,6 @@
 #include <iostream>
 #include <stdexcept>
 #include <fstream>
-#if defined(_WIN32)
-#include <windows.h>
-#include <fcntl.h>
-#include <io.h>
-#elif defined(__ANDROID__)
-//#include "VulkanAndroid.h"
-#include <android/asset_manager.h>
-#include <android/log.h>
-//#include <android_native_app_glue.h>
-#include <android/configuration.h>
-#include <memory>
-#include <string>
-#endif
 
 // Custom define for better code readability
 #define VK_FLAGS_NONE 0
@@ -42,24 +29,6 @@
 #define DEFAULT_FENCE_TIMEOUT 100000000000
 
 // Macro to check and display Vulkan return results
-#if defined(__ANDROID__)
-#include "../android_debug_log.h"
-
-#define LOGI(...) VULKAN_LOGI(__VA_ARGS__)
-#define LOGW(...) VULKAN_LOGW(__VA_ARGS__)
-#define LOGD(...) VULKAN_LOGD(__VA_ARGS__)
-#define LOGE(...) VULKAN_LOGE(__VA_ARGS__)
-
-#define VK_CHECK_RESULT(f)																				\
-{																										\
-	VkResult res = (f);																					\
-	if (res != VK_SUCCESS)																				\
-	{																									\
-		LOGE("Fatal : VkResult is \" %s \" in %s at line %d", vks::tools::errorString(res).c_str(), __FILE__, __LINE__); \
-		assert(res == VK_SUCCESS);																		\
-	}																									\
-}
-#else
 #define VK_CHECK_RESULT(f)																				\
 {																										\
 	VkResult res = (f);																					\
@@ -69,11 +38,16 @@
 		assert(res == VK_SUCCESS);																		\
 	}																									\
 }
+// Progress and debug messages. Build with -DVULKAN_VERBOSE to see them.
+#ifdef VULKAN_VERBOSE
 #define LOGI printf
-#define LOGW printf
 #define LOGD printf
-#define LOGE printf
+#else
+#define LOGI(...) ((void)0)
+#define LOGD(...) ((void)0)
 #endif
+#define LOGW printf
+#define LOGE printf
 
 const std::string getAssetPath();
 
@@ -133,11 +107,7 @@ namespace vks
 		void exitFatal(const std::string& message, VkResult resultCode);
 
 		// Load a SPIR-V shader (binary)
-#if defined(__ANDROID__)
-		VkShaderModule loadShader(AAssetManager* assetManager, const char *fileName, VkDevice device);
-#else
 		VkShaderModule loadShader(const char *fileName, VkDevice device);
-#endif
 
 		/** @brief Checks if a file exists */
 		bool fileExists(const std::string &filename);

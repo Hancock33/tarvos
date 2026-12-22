@@ -328,11 +328,7 @@ private:
     // Empirically restores the 5/4 120fps baseline. Windows desktop GPUs
     // do not exhibit these issues so keep forward mapping there (Sprint 5
     // proved tile-forward = 14ms on Win for cmds=530).
-#if defined(__ANDROID__)
     bool                  useForwardMapping       = false;
-#else
-    bool                  useForwardMapping       = false;
-#endif
     // Tile-binning forward (perf opt 2026-05-08). Pipeline shares the
     // expanded forward descriptor / pipeline layout (5 bindings: fb, Cmd,
     // VRAM, TileCount, TileCmdList). Per-cmd shader does not reference

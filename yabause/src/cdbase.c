@@ -45,10 +45,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #define _GNU_SOURCE
 #endif
 #include <string.h>
-#ifndef WIN32
 #include <strings.h>
 #include <dirent.h>
-#endif
 #include <stdlib.h>
 #include <assert.h>
 #include <ctype.h>
@@ -436,7 +434,6 @@ static int charToEscape(char *buffer) {
   return ret;
 }
 
-#ifndef WIN32
 static FILE* fopenInPath(char* filename, char* path){
   int nbFiles,i,k;
   char* tmp;
@@ -464,26 +461,6 @@ static FILE* fopenInPath(char* filename, char* path){
   return NULL;
 
 }
-#else
-static FILE* fopenInPath(char* filename, char* path){
-  int l = strlen(filename)+2;
-  int k;
-  char* filepath = malloc((l + charToEscape(filename) + charToEscape(path)+strlen(path))*sizeof(char));
-  char* tmp;
-  tmp = filepath;
-  for (k=0; k<strlen(path); k++) {
-    if (shallBeEscaped(path[k])) *tmp++='\\';
-    *tmp++ = path[k];
-  }
-  *tmp++ = '\\';
-  for (k=0; k<strlen(filename); k++) {
-    if (shallBeEscaped(filename[k])) *tmp++='\\';
-    *tmp++ = filename[k];
-  }
-  *tmp++ = '\0';
-  return fopen(filepath,"rb");
-}
-#endif
 
 static FILE* OpenFile(char* buffer, const char* cue) {
    char *filename, *endofpath;
@@ -1003,11 +980,7 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
                else
                   wcscpy(filename, img_filename);
 
-#if defined(NX) || defined(IOS)
-               fp = fopen(filename, L"rb");
-#else
                fp = _wfopen(filename, L"rb");
-#endif
             }
             else
             {
@@ -1313,13 +1286,8 @@ static int GetIntCCD(ccd_struct *ccd, char *section, char *name)
 	int i;
 	for (i = 0; i < ccd->num_dict; i++)
 	{
-#if (defined(IOS))
-        if (strcasecmp(ccd->dict[i].section, section) == 0 &&
-            strcasecmp(ccd->dict[i].name, name) == 0)
-#else
 		if (stricmp(ccd->dict[i].section, section) == 0 &&
 			 stricmp(ccd->dict[i].name, name) == 0)
-#endif
 			return strtol(ccd->dict[i].value, NULL, 0);
 
 	}
@@ -1492,9 +1460,6 @@ void BuildTOC()
    isoTOC[101] = (isoTOC[session->track_num - 1] & 0xFF000000) | session->fad_end;
 }
 
-#if (defined(IOS))
-#define stricmp strcasecmp
-#endif
 //////////////////////////////////////////////////////////////////////////////
 
 static int ISOCDInit(const char * iso) {

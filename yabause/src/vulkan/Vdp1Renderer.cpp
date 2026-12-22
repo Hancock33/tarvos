@@ -70,16 +70,6 @@ static inline u32 VDP1COLOR(u32 C, u32 A, u32 P, u32 shadow, u32 window, u32 col
 }
 
 // Macro to check and display Vulkan return results
-#if defined(__ANDROID__)
-#define VK_CHECK_RESULT(f)                                                                                             \
-  {                                                                                                                    \
-    VkResult res = (f);                                                                                                \
-    if (res != VK_SUCCESS) {                                                                                           \
-      LOGE("Fatal : VkResult is \" %s \" in %s at line %d", vks::tools::errorString(res).c_str(), __FILE__, __LINE__); \
-      assert(res == VK_SUCCESS);                                                                                       \
-    }                                                                                                                  \
-  }
-#else
 #include <iostream>
 #define VK_CHECK_RESULT(f)                                                                                             \
   {                                                                                                                    \
@@ -90,7 +80,6 @@ static inline u32 VDP1COLOR(u32 C, u32 A, u32 P, u32 shadow, u32 window, u32 col
       assert(res == VK_SUCCESS);                                                                                       \
     }                                                                                                                  \
   }
-#endif
 
 Vdp1Renderer::Vdp1Renderer(int width, int height, VIDVulkan *vulkan) {
   this->vulkan = vulkan;
@@ -354,13 +343,8 @@ void Vdp1Renderer::prepareOffscreen() {
     VkFormatProperties props;
     vkGetPhysicalDeviceFormatProperties(vulkan->getPhysicalDevice(), FB_COLOR_FORMAT, &props);
     if ((props.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) == 0) {
-#if defined(__ANDROID__)
-      LOGE("VDP1 offscreen image format does not support STORAGE_IMAGE_BIT. "
-           "Compute Rasterizer (POLYGONMODE=3) will malfunction on this device.");
-#else
       std::cout << "Warning: VDP1 offscreen image format does not support STORAGE_IMAGE_BIT. "
                 << "Compute Rasterizer (POLYGONMODE=3) will malfunction on this device.\n";
-#endif
     }
   }
   image.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
@@ -3037,9 +3021,8 @@ void Vdp1Renderer::genClearPipeline() {
   SpvCompilationResult result =
       compiler.CompileGlslToSpv(get_shader_header() + vertexShaderName, shaderc_vertex_shader, "clear vertex", options);
 
-  std::cout << " erros: " << result.GetNumErrors() << std::endl;
   if (result.GetNumErrors() != 0) {
-    std::cout << "messages: " << result.GetErrorMessage() << std::endl;
+    std::cout << "Vulkan shader error: " << result.GetErrorMessage() << std::endl;
     throw std::runtime_error(result.GetErrorMessage());
   }
   std::vector<uint32_t> shaderData = {result.cbegin(), result.cend()};
@@ -3054,7 +3037,6 @@ void Vdp1Renderer::genClearPipeline() {
 
   std::vector<uint32_t> fshaderData;
   std::vector<char> buffer;
-//#if !defined(_WINDOWS)
   std::size_t hash_value = std::hash<std::string>()(get_shader_header() + fragmentShaderName);
   // Serach from file
   string mempath = YuiGetShaderCachePath();
@@ -3076,18 +3058,15 @@ void Vdp1Renderer::genClearPipeline() {
     file.close();
 
   } else {
-//#endif
     result = compiler.CompileGlslToSpv(get_shader_header() + fragmentShaderName, shaderc_fragment_shader,
                                        "clear fragment", options);
 
-    std::cout << " erros: " << result.GetNumErrors() << std::endl;
     if (result.GetNumErrors() != 0) {
-      std::cout << "messages: " << result.GetErrorMessage() << std::endl;
+      std::cout << "Vulkan shader error: " << result.GetErrorMessage() << std::endl;
       throw std::runtime_error(result.GetErrorMessage());
     }
 
     fshaderData = {result.cbegin(), result.cend()};
-//#if !defined(_WINDOWS)
     std::ofstream file(file_path, std::ios::binary);
     if (!file) {
       std::cerr << "Error: Failed to open file." << std::endl;
@@ -3100,7 +3079,6 @@ void Vdp1Renderer::genClearPipeline() {
     // Close the file.
     file.close();
   }
-//#endif
 
   VkShaderModuleCreateInfo fcreateInfo = {};
   fcreateInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;

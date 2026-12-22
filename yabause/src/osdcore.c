@@ -63,9 +63,7 @@ when we the new OSD system was added.
 */
 OSD_struct *OSDCoreList[] = {
 &OSDDummy,
-#ifndef _arch_dreamcast
 &OSDSoft,
-#endif
 NULL
 };
 #else
@@ -274,7 +272,6 @@ int OSDDummyUseBuffer(void)
    return 0;
 }
 
-#ifndef _arch_dreamcast
 
 static int OSDSoftInit(void);
 static void OSDSoftDeInit(void);
@@ -351,4 +348,3 @@ int OSDSoftUseBuffer(void)
    return 1;
 }
 
-#endif /* !_arch_dreamcast */

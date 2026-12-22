@@ -2224,7 +2224,6 @@ void VIDSoftSetBilinear(int b)
 
 void VIDSoftSetupGL(void)
 {
-#if !defined(IOS)
 #ifdef USE_OPENGL
    GLint status;
    GLint texAttrib;
@@ -2319,7 +2318,6 @@ void VIDSoftSetupGL(void)
    glViewport(0, 0, outputwidth, outputheight);
 
    glUniform1i(glGetUniformLocation(gl_shader_prog, "sattex"), 0);
-#endif
 #endif
 }
 

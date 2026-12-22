@@ -14,9 +14,5 @@
 
 #include <stdio.h>
 
-#ifdef _MSC_VER
-#define NANOGUI_SNPRINTF _snprintf
-#else
 /// Platform dependent snprintf (``_snprintf`` for MSVC, ``snprintf`` otherwise).
 #define NANOGUI_SNPRINTF snprintf
-#endif

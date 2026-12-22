@@ -46,7 +46,6 @@ extern "C" {
 
 CompileBlocks * CompileBlocks::instance_ = NULL;
 DynarecSh2 * DynarecSh2::CurrentContext = NULL;
-#if !defined(_WINDOWS)
 #if defined(__arm__)
 void cacheflush(uintptr_t begin, uintptr_t end, int flag )
 { 
@@ -98,7 +97,6 @@ void cacheflush(uintptr_t begin, uintptr_t end, int flag )
 void cacheflush(uintptr_t begin, uintptr_t end, int flag ){
   __builtin___clear_cache((void*)begin,(void*)end);
 }
-#endif
 #endif
 
 i_desc opcode_list[] =
@@ -355,21 +353,6 @@ void DumpInstX( int i, u32 pc, u16 op  )
 #define NORMAL_CLOCK_OFFSET 10
 #define DALAY_CLOCK_OFFSET_DEBUG 10
 #define NORMAL_CLOCK_OFFSET_DEBUG 5
-#elif defined(_WINDOWS)
-#define PROLOGSIZE		     27    
-#define EPILOGSIZE		      3
-#define SEPERATORSIZE	     10
-#define SEPERATORSIZE_NORMAL 7
-#define SEPERATORSIZE_DEBUG  24
-#define SEPERATORSIZE_DELAY  7
-#define SEPERATORSIZE_DELAY_SLOT  27
-#define SEPERATORSIZE_DELAY_AFTER  10 
-#define SEPERATORSIZE_DELAYD_DEBUG 34
-#define DELAYJUMPSIZE	     17
-#define DALAY_CLOCK_OFFSET 6
-#define DALAY_CLOCK_OFFSET_DEBUG 6
-#define NORMAL_CLOCK_OFFSET 6
-#define NORMAL_CLOCK_OFFSET_DEBUG 3
 #elif defined(AARCH64)
 #define PROLOGSIZE		     (13*4)    
 #define SEPERATORSIZE_NORMAL (2*4)
@@ -882,7 +865,7 @@ void CompileBlocks::opcodePass(x86op_desc *op, u16 opcode, u8 *ptr)
   if (*(op->imm) != 0xFF)
     *(ptr + *(op->imm)) = (u8)(opcode & 0xff);
 
-#if defined(_WINDOWS) || defined(__x86_64__)
+#if defined(__x86_64__)
   if (*(op->off3) != 0xFF)
     *(u16*)(ptr + *(op->off3)) = (u16)(opcode & 0xfff);
 #else  

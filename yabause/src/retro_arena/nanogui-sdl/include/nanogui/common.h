@@ -49,13 +49,7 @@
 #endif
 
 #if defined(NANOGUI_SHARED)
-#  if defined(_WIN32)
-#    if defined(NANOGUI_BUILD)
-#      define NANOGUI_EXPORT __declspec(dllexport)
-#    else
-#      define NANOGUI_EXPORT __declspec(dllimport)
-#    endif
-#  elif defined(NANOGUI_BUILD)
+#  if defined(NANOGUI_BUILD)
 #    define NANOGUI_EXPORT __attribute__ ((visibility("default")))
 #  else
 #    define NANOGUI_EXPORT
@@ -71,29 +65,12 @@
 #endif
 
 /* Force usage of discrete GPU on laptops (macro must be invoked in main application) */
-#if defined(_WIN32)
-#define NANOGUI_FORCE_DISCRETE_GPU() \
-    extern "C" { \
-        __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1; \
-        __declspec(dllexport) int NvOptimusEnablement = 1; \
-    }
-#else
 /**
  * On Windows, exports ``AmdPowerXpressRequestHighPerformance`` and
  * ``NvOptimusEnablement`` as ``1``.
  */
 #define NANOGUI_FORCE_DISCRETE_GPU()
-#endif
 
-#if defined(_WIN32)
-#if defined(NANOGUI_BUILD)
-/* Quench a few warnings on when compiling NanoGUI on Windows */
-#pragma warning(disable : 4127) // warning C4127: conditional expression is constant
-#pragma warning(disable : 4244) // warning C4244: conversion from X to Y, possible loss of data
-#endif
-#pragma warning(disable : 4251) // warning C4251: class X needs to have dll-interface to be used by clients of class Y
-#pragma warning(disable : 4714) // warning C4714: function X marked as __forceinline not inlined
-#endif
 
 // These will produce broken links in the docs build
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
@@ -107,16 +84,6 @@ struct GLFWcursor;
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 
-/*
-// Define command key for windows/mac/linux
-#ifdef __APPLE__
-/// If on OSX, maps to ``GLFW_MOD_SUPER``.  Otherwise, maps to ``GLFW_MOD_CONTROL``.
-#define SYSTEM_COMMAND_MOD GLFW_MOD_SUPER
-#else
-/// If on OSX, maps to ``GLFW_MOD_SUPER``.  Otherwise, maps to ``GLFW_MOD_CONTROL``.
-#define SYSTEM_COMMAND_MOD GLFW_MOD_CONTROL
-#endif
-*/
 #define SYSTEM_COMMAND_MOD SDL_KMOD_CTRL
 
 NAMESPACE_BEGIN(nanogui)
@@ -461,7 +428,7 @@ extern NANOGUI_EXPORT std::string
 file_dialog(const std::vector<std::pair<std::string, std::string>> &filetypes,
             bool save);
 
-#if defined(__APPLE__) || defined(DOXYGEN_DOCUMENTATION_BUILD)
+#if defined(DOXYGEN_DOCUMENTATION_BUILD)
 /**
  * \brief Move to the application bundle's parent directory
  *

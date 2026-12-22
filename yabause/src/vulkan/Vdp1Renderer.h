@@ -285,11 +285,7 @@ protected:
 
 
   std::string get_shader_header() {
-#if defined(ANDROID)
-    return "#version 310 es\n precision highp float; \n precision highp int;\n";
-#else
     return "#version 450\n";
-#endif
   }
 
 

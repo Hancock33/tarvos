@@ -29,25 +29,15 @@ extern "C" {
 #endif
 
 #ifndef ALIGNED
-#ifdef _MSC_VER
-#define ALIGNED(x) __declspec(align(x))
-#else
 #define ALIGNED(x) __attribute__((aligned(x)))
-#endif
 #endif
 
 #ifndef STDCALL
-#ifdef _MSC_VER
-#define STDCALL __stdcall
-#else
 #define STDCALL
-#endif
 #endif
 
 #ifndef FASTCALL
-#ifdef __MINGW32__
-#define FASTCALL __attribute__((fastcall))
-#elif defined (__i386__)
+#if defined (__i386__)
 #define FASTCALL __attribute__((regparm(3)))
 #else
 #define FASTCALL
@@ -66,25 +56,14 @@ extern "C" {
 
 #ifndef INLINE
 
-#ifdef _MSC_VER
-  #define INLINE __forceinline
-#else
   #ifdef __GNUC__
     #define INLINE __attribute__((always_inline)) inline
   #else
     #define INLINE inline
   #endif
-#endif
 
 #endif
 
-#ifdef GEKKO
-  /* Wii have both stdint.h and "yabause" definitions of fixed
-  size types */
-#include <gccore.h>
-  typedef unsigned long pointer;
-
-#else /* ! GEKKO */
 
 #ifdef HAVE_STDINT_H
 
@@ -116,20 +95,6 @@ extern "C" {
   typedef signed int s32;
   typedef signed long s64;
 
-#elif defined(_MSC_VER)
-  typedef unsigned long u32;
-  typedef unsigned __int64 u64;
-  typedef unsigned long long u64;
-#ifdef _WIN64
-  typedef __int64 pointer;
-#else
-  typedef unsigned long pointer;
-#endif
-
-  typedef signed long s32;
-  typedef __int64 s64;
-  typedef signed long long s64;
-
 #else
   // 32-bit Linux GCC/MINGW/etc.
   typedef unsigned long u32;
@@ -142,7 +107,6 @@ extern "C" {
 
 #endif  // !HAVE_STDINT_H
 
-#endif // !GEKKO
 
   typedef struct {
     unsigned int size;
@@ -250,12 +214,6 @@ extern "C" {
    * optimization for them; the defaults below will then be used instead.
    */
 
-#ifdef PSP
-# define BSWAP16(x)  ((typeof(x)) __builtin_allegrex_wsbh((x)))
-# define BSWAP16L(x)  BSWAP16(x)
-# define BSWAP32(x)  ((typeof(x)) __builtin_allegrex_wsbw((x)))
-# define WSWAP32(x)  ((typeof(x)) __builtin_allegrex_rotr((x), 16))
-#endif
 
 #ifdef __GNUC__
 #ifdef HAVE_BUILTIN_BSWAP16
@@ -267,12 +225,6 @@ extern "C" {
 #endif
 #endif
 
-#ifdef _MSC_VER
-# define BSWAP16(x)  ((_byteswap_ushort((x) >> 16) << 16) | _byteswap_ushort((x)))
-# define BSWAP16L(x) (_byteswap_ushort((x)))
-# define BSWAP32(x)  (_byteswap_ulong((x)))
-# define WSWAP32(x)  (_lrotr((x), 16))
-#endif
 
   /* Defaults: */
 
@@ -329,9 +281,6 @@ extern "C" {
   typedef u32 pixel_t;
 #endif
 
-#ifdef _MSC_VER
-#define snprintf sprintf_s
-#endif
 
 char* strdup_ (const char* s);
 #define strdup strdup_

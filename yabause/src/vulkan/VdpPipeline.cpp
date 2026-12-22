@@ -76,18 +76,14 @@ ShaderManager::~ShaderManager() {
 
 
 std::string ShaderManager::get_shader_header() {
-#if defined(ANDROID)
-    return "#version 310 es\n precision highp float; \n precision highp int;\n #extension GL_ANDROID_extension_pack_es31a : enable \n ";
-#else
     return "#version 450\n";
-#endif
 }
 
 
 VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, int type) {
     const VkDevice device = vulkan->getDevice();
 
-    LOGI("%s%d", "compiling: ", id);
+    LOGI("%s%d\n", "compiling: ", id);
 
     string target = get_shader_header() + code;
 
@@ -96,7 +92,6 @@ VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, in
     SpvCompilationResult result;
 
     std::size_t hash_value = std::hash<std::string>()(target);
-//#if !defined(_WINDOWS)
     // Serach from file
     string mempath = YuiGetShaderCachePath();
     std::string hashval = std::to_string(hash_value);
@@ -117,7 +112,6 @@ VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, in
       file.close();
 
     }else{
-//#endif
       Compiler compiler;
       CompileOptions options;
       options.SetOptimizationLevel(shaderc_optimization_level_performance);
@@ -128,14 +122,12 @@ VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, in
         "VdpPipeline",
         options);
 
-      LOGI("%s%d", "erros: ", (int)result.GetNumErrors());
       if (result.GetNumErrors() != 0) {
-        LOGE("%s%s", "messages: ", result.GetErrorMessage().c_str());
+        LOGE("Vulkan shader error: %s\n", result.GetErrorMessage().c_str());
         cout << target;
         throw std::runtime_error("failed to create shader module!");
       }
       data = { result.cbegin(), result.cend() };
-//#if !defined(_WINDOWS)
       std::ofstream file(file_path, std::ios::binary);
       if (!file) {
           std::cerr << "Error: Failed to open file." << std::endl;
@@ -147,7 +139,6 @@ VkShaderModule ShaderManager::compileShader(uint32_t id, const string & code, in
       // Close the file.
       file.close();
     }
-//#endif
 
     VkShaderModuleCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;

@@ -173,11 +173,7 @@
  * NOTE: not enabling inline functions will SEVERELY slow down emulation.
  */
 #ifndef INLINE
-#ifdef _MSC_VER
-#define INLINE _inline
-#else
 #define INLINE static inline
-#endif
 #endif /* INLINE */
 
 #endif /* M68K_COMPILE_FOR_MAME */

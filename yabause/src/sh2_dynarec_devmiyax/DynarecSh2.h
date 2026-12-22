@@ -50,16 +50,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #define I_F 10
 #define NI_F 11
 
-#ifdef _WINDOWS
-#include <Windows.h>
-#define ALLOCATE(x) VirtualAlloc(NULL, x, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE);
-#define FREEMEM(x, a)               \
-  if (x)                            \
-  {                                 \
-    VirtualFree(x, a, MEM_RELEASE); \
-    x = NULL;                       \
-  }
-#elif defined(ARCH_IS_LINUX)
+#if defined(ARCH_IS_LINUX)
 #include <sys/mman.h>
 #define ALLOCATE(x) mmap(NULL, x, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_ANONYMOUS | MAP_FILE | MAP_PRIVATE, -1, 0);
 //#define ALLOCATE(x) mmap ((void*)0x6000000, x, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_FIXED | MAP_PRIVATE | MAP_ANONYMOUS ,-1, 0);
@@ -300,7 +291,7 @@ public:
   void SetDebugMode(bool debug) { debug_mode_ = debug; }
 };
 
-#if defined(__x86_64__) && !defined(_WINDOWS)
+#if defined(__x86_64__)
 // dynalib_x86_64.asm uses the Windows x64 calling convention.
 typedef void (__attribute__((ms_abi)) *dynaFunc)(tagSH2 *);
 #else
@@ -428,17 +419,7 @@ extern "C"
   u32 memGetLongNoCache(u32);
 }
 
-#ifdef _WINDOWS
-
-#define dynaLock() __asm {                         \
-    __asm push edx /*__asm push ebx*/ \
-}
-#define dynaFree() __asm {/*__asm pop ebx*/          \
-   __asm pop edx}
-
-#else
 #define dynaLock()
 #define dynaFree()
-#endif
 
 #endif // _DYNAREC_SH2_H_

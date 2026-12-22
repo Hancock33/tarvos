@@ -19,6 +19,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
 #include "VertexManager.h"
+#include "VulkanTools.h"
 #include "VIDVulkan.h"
 #include <iostream>
 
@@ -53,7 +54,7 @@ void VertexManager::init(unsigned int vertexSize, unsigned int indexSize) {
 
 void VertexManager::genBlock(VertexBlock & block, unsigned int vertexSize, unsigned int indexSize) {
 
-  std::cout << "genBlock " << " vertexSize=" << vertexSize << " indexSize=" << indexSize << std::endl;
+  LOGI("genBlock vertexSize=%u indexSize=%u\n", vertexSize, indexSize);
   const VkDevice device = vulkan->getDevice();
 
   VkDeviceSize bufferSize = vertexSize;
@@ -70,8 +71,6 @@ void VertexManager::genBlock(VertexBlock & block, unsigned int vertexSize, unsig
     VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
     block.stagingBuffer, block.stagingBufferMemory);
 
-  std::cout << "genBlock " << " stagingBuffer=" << block.stagingBuffer << " stagingBufferMemory=" << block.stagingBufferMemory << std::endl;
-
   bufferSize = indexSize;
 
   vulkan->createBuffer(bufferSize,
@@ -85,8 +84,6 @@ void VertexManager::genBlock(VertexBlock & block, unsigned int vertexSize, unsig
     VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
     VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
     block.istagingBuffer, block.istagingBufferMemory);
-
-  std::cout << "genBlock " << " istagingBuffer=" << block.istagingBuffer << " istagingBufferMemory=" << block.istagingBufferMemory << std::endl;
 
 #if 0
   VkCommandPoolCreateInfo pool_create_info{};
@@ -147,8 +144,8 @@ void VertexManager::add(
 
   if (vertexBlocks[currentBlock].vbufferSize < reqVertexSize || vertexBlocks[currentBlock].ibufferSize < reqIndexSize) {
 
-    std::cout << "buffer Over (" << currentBlock << ") vertexSize=" << vertexBlocks[currentBlock].vbufferSize << "/" << reqVertexSize
-      << " indexSize=" << vertexBlocks[currentBlock].ibufferSize << "/" << reqIndexSize << std::endl;
+    LOGI("buffer Over (%d) vertexSize=%d/%d indexSize=%d/%d\n", (int)currentBlock,
+      (int)vertexBlocks[currentBlock].vbufferSize, reqVertexSize, (int)vertexBlocks[currentBlock].ibufferSize, reqIndexSize);
 
     currentBlock++;
     if (currentBlock >= vertexBlocks.size()) {
@@ -160,8 +157,8 @@ void VertexManager::add(
     if (vertexBlocks[currentBlock].vbufferSize < reqVertexSize ||
       vertexBlocks[currentBlock].ibufferSize < reqIndexSize) {
 
-      std::cout << "Used buffer Over (" << currentBlock << ") vertexSize=" << vertexBlocks[currentBlock].vbufferSize << "/" << reqVertexSize
-        << " indexSize=" << vertexBlocks[currentBlock].ibufferSize << "/" << reqIndexSize << std::endl;
+      LOGI("Used buffer Over (%d) vertexSize=%d/%d indexSize=%d/%d\n", (int)currentBlock,
+        (int)vertexBlocks[currentBlock].vbufferSize, reqVertexSize, (int)vertexBlocks[currentBlock].ibufferSize, reqIndexSize);
 
 
       vertexBlocks[currentBlock].freeBuffers(device);

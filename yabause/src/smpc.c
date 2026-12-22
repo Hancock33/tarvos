@@ -55,12 +55,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include "yabause.h"
 #include "movie.h"
 
-#ifdef _arch_dreamcast
-# include "dreamcast/localtime.h"
-#endif
-#ifdef PSP
-# include "psp/localtime.h"
-#endif
 
 Smpc * SmpcRegs;
 u8 * SmpcRegsT;
@@ -258,13 +252,7 @@ static void SmpcINTBACKStatus(void) {
    } else {
       tmp = time(NULL);
    }
-#ifdef WIN32
-   memcpy(&times, localtime(&tmp), sizeof(times));
-#elif defined(_arch_dreamcast) || defined(PSP)
-   internal_localtime_r(&tmp, &times);
-#else
    localtime_r(&tmp, &times);
-#endif
    year[0] = (1900 + times.tm_year) / 1000;
    year[1] = ((1900 + times.tm_year) % 1000) / 100;
    year[2] = (((1900 + times.tm_year) % 1000) % 100) / 10;

@@ -81,7 +81,7 @@ public:
       pgid = prg->second;
     }
     if (pgid == 0) {
-      printf("fail to find shader");
+      printf("fail to find shader\n");
     }
     return pgid;
   }
@@ -207,11 +207,7 @@ protected:
   VkImageView lineTexture = VK_NULL_HANDLE;
 
   std::string get_shader_header() {
-#if defined(ANDROID)
-    return "#version 310 es\n";
-#else
     return "#version 450\n";
-#endif
   }
 
 };

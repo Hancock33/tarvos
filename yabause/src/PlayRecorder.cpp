@@ -96,16 +96,6 @@ PlayRecorder * PlayRecorder::instance = NULL;
 #include <filesystem>
 namespace fs = std::filesystem;
 
-#ifdef _WINDOWS
-extern "C" int YabMakeCleanDir(const char * dirname) {
-  fs::remove_all(dirname);
-  if (fs::create_directories(dirname) == false) {
-    printf("Fail to create %s\n", dirname);
-    return -1;
-  }
-  return 0;
-}
-#endif
 
 
  int PlayRecorder::startRocord() {

@@ -1526,13 +1526,10 @@ int RBGGeneratorVulkan::init(VIDVulkan *vulkan, int width, int height)
       "a_prg_rbg_0_2w_bitmap",
       options);
 
-  printf("%s%d\n", " erros: ", (int)result.GetNumErrors());
   if (result.GetNumErrors() != 0)
   {
-    char xerr[256];
-    sprintf(xerr, "%s%s\n", "messages", result.GetErrorMessage().c_str());
-    printf("%s", xerr);
-    LOGE("failed to create shader module!");
+    printf("Vulkan shader error: %s\n", result.GetErrorMessage().c_str());
+    LOGE("failed to create shader module!\n");
     return -1;
   }
   std::vector<uint32_t> data = {result.cbegin(), result.cend()};
@@ -1551,7 +1548,7 @@ int RBGGeneratorVulkan::init(VIDVulkan *vulkan, int width, int height)
   if (vkCreateShaderModule(device, &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
   {
     // throw std::runtime_error("failed to create shader module!");
-    LOGE("failed to create shader module!");
+    LOGE("failed to create shader module!\n");
     return -1;
   }
 
@@ -1571,12 +1568,12 @@ int RBGGeneratorVulkan::init(VIDVulkan *vulkan, int width, int height)
   }
   catch (vk::SystemError &err)
   {
-    LOGE("vk::SystemError: %s", err.what());
+    LOGE("vk::SystemError: %s\n", err.what());
     return -1;
   }
   catch (std::exception &err)
   {
-    LOGE("std::exception: %s", err.what());
+    LOGE("std::exception: %s\n", err.what());
     return -1;
   }
   catch (...)
@@ -1746,7 +1743,6 @@ vk::Pipeline RBGGeneratorVulkan::compile_color_dot(
   std::vector<uint32_t> data;
   std::vector<char> buffer;
   SpvCompilationResult result;
-  // #if !defined(_WINDOWS)
   std::size_t hash_value = std::hash<std::string>()(target);
   // Serach from file
   string mempath = YuiGetShaderCachePath();
@@ -1770,7 +1766,6 @@ vk::Pipeline RBGGeneratorVulkan::compile_color_dot(
   }
   else
   {
-    // #endif
     Compiler compiler;
     CompileOptions options;
     options.SetOptimizationLevel(shaderc_optimization_level_performance);
@@ -1781,15 +1776,13 @@ vk::Pipeline RBGGeneratorVulkan::compile_color_dot(
         "RBG",
         options);
 
-    printf("%s%d\n", " erros: ", (int)result.GetNumErrors());
     if (result.GetNumErrors() != 0)
     {
       printf("%s", target.c_str());
-      printf("%s%s\n", "messages", result.GetErrorMessage().c_str());
+      printf("Vulkan shader error: %s\n", result.GetErrorMessage().c_str());
       throw std::runtime_error("failed to create shader module!");
     }
     data = {result.cbegin(), result.cend()};
-    // #if !defined(_WINDOWS)
     std::ofstream file(file_path, std::ios::binary);
     if (!file)
     {
@@ -1803,7 +1796,6 @@ vk::Pipeline RBGGeneratorVulkan::compile_color_dot(
     // close the file
     file.close();
   }
-  // #endif
 
   VkShaderModuleCreateInfo createInfo = {};
   createInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
@@ -1830,11 +1822,11 @@ vk::Pipeline RBGGeneratorVulkan::compile_color_dot(
   }
   catch (vk::SystemError &err)
   {
-    LOGE("vk::SystemError: %s", err.what());
+    LOGE("vk::SystemError: %s\n", err.what());
   }
   catch (std::exception &err)
   {
-    LOGE("std::exception: %s", err.what());
+    LOGE("std::exception: %s\n", err.what());
   }
   catch (...)
   {
@@ -3370,7 +3362,7 @@ void RBGGeneratorVulkan::update(VIDVulkan::RBGDrawInfo *rbg, const vdp2rotationp
       result = d.waitForFences(commandfence[currentIndex], true, UINT64_MAX);
       if (result != vk::Result::eSuccess)
       {
-        LOGE("Timeout!");
+        LOGE("Timeout!\n");
         // exit( -1 );
       }
       d.resetFences(commandfence[currentIndex]);
@@ -3446,11 +3438,11 @@ void RBGGeneratorVulkan::update(VIDVulkan::RBGDrawInfo *rbg, const vdp2rotationp
   }
   catch (vk::SystemError &err)
   {
-    LOGE("vk::SystemError: %s", err.what());
+    LOGE("vk::SystemError: %s\n", err.what());
   }
   catch (std::exception &err)
   {
-    LOGE("std::exception: %s", err.what());
+    LOGE("std::exception: %s\n", err.what());
   }
   catch (...)
   {

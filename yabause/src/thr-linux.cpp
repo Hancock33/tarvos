@@ -62,12 +62,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include <filesystem>
 namespace fs = std::filesystem;
 
-#ifdef ARCH_IS_MACOSX
-pid_t gettid(void)
-{
-    return syscall(SYS_gettid);
-}
-#endif
 //////////////////////////////////////////////////////////////////////////////
 
 // Thread handles for each Yabause subthread
@@ -312,7 +306,7 @@ void YabThreadFreeMutex( YabMutex * mtx ){
 
 pthread_mutex_t used_cpu_cores_mutex = PTHREAD_MUTEX_INITIALIZER;
 int YabThreadGetFastestCpuIndex(){
-#if defined(IOS) || defined(__JETSON__)
+#if defined(__JETSON__)
   return 0;
 #else  
     unsigned int cpu_f = 0;
@@ -349,7 +343,7 @@ int YabThreadGetFastestCpuIndex(){
 
 void YabThreadSetCurrentThreadAffinityMask(int mask)
 {
-#if defined(IOS) || defined(__JETSON__)
+#if defined(__JETSON__)
   return;
 #endif
 
@@ -386,9 +380,7 @@ int YabThreadGetCurrentThreadAffinityMask()
 }
 
 int YabMakeCleanDir( const char * dirname ){
-#if defined(IOS)
-  return 0;
-#elif defined(__PI4__)
+#if defined(__PI4__)
   std::string cmd;
   cmd = "exec rm -r " + std::string(dirname) + "/*";
   system(cmd.c_str());
@@ -404,9 +396,7 @@ int YabMakeCleanDir( const char * dirname ){
 }
 
 int YabCopyFile( const char * src, const char * dst) {
-#if defined(IOS)
-  return 0;
-#elif defined(__PI4__)
+#if defined(__PI4__)
   std::string cmd;
   cmd = "exec cp -f " + std::string(src) + " " + std::string(dst);
   system(cmd.c_str());

@@ -838,7 +838,7 @@ int EachClock() {
 
 }
 
-#if defined(__x86_64__) && !defined(_WINDOWS)
+#if defined(__x86_64__)
 // Reached from dynalib_x86_64.asm through its _ms thunks, which convert the
 // Windows x64 calling convention. Arguments arrive as full 32-bit values.
 // Memory goes through the direct (NoCache) functions unless the SH2 cache is

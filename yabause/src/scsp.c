@@ -129,19 +129,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 
 
 
-#ifdef PSP
-# include "psp/common.h"
-
-/* Macro to write a variable's value through the cache to main memory */
-# define WRITE_THROUGH(var)  (*(u32 *)((u32)&(var) | 0x40000000) = (var))
-
-/* Macro to flush SCSP state so it can be read from the ME */
-# define FLUSH_SCSP()  sceKernelDcacheWritebackRange(&scsp, sizeof(scsp))
-
-#else  // !PSP
 # define WRITE_THROUGH(var)  /*nothing*/
 # define FLUSH_SCSP()  /*nothing*/
-#endif
 
 #if defined(ARCH_IS_LINUX)
 #include "sys/resource.h"
@@ -3884,11 +3873,6 @@ scsp_update_monitor(void)
       scsp.sgc = slot->ecurp;
       scsp.eg = 0x1f - (slot->env >> (SCSP_ENV_HB - 5));
    }
-#ifdef PSP
-   WRITE_THROUGH(scsp.ca);
-   WRITE_THROUGH(scsp.sgc);
-   WRITE_THROUGH(scsp.eg);
-#endif
 }
 
 void
