@@ -70,14 +70,15 @@ SNDSDLMidiOut
 #endif
 };
 
-#define NUMSOUNDBLOCKS  4
+#define NUMSOUNDBLOCKS  8
 #define FRAMEBYTES      (sizeof(s16) * 2)
 
-// Frames the device takes per callback. Has to stay below the cushion.
-#define SOUNDBLOCKSAMPLES 1024
+// Frames the device takes per callback. At 1024 the Pi 4 ran out of sound when
+// a callback came late. Has to stay below the cushion.
+#define SOUNDBLOCKSAMPLES 2048
 
-// Cushion held in the ring, in stereo frames: three video frames, 50 ms.
-#define SOUNDPREFILLSAMPLES ((44100 / 60) * 3)
+// Cushion held in the ring, in stereo frames: five video frames, 83 ms.
+#define SOUNDPREFILLSAMPLES ((44100 / 60) * 5)
 
 // The emulator makes 44100/60 samples per emulated frame, so its rate follows
 // the frame rate, while the device plays at exactly its own 44100 Hz. The two
