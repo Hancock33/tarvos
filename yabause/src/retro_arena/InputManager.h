@@ -41,7 +41,6 @@ struct MenuInput {
 };
 
 using pre_input_map = std::map<std::string, std::vector<int>>;
-using AnalogType = std::map<int,int>;
 
 //you should only ever instantiate one of these, by the way
 class InputManager
@@ -115,7 +114,8 @@ public:
 
 	std::vector<MenuInput> menu_inputs_;
 
-	AnalogType _analogType;
+	// Pad type each player starts with: true for the analog 3D Control Pad
+	bool start_analog_[2] = { false, false };
 
 public:
 	static void genJoyString( string & out, SDL_JoystickID id, const string & name, const string & guid );
