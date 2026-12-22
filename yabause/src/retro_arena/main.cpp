@@ -92,7 +92,7 @@ M68K_struct * M68KCoreList[] = {
 #ifdef HAVE_MUSASHI
   &M68KMusashi,
 #endif
-  NULL
+  nullptr
 };
 
 SH2Interface_struct *SH2CoreList[] = {
@@ -102,19 +102,19 @@ SH2Interface_struct *SH2CoreList[] = {
   &SH2Dyn,
   &SH2DynDebug,
 #endif
-  NULL
+  nullptr
 };
 
 PerInterface_struct *PERCoreList[] = {
   &PERDummy,
   &PERSDLJoy,
-  NULL
+  nullptr
 };
 
 CDInterface *CDCoreList[] = {
   &DummyCD,
   &ISOCD,
-  NULL
+  nullptr
 };
 
 SoundInterface_struct *SNDCoreList[] = {
@@ -122,13 +122,13 @@ SoundInterface_struct *SNDCoreList[] = {
 #ifdef HAVE_LIBSDL
   &SNDSDL,
 #endif
-  NULL
+  nullptr
 };
 
 VideoInterface_struct *VIDCoreList[] = {
   &VIDDummy,
   &VIDOGL,
-  NULL
+  nullptr
 };
 
 
@@ -137,7 +137,7 @@ VideoInterface_struct *VIDCoreList[] = {
 OSD_struct *OSDCoreList[] = {
   &OSDNnovg,
   &OSDDummy,
-  NULL
+  nullptr
 };
 #endif
 
@@ -228,7 +228,7 @@ int yabauseinit()
   yinit.carttype = CART_DRAM32MBIT;
   yinit.regionid = 0;
   if( g_emulated_bios ){
-    yinit.biospath = NULL;
+    yinit.biospath = nullptr;
   }else{
     yinit.biospath = biospath;
   }
@@ -279,7 +279,7 @@ int yabauseinit()
   OSDInit(0);
   OSDChangeCore(OSDCORE_NANOVG);
   LogStart();
-  LogChangeOutput(DEBUG_CALLBACK, NULL);
+  LogChangeOutput(DEBUG_CALLBACK, nullptr);
   return 0;
 }
 
@@ -376,17 +376,18 @@ int main(int argc, char** argv)
 
   
   // Init Preference
-  Preference * p = new Preference(cdpath);
-  p->getInt("Resolution",g_resolution_mode);
-  p->getInt("Rotate screen resolution",g_rotate_resolution_mode);
-  p->getInt("Aspect rate",g_keep_aspect_rate);
-  p->getBool("Rotate screen",false);
+  {
+  Preference p(cdpath);
+  p.getInt("Resolution",g_resolution_mode);
+  p.getInt("Rotate screen resolution",g_rotate_resolution_mode);
+  p.getInt("Aspect rate",g_keep_aspect_rate);
+  p.getBool("Rotate screen",false);
 #if defined(__JETSON__)
-  p->getBool( "Use compute shader" , true);
+  p.getBool( "Use compute shader" , true);
 #else
-  p->getBool( "Use compute shader" , false);
+  p.getBool( "Use compute shader" , false);
 #endif
-  delete p;
+  } // saved here
 
 
   if( SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO) != 0 ) {
@@ -453,9 +454,7 @@ int main(int argc, char** argv)
       return -1;
   }
 
-  p = new Preference(cdpath);
-  VIDCore->Resize(0,0,width,height,1,p->getInt("Aspect rate",0));
-  delete p;
+  VIDCore->Resize(0,0,width,height,1,Preference(cdpath).getInt("Aspect rate",0));
   
   SDL_GL_MakeCurrent(wnd,nullptr);
 #if defined(__RP64__) || defined(__N2__)
@@ -521,9 +520,7 @@ int main(int argc, char** argv)
       }
       else if(e.type == evToggleMenu){
         if( menu_show ){
-            Preference * p = new Preference(cdpath);
-            VIDCore->Resize(0,0,width,height,1,p->getInt("Aspect rate",0));
-            delete p;
+          VIDCore->Resize(0,0,width,height,1,Preference(cdpath).getInt("Aspect rate",0));
           hideMenuScreen();           
         }else{
           menu_show = true;
@@ -606,7 +603,7 @@ int main(int argc, char** argv)
       else if(e.type == evSaveState ){
 
         int ret;
-        time_t t = time(NULL);
+        time_t t = time(nullptr);
         YUI_LOG("MSG_SAVE_STATE");
 
         snprintf(last_state_filename, 256, "%s/%s_%d.yss", s_savepath, cdip->itemnum, e.user.code);
@@ -692,25 +689,25 @@ int saveScreenshot( const char * filename ){
     
     int width;
     int height;
-    unsigned char * buf = NULL;
-    unsigned char * bufRGB = NULL;
-    png_bytep * row_pointers = NULL;
+    unsigned char * buf = nullptr;
+    unsigned char * bufRGB = nullptr;
+    png_bytep * row_pointers = nullptr;
     int quality = 100; // best
-    FILE * outfile = NULL;
+    FILE * outfile = nullptr;
     int row_stride;
     int glerror;
     int u,v;
     int pmode;
     png_byte color_type;
     png_byte bit_depth; 
-    png_structp png_ptr;
-    png_infop info_ptr;
+    png_structp png_ptr = nullptr;
+    png_infop info_ptr = nullptr;
     int number_of_passes;
     int rtn = -1;
   
     SDL_GetWindowSize( wnd, &width, &height);
     buf = (unsigned char *)malloc(width*height*4);
-    if( buf == NULL ) {
+    if( buf == nullptr ) {
         YUI_LOG("not enough memory\n");
         goto FINISH;
     }
@@ -732,13 +729,13 @@ int saveScreenshot( const char * filename ){
         row_pointers[v] = (png_byte*)&buf[ (height-1-v) * width * 4];
 
     // save as png
-    if ((outfile = fopen(filename, "wb")) == NULL) {
+    if ((outfile = fopen(filename, "wb")) == nullptr) {
         YUI_LOG("can't open %s\n", filename);
         goto FINISH;
     }
 
     /* initialize stuff */
-    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
 
     if (!png_ptr){
         YUI_LOG("[write_png_file] png_create_write_struct failed");
@@ -809,9 +806,10 @@ int saveScreenshot( const char * filename ){
         goto FINISH;
     }
     
-    png_write_end(png_ptr, NULL);
+    png_write_end(png_ptr, nullptr);
     rtn = 0;
 FINISH: 
+    if(png_ptr) png_destroy_write_struct(&png_ptr, &info_ptr);
     if(outfile) fclose(outfile);
     if(buf) free(buf);
     if(bufRGB) free(bufRGB);
@@ -831,7 +829,7 @@ extern "C" {
 
   const char * YabauseThread_getBackupPath() {
     //return s_buppath;
-    return NULL;
+    return nullptr;
   }
 
   void YabauseThread_setUseBios(int use) {

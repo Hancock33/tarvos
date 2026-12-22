@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #include <SDL.h>
 #include <vector>
 #include <map>
+#include <memory>
 #include <string>
 #include <nlohmann/json_fwd.hpp>
 
@@ -39,8 +40,8 @@ struct MenuInput {
 	SDL_JoystickID select_device_ = -1;
 };
 
-typedef std::map<std::string, int *> pre_input_map;
-typedef std::map<int,int> AnalogType;
+using pre_input_map = std::map<std::string, std::vector<int>>;
+using AnalogType = std::map<int,int>;
 
 //you should only ever instantiate one of these, by the way
 class InputManager
@@ -55,11 +56,11 @@ private:
 	void loadDefaultKBConfig();
 
 	std::map<SDL_JoystickID, SDL_Joystick*> mJoysticks;
-	std::map<SDL_JoystickID, InputConfig*> mInputConfigs;
-	InputConfig* mKeyboardInputConfig;
+	std::map<SDL_JoystickID, std::unique_ptr<InputConfig>> mInputConfigs;
+	std::unique_ptr<InputConfig> mKeyboardInputConfig;
 
-	std::map<SDL_JoystickID, int*> mPrevAxisValues;
-	std::map<SDL_JoystickID, uint8_t*> mHatValues;
+	std::map<SDL_JoystickID, std::vector<int>> mPrevAxisValues;
+	std::map<SDL_JoystickID, std::vector<uint8_t>> mHatValues;
 
 	bool initialized() const;
 

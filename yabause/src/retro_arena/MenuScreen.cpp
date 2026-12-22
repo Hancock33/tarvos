@@ -73,6 +73,7 @@ extern int g_emulated_bios;
 
 
 int MenuScreen::onShow(){
+  return 0;
   //setupPlayerPsuhButton( 0, player1, "Player1 Input Settings", &p1cb );
   //setupPlayerPsuhButton( 1, player2, "Player2 Input Settings", &p2cb );
 }
@@ -133,9 +134,9 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
         b0->setFixedWidth(248);
         b0->setCallback([this]() { 
           MENU_LOG("Exit\n"); 
-      		SDL_Event* quit = new SDL_Event();
-			    quit->type = SDL_QUIT;
-			    SDL_PushEvent(quit);  
+          SDL_Event quit = {};
+          quit.type = SDL_QUIT;
+          SDL_PushEvent(&quit);
         });
 
         Button *b1 = new Button(tools, "Reset");
@@ -257,7 +258,7 @@ inline bool ends_with(std::string const & value, std::string const & ending)
 void MenuScreen::showConfigDialog( PopupButton *parent ){
 
   // Todo setCurrentGamePath
-  std::shared_ptr<Preference> preference(new Preference( current_game_path_ ));
+  auto preference = std::make_shared<Preference>( current_game_path_ );
 
   Popup *popup = parent->popup();    
   popup->setLayout(new GroupLayout(4,2,2,2)); 
@@ -476,9 +477,9 @@ void MenuScreen::showFileSelectDialog( Widget * parent, Widget * toback, const s
     DIR *dir;
     struct dirent *ent;
     bool first_object = true;
-    if ((dir = opendir (base_path.c_str())) != NULL) {
+    if ((dir = opendir (base_path.c_str())) != nullptr) {
       /* print all the files and directories within directory */
-      while ((ent = readdir (dir)) != NULL) {
+      while ((ent = readdir (dir)) != nullptr) {
         string dname = ent->d_name;
         std::transform(dname.begin(), dname.end(), dname.begin(), ::tolower);
         if( ends_with(dname, ".cue") || ends_with(dname, ".mdf") || ends_with(dname, ".ccd") || ends_with(dname, ".chd") ){
@@ -489,10 +490,9 @@ void MenuScreen::showFileSelectDialog( Widget * parent, Widget * toback, const s
               SDL_Event event = {};
               event.type = close_tray_;
               event.user.code = 0;
-              event.user.data1 = malloc( (path.size()+1) * sizeof(char) );
-              strcpy( (char*)event.user.data1, path.c_str() );
+              event.user.data1 = strdup( path.c_str() ); // freed by the main loop
               event.user.data2 = 0;
-              SDL_PushEvent(&event);
+              if( SDL_PushEvent(&event) != 1 ) free( event.user.data1 );
               this->popActiveMenu();
               this->swindow->dispose();
               this->swindow = nullptr;

@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 //#include "Window.h"
 //#include "Log.h"
 #include "pugixml/pugixml.hpp"
+#include <algorithm>
 #include <filesystem>
 //#include "platform.h"
 #include <iostream>
@@ -80,10 +81,10 @@ static const unsigned int SDL_HAT_VALUES_NUM = sizeof(SDL_HAT_VALUES) / sizeof(S
 
 namespace fs = std::filesystem;
 
-InputManager* InputManager::mInstance = NULL;
+InputManager* InputManager::mInstance = nullptr;
 void genJoyString( string & out, SDL_JoystickID id, const string & name, const string & guid );
 
-InputManager::InputManager() : mKeyboardInputConfig(NULL)
+InputManager::InputManager()
 {
 }
 
@@ -252,7 +253,7 @@ int mapKeys( const json & configs ){
           char cguid[65];
           string joy_name_and_guid;
           SDL_Joystick* joy = SDL_JoystickOpen(i);
-          if( joy != NULL ){
+          if( joy != nullptr ){
             SDL_JoystickID _joyId = SDL_JoystickInstanceID(joy);
             SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), cguid, 65);
             InputManager::genJoyString( joy_name_and_guid, _joyId, SDL_JoystickName(joy), cguid );
@@ -328,7 +329,7 @@ int mapKeys( const json & configs ){
           char cguid[65];
           string joy_name_and_guid;
           SDL_Joystick* joy = SDL_JoystickOpen(i);
-          if( joy != NULL ){
+          if( joy != nullptr ){
             SDL_JoystickID _joyId = SDL_JoystickInstanceID(joy);
             SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), cguid, 65);
             InputManager::genJoyString( joy_name_and_guid, _joyId, SDL_JoystickName(joy), cguid );
@@ -426,7 +427,7 @@ const std::string input_types[] = {
 
 int getPlayerJsonFromInputConfig( int joy, InputConfig * inputconfig, json & player ) {
   
-  if( inputconfig == NULL ){
+  if( inputconfig == nullptr ){
     return -1;
   }
 
@@ -525,9 +526,9 @@ int InputManager::convertFromEmustationFile( const std::string & fname ){
 
   if( mInputConfigs.size() == 0 ){
     
-    mKeyboardInputConfig = new InputConfig(DEVICE_KEYBOARD, "Keyboard", KEYBOARD_GUID_STRING);
-    if( loadInputConfig(mKeyboardInputConfig) ){
-      getPlayerJsonFromInputConfig(0, mKeyboardInputConfig, joystics );
+    mKeyboardInputConfig = std::make_unique<InputConfig>(DEVICE_KEYBOARD, "Keyboard", KEYBOARD_GUID_STRING);
+    if( loadInputConfig(mKeyboardInputConfig.get()) ){
+      getPlayerJsonFromInputConfig(0, mKeyboardInputConfig.get(), joystics );
     }else{
 
       // Set Defalut Key
@@ -553,17 +554,15 @@ int InputManager::convertFromEmustationFile( const std::string & fname ){
 
   }else{
 
-    std::map<SDL_JoystickID, InputConfig*>::iterator it;
-
     //std::vector<json> joystics;
     int i = 0;
-    for ( it = mInputConfigs.begin(); it != mInputConfigs.end(); it++ ){
-      getPlayerJsonFromInputConfig(i, it->second , joystics );
+    for( const auto & [id, config] : mInputConfigs ){
+      getPlayerJsonFromInputConfig(i, config.get(), joystics );
       i++;
     }
-    mKeyboardInputConfig = new InputConfig(DEVICE_KEYBOARD, "Keyboard", KEYBOARD_GUID_STRING);
-    if( loadInputConfig(mKeyboardInputConfig) ){
-      getPlayerJsonFromInputConfig(i, mKeyboardInputConfig, joystics );
+    mKeyboardInputConfig = std::make_unique<InputConfig>(DEVICE_KEYBOARD, "Keyboard", KEYBOARD_GUID_STRING);
+    if( loadInputConfig(mKeyboardInputConfig.get()) ){
+      getPlayerJsonFromInputConfig(i, mKeyboardInputConfig.get(), joystics );
     }
   }
 
@@ -607,16 +606,14 @@ void InputManager::init( const std::string & fname )
   mapMenuInputsFromKeymap(j);
 
   menu_inputs_.clear();
-  std::map<SDL_JoystickID, InputConfig*>::iterator it;
-
-  for ( it = mInputConfigs.begin(); it != mInputConfigs.end(); it++ ){
+  for( const auto & [id, config] : mInputConfigs ){
     MenuInput tmp;
     Input result;
-    it->second->getInputByName("select", &result);
+    config->getInputByName("select", &result);
     if( result.id == -1 ){
-      it->second->getInputByName("hotkeyenable", &result);
+      config->getInputByName("hotkeyenable", &result);
     }
-    tmp.select_device_ = it->second->getDeviceId();    
+    tmp.select_device_ = config->getDeviceId();    
     tmp.select_button_ = result.id;
     menu_inputs_.push_back(tmp);
   }
@@ -664,8 +661,8 @@ void InputManager::mapMenuInputsFromKeymap( const json & j )
     if( device_index < 0 || device_index >= SDL_NumJoysticks() ) continue;
     SDL_JoystickID joy_id = SDL_JoystickGetDeviceInstanceID(device_index);
     auto cfg_it = mInputConfigs.find(joy_id);
-    if( cfg_it == mInputConfigs.end() || cfg_it->second == NULL ) continue;
-    InputConfig * cfg = cfg_it->second;
+    if( cfg_it == mInputConfigs.end() || cfg_it->second == nullptr ) continue;
+    InputConfig * cfg = cfg_it->second.get();
     Input existing;
     if( cfg->getInputByName("up", &existing) ) continue; // loaded from input.cfg
 
@@ -730,33 +727,21 @@ void InputManager::addJoystickByDeviceIndex(int id)
   SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
 
   // create the InputConfig
-  mInputConfigs[joyId] = new InputConfig(joyId, SDL_JoystickName(joy), guid);
-  loadInputConfig(mInputConfigs[joyId]);
+  mInputConfigs[joyId] = std::make_unique<InputConfig>(joyId, SDL_JoystickName(joy), guid);
+  loadInputConfig(mInputConfigs[joyId].get());
 
-  // set up the prevAxisValues
-  int numAxes = SDL_JoystickNumAxes(joy);
-  mPrevAxisValues[joyId] = new int[numAxes];
-  std::fill(mPrevAxisValues[joyId], mPrevAxisValues[joyId] + numAxes, 0); //initialize array to 0
-
-  int numHats = SDL_JoystickNumHats(joy);
-  mHatValues[joyId] = new u8[numHats];
-  std::fill(mHatValues[joyId], mHatValues[joyId] + numHats, 0); //initialize array to 0
-
+  // previous axis and hat values, all starting at 0 (SDL returns -1 on error)
+  mPrevAxisValues[joyId].assign( std::max(0, SDL_JoystickNumAxes(joy)), 0 );
+  mHatValues[joyId].assign( std::max(0, SDL_JoystickNumHats(joy)), 0 );
 }
 
 void InputManager::removeJoystickByJoystickID(SDL_JoystickID joyId)
 {
   assert(joyId != -1);
 
-  // delete old prevAxisValues
-  auto axisIt = mPrevAxisValues.find(joyId);
-  delete[] axisIt->second;
-  mPrevAxisValues.erase(axisIt);
-
-  // delete old InputConfig
-  auto it = mInputConfigs.find(joyId);
-  delete it->second;
-  mInputConfigs.erase(it);
+  mPrevAxisValues.erase(joyId);
+  mHatValues.erase(joyId);
+  mInputConfigs.erase(joyId);
 
   // close the joystick
   auto joyIt = mJoysticks.find(joyId);
@@ -780,23 +765,10 @@ void InputManager::deinit()
   }
   mJoysticks.clear();
 
-  for(auto iter = mInputConfigs.begin(); iter != mInputConfigs.end(); iter++)
-  {
-    delete iter->second;
-  }
   mInputConfigs.clear();
-
-  for(auto iter = mPrevAxisValues.begin(); iter != mPrevAxisValues.end(); iter++)
-  {
-    delete[] iter->second;
-  }
   mPrevAxisValues.clear();
-
-  if(mKeyboardInputConfig != NULL)
-  {
-    delete mKeyboardInputConfig;
-    mKeyboardInputConfig = NULL;
-  }
+  mHatValues.clear();
+  mKeyboardInputConfig.reset();
 
   SDL_JoystickEventState(SDL_DISABLE);
   SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
@@ -817,9 +789,10 @@ int InputManager::getButtonCountByDevice(SDL_JoystickID id)
 InputConfig* InputManager::getInputConfigByDevice(int device)
 {
   if(device == DEVICE_KEYBOARD)
-    return mKeyboardInputConfig;
-  else
-    return mInputConfigs[device];
+    return mKeyboardInputConfig.get();
+
+  auto it = mInputConfigs.find(device);
+  return it != mInputConfigs.end() ? it->second.get() : nullptr;
 }
 
 int InputManager::handleJoyEventsMenu(void) {
@@ -845,10 +818,7 @@ int InputManager::handleJoyEventsMenu(void) {
 
     auto pre_info = joymap_.find(joy_name_and_guid);
     if( pre_info == joymap_.end() ){
-      joymap_[joy_name_and_guid] = new int[SDL_JoystickNumAxes(joy)];
-      for( i=0; i< SDL_JoystickNumAxes(joy); i++ ){
-          joymap_[joy_name_and_guid][i]=0x7FFFFFFF;
-      }
+      joymap_[joy_name_and_guid].assign( std::max(0, SDL_JoystickNumAxes(joy)), 0x7FFFFFFF );
     }
      
     for ( i = 0; i < SDL_JoystickNumAxes( joy ); i++ )
@@ -1019,6 +989,8 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
   switch(ev.type)
   {
   case SDL_JOYAXISMOTION:{
+    InputConfig* cfg = getInputConfigByDevice(ev.jaxis.which);
+    if( cfg == nullptr ) return false; // pad already removed
     //if it switched boundaries
     bool causedEvent = false;
     if((abs(ev.jaxis.value) > DEADZONE) != (abs(mPrevAxisValues[ev.jaxis.which][ev.jaxis.axis]) > DEADZONE)) {
@@ -1031,8 +1003,7 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
         else
           normValue = -1;
       //window->input(getInputConfigByDevice(ev.jaxis.which), Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
-      InputConfig* cfg = getInputConfigByDevice(ev.jbutton.which);
-      evstr = cfg->getMappedTo(Input(ev.jbutton.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
+      evstr = cfg->getMappedTo(Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
       if( evstr.size() > 0 ){
         menu_layer_->keyboardEvent(evstr[0],0,normValue,0);
       }
@@ -1044,6 +1015,7 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
   case SDL_JOYBUTTONDOWN:
   case SDL_JOYBUTTONUP:{
       InputConfig* cfg = getInputConfigByDevice(ev.jbutton.which);
+      if( cfg == nullptr ) return false;
       evstr = cfg->getMappedTo(Input(ev.jbutton.which, TYPE_BUTTON, ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, false));
       if( evstr.size() ) {
         menu_layer_->keyboardEvent(evstr[0],0,ev.jbutton.state == SDL_PRESSED,0);
@@ -1082,6 +1054,7 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
   break;
   case SDL_JOYHATMOTION:{
       InputConfig* cfg = getInputConfigByDevice(ev.jhat.which);
+      if( cfg == nullptr ) return false;
       evstr = cfg->getMappedTo( Input(ev.jhat.which, TYPE_HAT, ev.jhat.hat, ev.jhat.value, false));
       if( evstr.size() != 0 ){
         menu_layer_->keyboardEvent(evstr[0],0, (ev.jhat.value != 0) ,0);
@@ -1288,7 +1261,7 @@ std::string InputManager::getConfigPath()
 
 bool InputManager::initialized() const
 {
-  return mKeyboardInputConfig != NULL;
+  return mKeyboardInputConfig != nullptr;
 }
 
 int InputManager::getNumConfiguredDevices()

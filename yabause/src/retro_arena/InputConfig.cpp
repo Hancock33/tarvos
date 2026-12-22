@@ -138,10 +138,9 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
 {
   std::vector<std::string> maps;
 
-  typedef std::map<std::string, Input>::iterator it_type;
-  for(it_type iterator = mNameMap.begin(); iterator != mNameMap.end(); iterator++)
+  for(const auto& [name, mapped] : mNameMap)
   {
-    Input chk = iterator->second;
+    const Input& chk = mapped;
 
     if(!chk.configured)
       continue;
@@ -152,7 +151,7 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
       {
         if(input.value == 0 || input.value & chk.value)
         {
-          maps.push_back(iterator->first);
+          maps.push_back(name);
         }
         continue;
       }
@@ -160,9 +159,9 @@ std::vector<std::string> InputConfig::getMappedTo(Input input)
       if(input.type == TYPE_AXIS)
       {
         if(input.value == 0 || chk.value == input.value)
-          maps.push_back(iterator->first);
+          maps.push_back(name);
       }else{
-        maps.push_back(iterator->first);
+        maps.push_back(name);
       }
     }
   }
@@ -213,16 +212,15 @@ void InputConfig::writeToXML(pugi::xml_node parent)
 
   cfg.append_attribute("deviceGUID") = mDeviceGUID.c_str();
 
-  typedef std::map<std::string, Input>::iterator it_type;
-  for(it_type iterator = mNameMap.begin(); iterator != mNameMap.end(); iterator++)
+  for(const auto& [name, mapped] : mNameMap)
   {
-    if(!iterator->second.configured)
+    if(!mapped.configured)
       continue;
 
     pugi::xml_node input = cfg.append_child("input");
-    input.append_attribute("name") = iterator->first.c_str();
-    input.append_attribute("type") = inputTypeToString(iterator->second.type).c_str();
-    input.append_attribute("id").set_value(iterator->second.id);
-    input.append_attribute("value").set_value(iterator->second.value);
+    input.append_attribute("name") = name.c_str();
+    input.append_attribute("type") = inputTypeToString(mapped.type).c_str();
+    input.append_attribute("id").set_value(mapped.id);
+    input.append_attribute("value").set_value(mapped.value);
   }
 }
