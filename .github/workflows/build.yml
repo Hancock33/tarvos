@@ -1,0 +1,89 @@
+# Compiles every push the way batocera does: retro_arena only, clang, Ninja,
+# mold, the SH-2 recompiler and both renderers. It can't run games; for that see
+# tools/check_games.sh.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:26.04 # has SDL3 and CMake 4
+    timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends \
+            build-essential ca-certificates clang cmake git mold nasm ninja-build pkg-config \
+            libegl-dev libgl-dev libgles-dev libglm-dev libopenal-dev libpng-dev \
+            libsdl3-dev libshaderc-dev libvulkan-dev libxrandr-dev zlib1g-dev
+
+      - uses: actions/checkout@v5
+
+      - name: Configure
+        run: |
+          set -o pipefail
+          cmake -S yabause -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DUSE_EGL=ON \
+            -DYAB_GIT_SHA1=$GITHUB_SHA \
+            -DYAB_PORTS=retro_arena \
+            -DYAB_WANT_DYNAREC_DEVMIYAX=ON \
+            -DYAB_WANT_VULKAN=ON 2>&1 | tee build.log
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build 2>&1 | tee build.log
+
+      - name: Start it
+        run: |
+          set -o pipefail
+          export HOME=/tmp
+          {
+            bin=build/src/retro_arena/yabasanshiro
+            $bin --version
+            $bin --help | grep -q -- --check
+            $bin --no-such-option --version | grep 'Unknown option --no-such-option'
+            $bin --version --video | grep YabaSanshiro
+            sh -n tools/check_games.sh
+          } 2>&1 | tee build.log
+
+      # Puts the errors on the run's summary page, no need to dig in the log
+      - name: Show the errors
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          grep -E -A4 'error:|Error at|undefined symbol|duplicate symbol|FAILED:|fatal:' build.log | head -n 40 > errors.txt || true
+          [ -s errors.txt ] || tail -n 25 build.log > errors.txt
+          text=$(sed -e 's/%/%25/g' errors.txt | awk '{printf "%s%%0A", $0}')
+          echo "::error title=${{ matrix.arch }} build::$text"
