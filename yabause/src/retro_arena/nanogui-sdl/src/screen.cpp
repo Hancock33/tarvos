@@ -116,7 +116,8 @@
 #include <nanovg/nanovg_gl.h>
 #if HAVE_VULKAN
 #include <SDL2/SDL_vulkan.h>
-/* The Vulkan backend is built once too, in nanovg_vulkan_osdcore.cpp */
+/* The Vulkan backend is built once too, in nanovg_vulkan_osdcore.cpp. Its
+   context exists only when Vulkan was chosen at startup. */
 NVGcontext * NanovgVulkanGetContext();
 #endif
 
@@ -267,9 +268,10 @@ void Screen::initialize(SDL_Window* window)
 #endif
 
 #if HAVE_VULKAN
-    (void) flags;
     mNVGContext = NanovgVulkanGetContext();
-#elif defined(NANOVG_GL2_IMPLEMENTATION)
+    if (mNVGContext == nullptr)
+#endif
+#if defined(NANOVG_GL2_IMPLEMENTATION)
     mNVGContext = nvgCreateGL2(flags);
 #elif defined(NANOVG_GL3_IMPLEMENTATION)
     mNVGContext = nvgCreateGL3(flags);
@@ -346,14 +348,17 @@ void Screen::drawWidgets()
         return;
 
     //SDL_GL_MakeCurrent( _window, _glcontext );
+    SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
 #if HAVE_VULKAN
-    SDL_Vulkan_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
-    SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
-#else
-    SDL_GL_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
-    SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
-    glViewport(0, 0, mFBSize[0], mFBSize[1]);  
+    if (NanovgVulkanGetContext() != nullptr) {
+        SDL_Vulkan_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
+    }
+    else
 #endif
+    {
+        SDL_GL_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
+        glViewport(0, 0, mFBSize[0], mFBSize[1]);
+    }
 
     /* Calculate pixel ratio for hi-dpi devices. */
     mPixelRatio = (float) mFBSize[0] / (float) mSize[0];

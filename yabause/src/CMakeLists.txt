@@ -622,8 +622,9 @@ endif(YAB_WANT_MUSASHI)
 # Vulkan plugin
 #----------------------------------------------------------------------------
 
-# Experimental: replaces the OpenGL renderer, menu and OSD with Vulkan ones.
-option(YAB_WANT_VULKAN "Vulkan graphics core instead of OpenGL (experimental, x86_64 retro_arena only)" OFF)
+# Experimental: adds a Vulkan renderer next to the OpenGL one, chosen at startup
+# with --renderer vulkan.
+option(YAB_WANT_VULKAN "Vulkan graphics core (experimental, x86_64 retro_arena only)" OFF)
 if (YAB_WANT_VULKAN)
 
 if (NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")

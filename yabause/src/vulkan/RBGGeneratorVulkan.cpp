@@ -39,9 +39,18 @@ extern "C"
 #include "VulkanTools.h"
 #include <vulkan/vulkan.hpp>
 
+// What the shader reads: the shared struct plus the VRAM banks (bit b = bank b)
+// the screen may read pattern names and character data from. The OpenGL shader
+// mirrors the shared struct, so they can't be added there.
+struct RotationParameter : vdp2rotationparameter_struct
+{
+  u32 nt_bank_mask;
+  u32 cg_bank_mask;
+};
+
 // The VRAM banks a rotation screen may read depend on the layer, not on the
 // rotation parameter. RBG1 is rgb_type 0x04.
-static void rbgApplyLayerBankMasks(int rgb_type, vdp2rotationparameter_struct *a, vdp2rotationparameter_struct *b)
+static void rbgApplyLayerBankMasks(int rgb_type, RotationParameter *a, RotationParameter *b)
 {
   Vdp2RotBankMasks(fixVdp2Regs->RAMCTL, fixVdp2Regs->BGON, rgb_type == 0x04, &a->nt_bank_mask, &a->cg_bank_mask);
   b->nt_bank_mask = a->nt_bank_mask;
@@ -1429,7 +1438,7 @@ int RBGGeneratorVulkan::init(VIDVulkan *vulkan, int width, int height)
   ssbo_vram_.buf = vk::Buffer(u);
   ssbo_vram_.mem = vk::DeviceMemory(m);
 
-  struct_size_ = sizeof(vdp2rotationparameter_struct);
+  struct_size_ = sizeof(RotationParameter);
 
   allocatedSize = getAllainedSize(struct_size_) * 2;
   vulkan->createBuffer(allocatedSize,
@@ -3302,13 +3311,13 @@ void RBGGeneratorVulkan::update(VIDVulkan::RBGDrawInfo *rbg, const vdp2rotationp
     d.unmapMemory(ssbo_cram_.mem);
   }
 
-  int asize = getAllainedSize(sizeof(vdp2rotationparameter_struct));
+  int asize = getAllainedSize(sizeof(RotationParameter));
   data = d.mapMemory(ssbo_paraA_.mem, 0, asize*2);
-  vdp2rotationparameter_struct upA = paraa;
-  vdp2rotationparameter_struct upB = parab;
+  RotationParameter upA = {paraa};
+  RotationParameter upB = {parab};
   rbgApplyLayerBankMasks(rbg->rgb_type, &upA, &upB);
-  memcpy(data, &upA, sizeof(vdp2rotationparameter_struct) );
-  memcpy(((char*)data + sizeof(vdp2rotationparameter_struct)), &upB, sizeof(vdp2rotationparameter_struct));
+  memcpy(data, &upA, sizeof(RotationParameter));
+  memcpy(((char*)data + sizeof(RotationParameter)), &upB, sizeof(RotationParameter));
   d.unmapMemory(ssbo_paraA_.mem);
 
   rbgUniformParam->hres_scale = 1.0 / rbg->rotate_mval_h;
