@@ -342,6 +342,8 @@ protected:
   VkDeviceMemory writeDeviceImageMemory = VK_NULL_HANDLE;
   VkImage writeImage = VK_NULL_HANDLE;
   VkDeviceMemory writeImageMemory = VK_NULL_HANDLE;
+  VkBuffer writeBuffer = VK_NULL_HANDLE;
+  VkDeviceMemory writeBufferMemory = VK_NULL_HANDLE;
   int writeWidth = -1;
   int writeHeight = -1;
 

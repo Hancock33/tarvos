@@ -211,6 +211,10 @@ Vdp1Renderer::~Vdp1Renderer() {
     vkDestroyImage(device, writeImage, nullptr);
     vkFreeMemory(device, writeImageMemory, nullptr);
   }
+  if (writeBuffer) {
+    vkDestroyBuffer(device, writeBuffer, nullptr);
+    vkFreeMemory(device, writeBufferMemory, nullptr);
+  }
 
   // Free CPU buffers
   if (cpuWriteBuffer) {
@@ -1483,6 +1487,18 @@ void Vdp1Renderer::drawEnd(void) {
           VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
           0, 0, nullptr, 0, nullptr, 1, &imageMemoryBarrier);
 #endif
+
+        // The next draws read this image in the shader (half transparency,
+        // shadow), so everything drawn so far has to land in it first. This
+        // also takes it from the layout the render pass ends in back to the
+        // one it starts with.
+        vks::tools::insertImageMemoryBarrier(
+            cb, offscreenPass.color[drawframe].image, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+            VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+            VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
 
         vkCmdBeginRenderPass(cb, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
         VkViewport viewport =
@@ -5340,6 +5356,10 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
     if (writeImageMemory != VK_NULL_HANDLE) {
       vkFreeMemory(device, writeImageMemory, nullptr);
     }
+    if (writeBuffer != VK_NULL_HANDLE) {
+      vkDestroyBuffer(device, writeBuffer, nullptr);
+      vkFreeMemory(device, writeBufferMemory, nullptr);
+    }
 #if 0
     if (dstDeviceImage != VK_NULL_HANDLE) {
       vkDestroyImage(device, dstDeviceImage, nullptr);
@@ -5384,7 +5404,12 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
 #endif
 
     {
-      // Create the linear tiled destination image to copy to and to read the memory from
+      // Drivers don't have to support blitting from a linear image, so upload
+      // through a buffer into a normal image and blit from that
+      vulkan->createBuffer((VkDeviceSize)writeWidth * writeHeight * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+                           VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+                           writeBuffer, writeBufferMemory);
+
       VkImageCreateInfo imageCreateCI(vks::initializers::imageCreateInfo());
       imageCreateCI.imageType = VK_IMAGE_TYPE_2D;
       // Note that vkCmdBlitImage (if supported) will also do format conversions if the swapchain color format would
@@ -5397,8 +5422,8 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
       imageCreateCI.mipLevels = 1;
       imageCreateCI.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
       imageCreateCI.samples = VK_SAMPLE_COUNT_1_BIT;
-      imageCreateCI.tiling = VK_IMAGE_TILING_LINEAR;
-      imageCreateCI.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+      imageCreateCI.tiling = VK_IMAGE_TILING_OPTIMAL;
+      imageCreateCI.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 
       // Create the image
       VK_CHECK_RESULT(vkCreateImage(device, &imageCreateCI, nullptr, &writeImage));
@@ -5408,23 +5433,15 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
       VkMemoryAllocateInfo memAllocInfo(vks::initializers::memoryAllocateInfo());
       vkGetImageMemoryRequirements(vulkan->getDevice(), writeImage, &memRequirements);
       memAllocInfo.allocationSize = memRequirements.size;
-      // Memory must be host visible to copy from
       memAllocInfo.memoryTypeIndex = vulkan->findMemoryType(
-          memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+          memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
       VK_CHECK_RESULT(vkAllocateMemory(device, &memAllocInfo, nullptr, &writeImageMemory));
       VK_CHECK_RESULT(vkBindImageMemory(device, writeImage, writeImageMemory, 0));
     }
   }
 
-  // Get layout of the image (including row pitch)
-  VkImageSubresource subResource{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0};
-  VkSubresourceLayout subResourceLayout;
-  vkGetImageSubresourceLayout(device, writeImage, &subResource, &subResourceLayout);
-
-  // Map image memory so we can start copying from it
   uint32_t *data;
-  vkMapMemory(device, writeImageMemory, 0, VK_WHOLE_SIZE, 0, (void **)&data);
-  data += subResourceLayout.offset;
+  vkMapMemory(device, writeBufferMemory, 0, VK_WHOLE_SIZE, 0, (void **)&data);
 
   for (int v = 0; v < writeHeight; v++) {
     for (int u = 0; u < writeWidth; u++) {
@@ -5435,7 +5452,7 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
     }
   }
 
-  vkUnmapMemory(device, writeImageMemory);
+  vkUnmapMemory(device, writeBufferMemory);
 
   VkCommandBufferAllocateInfo cmdBufAllocateInfo =
       vks::initializers::commandBufferAllocateInfo(_command_pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1);
@@ -5486,9 +5503,21 @@ void Vdp1Renderer::blitCpuWrittenFramebuffer(int target) {
     offscreenPass.color[target].layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
   }
 
-  // Transition swapchain image from present to transfer source layout
-  vks::tools::insertImageMemoryBarrier(cmdBuffer, writeImage, VK_ACCESS_MEMORY_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-                                       VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+  // Upload the pixels. The fence wait below means no earlier blit still reads
+  // the image, so its old contents can go.
+  vks::tools::insertImageMemoryBarrier(cmdBuffer, writeImage, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                                       VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                       VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                                       VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
+
+  VkBufferImageCopy uploadRegion{};
+  uploadRegion.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+  uploadRegion.imageSubresource.layerCount = 1;
+  uploadRegion.imageExtent = {(uint32_t)writeWidth, (uint32_t)writeHeight, 1};
+  vkCmdCopyBufferToImage(cmdBuffer, writeBuffer, writeImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &uploadRegion);
+
+  vks::tools::insertImageMemoryBarrier(cmdBuffer, writeImage, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                                        VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
                                        VkImageSubresourceRange{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1});
 
