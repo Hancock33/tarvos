@@ -2231,7 +2231,7 @@ MAC_L.FINISH:
 // MACW   ans = 32bit -> 64 bit MUL
 //        (MACH << 32 + MACL)  + ans 
 //-------------------------------------------------------------
-opdesc MAC_W, (47*4),0,4,0xff,0xff,0xff
+opdesc MAC_W, (50*4),0,4,0xff,0xff,0xff
 opfunc MAC_W
 mov    w22, #0
 mov    w23, #0
@@ -2265,7 +2265,10 @@ STR_MACH w2
 MAC_W.L12:
   STR_MACL w1
   b MAC_W.FINISH
-MAC_W.L10:
+MAC_W.L10: // S clear: add to all 64 bits of MACH:MACL
+  ldp     w2, w1, [x19, 76]
+  orr     x1, x1, x2, lsl 32
+  add     x1, x1, w0, sxtw
   lsr     x0, x1, 32
   stp     w0, w1, [x19, 76]
 MAC_W.FINISH:
