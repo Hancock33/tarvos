@@ -331,7 +331,7 @@ const char prg_generate_rbg_base[] =
 "  specialfunction_in = (supplementdata >> 9) & 0x1u; \n"
 "  specialcolorfunction_in = (supplementdata >> 8) & 0x1u; \n";
 
-char prg_generate_rbg[ sizeof(prg_generate_rbg_base) + 64 ] = {};
+static char prg_generate_rbg[ sizeof(prg_generate_rbg_base) + 64 ] = {};
 
 const char prg_rbg_rpmd0_2w[] =
     "  paramid = 0; \n"
@@ -714,7 +714,7 @@ const char prg_generate_rbg_line_end[] =
     "  imageStore(outSurface,texel,vec4( float(cramindex&0xFFu)/255.0, float((cramindex>>8)&0xFFu)/255.0, float((line_color)&0xFFu)/255.0, alpha));\n"
     "}\n";
 
-const GLchar *a_prg_rbg_0_2w_bitmap[] = {
+static const GLchar *a_prg_rbg_0_2w_bitmap[] = {
     prg_generate_rbg,
     prg_rbg_rpmd0_2w,
     prg_rbg_xy,
@@ -722,7 +722,7 @@ const GLchar *a_prg_rbg_0_2w_bitmap[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_0_2w_p1_4bpp[] = {
+static const GLchar *a_prg_rbg_0_2w_p1_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd0_2w,
     prg_rbg_xy,
@@ -733,7 +733,7 @@ const GLchar *a_prg_rbg_0_2w_p1_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_0_2w_p2_4bpp[] = {
+static const GLchar *a_prg_rbg_0_2w_p2_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd0_2w,
     prg_rbg_xy,
@@ -744,7 +744,7 @@ const GLchar *a_prg_rbg_0_2w_p2_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_0_2w_p1_8bpp[] = {
+static const GLchar *a_prg_rbg_0_2w_p1_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd0_2w,
     prg_rbg_xy,
@@ -755,7 +755,7 @@ const GLchar *a_prg_rbg_0_2w_p1_8bpp[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_0_2w_p2_8bpp[] = {
+static const GLchar *a_prg_rbg_0_2w_p2_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd0_2w,
     prg_rbg_xy,
@@ -768,7 +768,7 @@ const GLchar *a_prg_rbg_0_2w_p2_8bpp[] = {
 
 //--------------------------------------------------
 // RPMD 1
-const GLchar *a_prg_rbg_1_2w_bitmap[] = {
+static const GLchar *a_prg_rbg_1_2w_bitmap[] = {
     prg_generate_rbg,
     prg_rbg_rpmd1_2w,
     prg_rbg_xy,
@@ -776,7 +776,7 @@ const GLchar *a_prg_rbg_1_2w_bitmap[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_1_2w_p1_4bpp[] = {
+static const GLchar *a_prg_rbg_1_2w_p1_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd1_2w,
     prg_rbg_xy,
@@ -787,7 +787,7 @@ const GLchar *a_prg_rbg_1_2w_p1_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_1_2w_p2_4bpp[] = {
+static const GLchar *a_prg_rbg_1_2w_p2_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd1_2w,
     prg_rbg_xy,
@@ -798,7 +798,7 @@ const GLchar *a_prg_rbg_1_2w_p2_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_1_2w_p1_8bpp[] = {
+static const GLchar *a_prg_rbg_1_2w_p1_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd1_2w,
     prg_rbg_xy,
@@ -809,7 +809,7 @@ const GLchar *a_prg_rbg_1_2w_p1_8bpp[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_1_2w_p2_8bpp[] = {
+static const GLchar *a_prg_rbg_1_2w_p2_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd1_2w,
     prg_rbg_xy,
@@ -822,7 +822,7 @@ const GLchar *a_prg_rbg_1_2w_p2_8bpp[] = {
 
 //--------------------------------------------------
 // RPMD 2
-const GLchar *a_prg_rbg_2_2w_bitmap[] = {
+static const GLchar *a_prg_rbg_2_2w_bitmap[] = {
     prg_generate_rbg,
     prg_rbg_rpmd2_2w,
     prg_rbg_xy,
@@ -830,7 +830,7 @@ const GLchar *a_prg_rbg_2_2w_bitmap[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_2_2w_p1_4bpp[] = {
+static const GLchar *a_prg_rbg_2_2w_p1_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd2_2w,
     prg_rbg_xy,
@@ -841,7 +841,7 @@ const GLchar *a_prg_rbg_2_2w_p1_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_2_2w_p2_4bpp[] = {
+static const GLchar *a_prg_rbg_2_2w_p2_4bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd2_2w,
     prg_rbg_xy,
@@ -852,7 +852,7 @@ const GLchar *a_prg_rbg_2_2w_p2_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_2_2w_p1_8bpp[] = {
+static const GLchar *a_prg_rbg_2_2w_p1_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd2_2w,
     prg_rbg_xy,
@@ -863,7 +863,7 @@ const GLchar *a_prg_rbg_2_2w_p1_8bpp[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_2_2w_p2_8bpp[] = {
+static const GLchar *a_prg_rbg_2_2w_p2_8bpp[] = {
     prg_generate_rbg,
     prg_rbg_rpmd2_2w,
     prg_rbg_xy,
@@ -876,7 +876,7 @@ const GLchar *a_prg_rbg_2_2w_p2_8bpp[] = {
 
 //--------------------------------------------------
 // RPMD 3
-const GLchar *a_prg_rbg_3_2w_bitmap[] = {
+static const GLchar *a_prg_rbg_3_2w_bitmap[] = {
     prg_generate_rbg,
     prg_get_param_mode03,
     prg_rbg_xy,
@@ -884,7 +884,7 @@ const GLchar *a_prg_rbg_3_2w_bitmap[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_3_2w_p1_4bpp[] = {
+static const GLchar *a_prg_rbg_3_2w_p1_4bpp[] = {
     prg_generate_rbg,
     prg_get_param_mode03,
     prg_rbg_xy,
@@ -895,7 +895,7 @@ const GLchar *a_prg_rbg_3_2w_p1_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_3_2w_p2_4bpp[] = {
+static const GLchar *a_prg_rbg_3_2w_p2_4bpp[] = {
     prg_generate_rbg,
     prg_get_param_mode03,
     prg_rbg_xy,
@@ -906,7 +906,7 @@ const GLchar *a_prg_rbg_3_2w_p2_4bpp[] = {
     prg_rbg_getcolor_4bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_3_2w_p1_8bpp[] = {
+static const GLchar *a_prg_rbg_3_2w_p1_8bpp[] = {
     prg_generate_rbg,
     prg_get_param_mode03,
     prg_rbg_xy,
@@ -917,7 +917,7 @@ const GLchar *a_prg_rbg_3_2w_p1_8bpp[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-const GLchar *a_prg_rbg_3_2w_p2_8bpp[] = {
+static const GLchar *a_prg_rbg_3_2w_p2_8bpp[] = {
     prg_generate_rbg,
     prg_get_param_mode03,
     prg_rbg_xy,
@@ -928,9 +928,9 @@ const GLchar *a_prg_rbg_3_2w_p2_8bpp[] = {
     prg_rbg_getcolor_8bpp,
     prg_generate_rbg_end};
 
-struct RBGUniform
+struct RBGUniformVulkan
 {
-  RBGUniform()
+  RBGUniformVulkan()
   {
     pagesize = 0;
     patternshift = 0;
@@ -1007,7 +1007,7 @@ using shaderc::SpvCompilationResult;
 RBGGeneratorVulkan::RBGGeneratorVulkan()
 {
 
-  rbgUniformParam = new RBGUniform();
+  rbgUniformParam = new RBGUniformVulkan();
 }
 
 RBGGeneratorVulkan::~RBGGeneratorVulkan()
@@ -1410,7 +1410,7 @@ int RBGGeneratorVulkan::init(VIDVulkan *vulkan, int width, int height)
   sampler.borderColor = vk::BorderColor::eFloatOpaqueWhite;
   this->sampler = d.createSampler(sampler);
 
-  int size = sizeof(RBGUniform);
+  int size = sizeof(RBGUniformVulkan);
   auto allocatedSize = getAllainedSize(size);
 
   VkBuffer u;

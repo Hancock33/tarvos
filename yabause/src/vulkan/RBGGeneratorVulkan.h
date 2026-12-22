@@ -36,7 +36,7 @@ extern "C" {
 
 #define MAX_RBG_RENDER 2
 
-struct RBGUniform;
+struct RBGUniformVulkan;
 
 class RBGGeneratorVulkan {
 public:
@@ -96,7 +96,7 @@ protected:
   int tex_width_ = 0;
   int tex_height_ = 0;
 
-  RBGUniform * rbgUniformParam;
+  RBGUniformVulkan * rbgUniformParam;
   int struct_size_;
 
   void * mapped_vram = nullptr;
