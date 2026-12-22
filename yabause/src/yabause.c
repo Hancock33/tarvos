@@ -1013,7 +1013,7 @@ void YabauseSetVideoFormat(int type) {
 #endif
    yabsys.OneFrameTime =
       type ? (yabsys.tickfreq / 50) : (yabsys.tickfreq * 10000 / 600000);
-   Vdp2Regs->TVSTAT = Vdp2Regs->TVSTAT | (type & 0x1);
+   Vdp2Regs->TVSTAT = (Vdp2Regs->TVSTAT & ~0x1) | (type & 0x1);
    ScspChangeVideoFormat(type);
    YabauseChangeTiming(yabsys.CurSH2FreqType);
    lastticks = YabauseGetTicks();
@@ -1123,7 +1123,7 @@ void YabauseSpeedySetup(void)
    // Set VDP2 registers to sane states
    memset(Vdp2Regs, 0, sizeof(Vdp2));
    Vdp2Regs->TVMD = 0x8000;
-   Vdp2Regs->TVSTAT = 0x020A;
+   Vdp2Regs->TVSTAT = 0x020A | (yabsys.IsPal & 0x1);
    Vdp2Regs->CYCA0L = 0x0F44;
    Vdp2Regs->CYCA0U = 0xFFFF;
    Vdp2Regs->CYCA1L = 0xFFFF;

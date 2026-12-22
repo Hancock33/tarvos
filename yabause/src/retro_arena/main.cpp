@@ -163,6 +163,7 @@ static SDL_GLContext glc;
 #if HAVE_VULKAN
 static bool g_use_vulkan = false; // chosen with --renderer
 #endif
+static bool g_pal = false; // chosen with --pal
 int g_EnagleFPS = 0;
 int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
@@ -300,7 +301,7 @@ int yabauseinit()
   yinit.buppath = buppath;
   yinit.mpegpath = mpegpath;
   yinit.cartpath = cartpath;
-  yinit.videoformattype = VIDEOFORMATTYPE_NTSC;
+  yinit.videoformattype = g_pal ? VIDEOFORMATTYPE_PAL : VIDEOFORMATTYPE_NTSC;
   yinit.frameskip = g_frame_skip;
   yinit.usethreads = 1;
   yinit.skip_load = 0;    
@@ -405,6 +406,7 @@ int main(int argc, char** argv)
       printf("  -R STRING  --renderer STRING             opengl (default) or vulkan\n");
       printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
       printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
+      printf("  -p         --pal                         run as a 50 Hz PAL console (default 60 Hz NTSC)\n");
       printf("  -v         --version\n");    
       exit(0);
     }
@@ -461,6 +463,9 @@ int main(int argc, char** argv)
     }
 		else if(( x == "-a2" || x == "--analog2") ) {
       inputmng->start_analog_[1] = true;
+    }
+		else if(( x == "-p" || x == "--pal") ) {
+      g_pal = true;
     }
 		else if(( x == "-v" || x == "--version") ) {
       printf("YabaSanshiro version %s(%s)\n",YAB_VERSION, GIT_SHA1 );
