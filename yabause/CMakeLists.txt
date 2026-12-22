@@ -20,7 +20,7 @@ LIST(APPEND CMAKE_MODULE_PATH
 set(YAB_PACKAGE yabause)
 set(YAB_VERSION_MAJOR 2)
 set(YAB_VERSION_MINOR 0)
-set(YAB_VERSION_PATCH 0)
+set(YAB_VERSION_PATCH 1)
 set(YAB_VERSION "${YAB_VERSION_MAJOR}.${YAB_VERSION_MINOR}.${YAB_VERSION_PATCH}")
 
 # Builds from a source tarball have no .git, so the hash can be given instead
