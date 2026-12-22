@@ -1165,7 +1165,14 @@ void Vdp2HBlankOUT(void) {
     Vdp2External.frame_render_flg = 0;
   }
 
-  if (Vdp2External.frame_render_flg == 0 && vdp1_clock>0 ){ // Delay if vdp1 ram was written
+  // Delay if vdp1 ram was written, but not for long once the game has asked for
+  // a frame change: its list is ready by then. Alien Trilogy types its text one
+  // letter at a time into both frame buffers without erasing them. While it kept
+  // writing to vdp1 ram the change slipped to the end of the frame, it missed
+  // the next one, and letters in only one of the buffers flickered.
+  const int max_change_delay = 20; // lines
+  if (Vdp2External.frame_render_flg == 0 &&
+      (vdp1_clock > 0 || (Vdp1External.manualchange == 1 && yabsys.LineCount >= max_change_delay))) {
     FrameProfileAdd("VOUT event");
     Vdp2External.frame_render_flg = 1;
 #if defined(YAB_ASYNC_RENDERING)
