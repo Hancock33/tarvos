@@ -161,7 +161,7 @@ static SDL_GLContext glc;
 #if HAVE_VULKAN
 static bool g_use_vulkan = false; // chosen with --renderer
 #endif
-static bool g_pal = false; // chosen with --pal
+static int g_video_format = VIDEOFORMATTYPE_NTSC; // chosen with --video or --pal
 int g_EnagleFPS = 0;
 int g_resolution_mode = 0;
 int g_rotate_resolution_mode = 0;
@@ -299,7 +299,7 @@ int yabauseinit()
   yinit.buppath = buppath;
   yinit.mpegpath = mpegpath;
   yinit.cartpath = cartpath;
-  yinit.videoformattype = g_pal ? VIDEOFORMATTYPE_PAL : VIDEOFORMATTYPE_NTSC;
+  yinit.videoformattype = g_video_format;
   yinit.frameskip = g_frame_skip;
   yinit.usethreads = 1;
   yinit.skip_load = 0;    
@@ -404,7 +404,8 @@ int main(int argc, char** argv)
       printf("  -R STRING  --renderer STRING             opengl (default) or vulkan\n");
       printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
       printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
-      printf("  -p         --pal                         run as a 50 Hz PAL console (default 60 Hz NTSC)\n");
+      printf("  -vf NAME   --video NAME                  ntsc (60 Hz, default), pal (50 Hz) or auto (from the disc's region)\n");
+      printf("  -p         --pal                         same as --video pal\n");
       printf("  -v         --version\n");    
       exit(0);
     }
@@ -463,7 +464,20 @@ int main(int argc, char** argv)
       inputmng->start_analog_[1] = true;
     }
 		else if(( x == "-p" || x == "--pal") ) {
-      g_pal = true;
+      g_video_format = VIDEOFORMATTYPE_PAL;
+    }
+		else if(( x == "-vf" || x == "--video") && (i+1<all_args.size() ) ) {
+      const string & name = all_args[i+1];
+      if( name == "auto" ){
+        g_video_format = VIDEOFORMATTYPE_AUTO;
+      }else if( name == "pal" ){
+        g_video_format = VIDEOFORMATTYPE_PAL;
+      }else if( name == "ntsc" ){
+        g_video_format = VIDEOFORMATTYPE_NTSC;
+      }else{
+        printf("Unknown video format %s, use auto, ntsc or pal\n", name.c_str());
+        return -1;
+      }
     }
 		else if(( x == "-v" || x == "--version") ) {
       printf("YabaSanshiro version %s(%s)\n",YAB_VERSION, GIT_SHA1 );
