@@ -94,7 +94,7 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
   for( const char * line : { "Sega Saturn emulator",
                              "Based on YabaSanshiro by devMiyax",
                              "and on Yabause by the Yabause team",
-                             "GNU GPL version 2, no warranty" } ){
+                             "GNU GPL version 3, no warranty" } ){
     (new Label(imageWindow, line, "sans", text_size))->setFixedHeight(text_size);
   }
 
