@@ -86,14 +86,17 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
 
   imageWindow = new Window(this, "About");
   imageWindow->setPosition(Vector2i(0, 0));
-  // Sized to take about half the width of the screen
+  // Sized to take a bit less than half the width of the screen. Labels need
+  // their height set: the layout gives them the same one for every font size.
   const int text_size = std::max(14, this->width() / 40);
-  imageWindow->setLayout(new GroupLayout(text_size));
-  new Label(imageWindow, "Tarvos", "sans-bold", text_size * 2);
-  new Label(imageWindow, "Sega Saturn emulator", "sans", text_size);
-  new Label(imageWindow, "Based on YabaSanshiro by devMiyax", "sans", text_size);
-  new Label(imageWindow, "and on Yabause by the Yabause team", "sans", text_size);
-  new Label(imageWindow, "GNU GPL version 2, no warranty", "sans", text_size);
+  imageWindow->setLayout(new GroupLayout(text_size, 6, text_size / 4));
+  (new Label(imageWindow, "Tarvos", "sans-bold", text_size * 2))->setFixedHeight(text_size * 2);
+  for( const char * line : { "Sega Saturn emulator",
+                             "Based on YabaSanshiro by devMiyax",
+                             "and on Yabause by the Yabause team",
+                             "GNU GPL version 2, no warranty" } ){
+    (new Label(imageWindow, line, "sans", text_size))->setFixedHeight(text_size);
+  }
 
   std::string title = "Tarvos "+ std::string(YAB_VERSION) +" Menu";
         window = new Window(this, title);
@@ -222,8 +225,11 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
         mFocus = player_configs_[0].player;
 
         performLayout();
-        // Only knows its size once the text is laid out
-        imageWindow->center();
+        // In the middle of the space to the right of the menu, which would
+        // cover the text on a small screen. Sizes are only known by now.
+        imageWindow->setPosition(Vector2i(
+          std::max(0, (window->width() + this->width() - imageWindow->width()) / 2),
+          std::max(0, (this->height() - imageWindow->height()) / 2)));
 }
 
 
