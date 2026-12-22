@@ -13,14 +13,6 @@
 #ifndef __NGSDL_OPENGL_INCLUDE_H__
 #define __NGSDL_OPENGL_INCLUDE_H__
 
-/*
-#ifdef NANOGUI_LINUX
-    #include <SDL2/SDL_opengl.h>
-    #include <SDL2/SDL_opengl_glext.h>
-#else
-    #include <SDL/SDL_opengl.h>
-#endif
-*/
 
 #define GL_GLEXT_PROTOTYPES 1
 #define GLX_GLXEXT_PROTOTYPES 1

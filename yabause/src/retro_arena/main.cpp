@@ -33,9 +33,9 @@ namespace fs = std::filesystem;
 #include <errno.h>
 #include <pthread.h>
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #define GL_GLEXT_PROTOTYPES 1
-#include <SDL2/SDL_opengles2.h>
+#include <SDL3/SDL_opengles2.h>
 
 
 extern "C" {
@@ -46,7 +46,6 @@ extern "C" {
 #include "vidsoft.h"
 #include "vidogl.h"
 #include "peripheral.h"
-#include "persdljoy.h"
 #include "m68kcore.h"
 #include "sh2core.h"
 #include "sh2int.h"
@@ -65,7 +64,7 @@ extern "C" {
 #include "Preference.h"
 
 #if HAVE_VULKAN
-#include <SDL2/SDL_vulkan.h>
+#include <SDL3/SDL_vulkan.h>
 #include "vulkan/VIDVulkanCInterface.h"
 #include "vulkan/VIDVulkan.h"
 #include "vulkan/Renderer.h"
@@ -117,7 +116,6 @@ SH2Interface_struct *SH2CoreList[] = {
 
 PerInterface_struct *PERCoreList[] = {
   &PERDummy,
-  &PERSDLJoy,
   nullptr
 };
 
@@ -489,18 +487,18 @@ int main(int argc, char** argv)
   } // saved here
 
 
-  if( SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO) != 0 ) {
+  if( !SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO) ) {
     printf("Fail to init SDL Bye! (%s)", SDL_GetError() );
     return -1;
   }
 
-  SDL_DisplayMode dsp;
-  if( SDL_GetCurrentDisplayMode(0,&dsp) != 0 ){
+  const SDL_DisplayMode * dsp = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
+  if( dsp == nullptr ){
     printf("Fail to SDL_GetCurrentDisplayMode Bye! (%s)", SDL_GetError() );
     return -1;
   }
 
-  SDL_ShowCursor(SDL_DISABLE);
+  SDL_HideCursor();
   //SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
   //SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
   //SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -524,13 +522,12 @@ int main(int argc, char** argv)
 		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,       1);
 		SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 
-  int width = dsp.w;
-  int height = dsp.h;
+  int width = dsp->w;
+  int height = dsp->h;
 #if HAVE_VULKAN
   if( g_use_vulkan ){
     if( isVulkanAvailable() ){
-      wnd = SDL_CreateWindow("Yaba Snashiro", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-          width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP);
+      wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN);
       if( wnd == nullptr ) printf("Can't create a Vulkan window (%s), using OpenGL\n", SDL_GetError());
     }else{
       printf("No Vulkan driver found, using OpenGL\n");
@@ -539,17 +536,16 @@ int main(int argc, char** argv)
   }
 #endif
   if( wnd == nullptr ){
-    wnd = SDL_CreateWindow("Yaba Snashiro", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_FULLSCREEN_DESKTOP);
+    wnd = SDL_CreateWindow("Yaba Snashiro", width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN);
   }
   if(wnd == nullptr ) {
     printf("Fail to SDL_CreateWindow Bye! (%s)", SDL_GetError() );
     return -1;
   }
-  dsp.refresh_rate = 60;
-  SDL_SetWindowDisplayMode(wnd,&dsp);
+  // Going full screen can finish later: wait, or the size is not the final one
+  SDL_SyncWindow(wnd);
   SDL_GetWindowSize(wnd,&width,&height);
-  SDL_SetWindowInputFocus(wnd);
+  SDL_RaiseWindow(wnd);
 #if HAVE_VULKAN
   Renderer * renderer = nullptr;
   if( g_use_vulkan ){
@@ -637,7 +633,7 @@ int main(int argc, char** argv)
     event_count = 0;
     while(SDL_PollEvent(&e)) {
       event_count++;
-      if(e.type == SDL_QUIT){
+      if(e.type == SDL_EVENT_QUIT){
 #if HAVE_VULKAN
         if( !g_use_vulkan )
 #endif
@@ -690,7 +686,7 @@ int main(int argc, char** argv)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
           }
 
-           SDL_ShowCursor(SDL_ENABLE);
+           SDL_ShowCursor();
           menu->setBackGroundImage( tmpfilename );
         }
       }
@@ -830,7 +826,7 @@ int main(int argc, char** argv)
 }
 
 void hideMenuScreen(){
-  SDL_ShowCursor(SDL_DISABLE);
+  SDL_HideCursor();
   menu_show = false;
   inputmng->setMenuLayer(nullptr);
 #if HAVE_VULKAN

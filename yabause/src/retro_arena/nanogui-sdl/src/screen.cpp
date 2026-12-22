@@ -110,12 +110,11 @@
   PFNGLBINDBUFFERBASEPROC glBindBufferBase;
 #endif
 #endif
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 /* nvgCreateGLES3 and friends are built once, in yabause's nanovg_osdcore.c */
 #define NANOVG_GL_NO_IMPLEMENTATION
 #include <nanovg/nanovg_gl.h>
 #if HAVE_VULKAN
-#include <SDL2/SDL_vulkan.h>
 /* The Vulkan backend is built once too, in nanovg_vulkan_osdcore.cpp. Its
    context exists only when Vulkan was chosen at startup. */
 NVGcontext * NanovgVulkanGetContext();
@@ -216,7 +215,7 @@ void Screen::onEvent(SDL_Event& event)
 
     switch( event.type )
     {
-    case SDL_MOUSEMOTION:
+    case SDL_EVENT_MOUSE_MOTION:
     {
       if (!mProcessEvents)
          return;
@@ -224,8 +223,8 @@ void Screen::onEvent(SDL_Event& event)
     }
     break;
 
-    case SDL_MOUSEBUTTONDOWN:
-    case SDL_MOUSEBUTTONUP:
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
     {
       if (!mProcessEvents)
         return;
@@ -235,18 +234,18 @@ void Screen::onEvent(SDL_Event& event)
     }
     break;
 
-    case SDL_KEYDOWN:
-    case SDL_KEYUP:
+    case SDL_EVENT_KEY_DOWN:
+    case SDL_EVENT_KEY_UP:
     {
       if (!mProcessEvents)
         return;
 
       SDL_Keymod mods = SDL_GetModState();
-      keyCallbackEvent(event.key.keysym.sym, event.key.keysym.scancode, event.key.state, mods);
+      keyCallbackEvent(event.key.key, event.key.scancode, event.key.down, mods);
     }
     break;
 
-    case SDL_TEXTINPUT:
+    case SDL_EVENT_TEXT_INPUT:
     {
       if (!mProcessEvents)
         return;
@@ -351,12 +350,12 @@ void Screen::drawWidgets()
     SDL_GetWindowSize( _window, &mSize[0], &mSize[1]);
 #if HAVE_VULKAN
     if (NanovgVulkanGetContext() != nullptr) {
-        SDL_Vulkan_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
+        SDL_GetWindowSizeInPixels(_window, &mFBSize[0], &mFBSize[1]);
     }
     else
 #endif
     {
-        SDL_GL_GetDrawableSize(_window, &mFBSize[0], &mFBSize[1]);
+        SDL_GetWindowSizeInPixels(_window, &mFBSize[0], &mFBSize[1]);
         glViewport(0, 0, mFBSize[0], mFBSize[1]);
     }
 
@@ -477,13 +476,13 @@ bool Screen::mouseButtonCallbackEvent(int button, int action, int modifiers) {
             }
         }
 
-        if (action == SDL_MOUSEBUTTONDOWN)
+        if (action == SDL_EVENT_MOUSE_BUTTON_DOWN)
             mMouseState |= 1 << button;
         else
             mMouseState &= ~(1 << button);
 
         auto dropWidget = findWidget(mMousePos);
-        if (mDragActive && action == SDL_MOUSEBUTTONUP &&
+        if (mDragActive && action == SDL_EVENT_MOUSE_BUTTON_UP &&
             dropWidget != mDragWidget)
             mDragWidget->mouseButtonEvent(
                 mMousePos - mDragWidget->parent()->absolutePosition(), button,
@@ -494,7 +493,7 @@ bool Screen::mouseButtonCallbackEvent(int button, int action, int modifiers) {
             glfwSetCursor(mGLFWWindow, mCursors[(int) mCursor]);
         }*/
 
-        if (action == SDL_MOUSEBUTTONDOWN && button == SDL_BUTTON_LEFT) {
+        if (action == SDL_EVENT_MOUSE_BUTTON_DOWN && button == SDL_BUTTON_LEFT) {
             mDragWidget = findWidget(mMousePos);
             if (mDragWidget == this)
                 mDragWidget = nullptr;
@@ -506,7 +505,7 @@ bool Screen::mouseButtonCallbackEvent(int button, int action, int modifiers) {
             mDragWidget = nullptr;
         }
 
-        return mouseButtonEvent(mMousePos, button, action == SDL_MOUSEBUTTONDOWN,
+        return mouseButtonEvent(mMousePos, button, action == SDL_EVENT_MOUSE_BUTTON_DOWN,
                                 mModifiers);
     } catch (const std::exception &e) {
         std::cerr << "Caught exception in event handler: " << e.what() << std::endl;

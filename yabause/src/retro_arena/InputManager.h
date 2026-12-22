@@ -21,7 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #ifndef _INPUTMANAGER_H_
 #define _INPUTMANAGER_H_
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <vector>
 #include <map>
 #include <memory>
@@ -37,7 +37,7 @@ using std::string;
 
 struct MenuInput {
 	uint32_t select_button_ = -1;
-	SDL_JoystickID select_device_ = -1;
+	int select_device_ = -1; // pad number
 };
 
 using pre_input_map = std::map<std::string, std::vector<int>>;
@@ -54,17 +54,20 @@ private:
 
 	void loadDefaultKBConfig();
 
-	std::map<SDL_JoystickID, SDL_Joystick*> mJoysticks;
-	std::map<SDL_JoystickID, std::unique_ptr<InputConfig>> mInputConfigs;
+	// Pads are keyed by a number of our own, from 0, because that is what the
+	// key map file stores. SDL's joystick IDs start at 1 and are never reused,
+	// so a pad that is plugged back in would no longer match its key map.
+	std::map<int, SDL_Joystick*> mJoysticks;
+	std::map<int, std::unique_ptr<InputConfig>> mInputConfigs;
 	std::unique_ptr<InputConfig> mKeyboardInputConfig;
 
-	std::map<SDL_JoystickID, std::vector<int>> mPrevAxisValues;
-	std::map<SDL_JoystickID, std::vector<uint8_t>> mHatValues;
+	std::map<int, std::vector<int>> mPrevAxisValues;
+	std::map<int, std::vector<uint8_t>> mHatValues;
 
 	bool initialized() const;
 
-	void addJoystickByDeviceIndex(int id);
-	void removeJoystickByJoystickID(SDL_JoystickID id);
+	void addJoystick(SDL_JoystickID id);
+	void removeJoystick(SDL_JoystickID id);
 	bool loadInputConfig(InputConfig* config); // returns true if successfully loaded, false if not (or didn't exist)
 	MenuScreen * menu_layer_ = nullptr;
 
@@ -118,8 +121,10 @@ public:
 	bool start_analog_[2] = { false, false };
 
 public:
-	static void genJoyString( string & out, SDL_JoystickID id, const string & name, const string & guid );
-	
+	static void genJoyString( string & out, int id, const string & name, const string & guid );
+	static void genJoyString( string & out, int id, SDL_Joystick * joy );
+	static string getJoyName( SDL_Joystick * joy );
+	static string getJoyGuid( SDL_Joystick * joy );
 };
 
 #endif

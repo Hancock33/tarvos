@@ -18,9 +18,9 @@ along with YabaSanshiro; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #define GL_GLEXT_PROTOTYPES 1
-#include <SDL2/SDL_opengles2.h>
+#include <SDL3/SDL_opengles2.h>
 #undef Success 
 #include "nanogui/screen.h"
 #include "nanovg.h"
@@ -62,7 +62,7 @@ public:
     Button *bCdTray = nullptr;
     bool is_cdtray_open_ = false;
 
-    std::map<SDL_JoystickID, SDL_Joystick*> joysticks_;
+    std::map<int, SDL_Joystick*> joysticks_;
 
     int imageid_ = 0;
     int imageid_tmp_ = 0;
@@ -120,7 +120,7 @@ public:
 
     int onRawInputEvent( InputManager & imp, const std::string & deviceguid, const std::string & type, int id, int value );
 
-    void setCurrentInputDevices( std::map<SDL_JoystickID, SDL_Joystick*> & joysticks );
+    void setCurrentInputDevices( std::map<int, SDL_Joystick*> & joysticks );
 
     std::stack<PreMenuInfo> menu_stack;
     void pushActiveMenu( Widget *active,  Widget * button );

@@ -70,11 +70,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 //#include "movie.h"
 #include "osdcore.h"
 #ifdef HAVE_LIBSDL
-#if defined(__APPLE__) || defined(GEKKO)
- #include <SDL2/SDL.h>
-#else
- #include "SDL.h"
-#endif
+#include <SDL3/SDL.h>
 #endif
 #if defined(_MSC_VER) || !defined(HAVE_SYS_TIME_H)
 #include <time.h>

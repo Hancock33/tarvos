@@ -102,8 +102,6 @@ elseif(CMAKE_SYSTEM MATCHES "Linux")
 #  else()
 #    list(APPEND NANOGUISDL_EXTRA_LIBS GL)
 #  endif()
-#  list(APPEND NANOGUISDL_EXTRA_LIBS Xxf86vm Xrandr Xinerama Xcursor Xi X11 pthread dl rt SDL2)
-#  list(APPEND NANOGUISDL_EXTRA_LIBS SDL2 GLESv2 EGL  )
   add_definitions(-DNANOGUI_LINUX)
 endif()
 
@@ -196,6 +194,7 @@ add_library(nanogui ${NANOGUISDL_LIBRARY_TYPE}
 )
 
 # Compile/link flags for NanoGUI
+target_link_libraries(nanogui SDL3::SDL3)
 set_property(TARGET nanogui APPEND PROPERTY COMPILE_DEFINITIONS "NANOGUI_BUILD ")
 
 if (NANOGUISDL_BUILD_SHARED)

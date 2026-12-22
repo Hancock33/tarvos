@@ -15,11 +15,7 @@
 #endif
 #include <nanogui/opengl.h>
 
-#ifdef NANOGUI_LINUX
-    #include <SDL2/SDL.h>
-#else
-    #include <SDL/SDL.h>
-#endif
+#include <SDL3/SDL.h>
 
 #include <map>
 #include <thread>
@@ -44,8 +40,7 @@ void init()
         setlocale(LC_NUMERIC, "C");
     #endif
 
-    int rc = SDL_Init(SDL_INIT_VIDEO);
-    if (rc != 0)
+    if (!SDL_Init(SDL_INIT_VIDEO))
       throw std::runtime_error("Unable to initialize SDL!");
 
     //glfwSetTime(0);
@@ -67,7 +62,7 @@ void mainloop()
 
                 SDL_Event user_event;
 
-                user_event.type = SDL_USEREVENT;
+                user_event.type = SDL_EVENT_USER;
                 user_event.user.code = 2;
                 user_event.user.data1 = NULL;
                 user_event.user.data2 = NULL;
@@ -106,10 +101,10 @@ void mainloop()
 
             /* Wait for mouse/keyboard or empty refresh events */
             //Handle events on queue
-            while( SDL_PollEvent( &e ) != 0 )
+            while( SDL_PollEvent( &e ) )
             {
                 //User requests quit
-                if( e.type == SDL_QUIT )
+                if( e.type == SDL_EVENT_QUIT )
                 {
                     __mainloop_active = false;
                 }

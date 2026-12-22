@@ -20,8 +20,8 @@ Niko Kauppi (Code maintenance)
 #include <cstdlib>
 #include <iostream>
 
-#include <SDL.h>
-#include <SDL_vulkan.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_vulkan.h>
 
 
 
@@ -41,7 +41,7 @@ void VulkanWindow::_UpdateOSWindow()
 void VulkanWindow::_InitOSSurface()
 {
 
-	if ( SDL_TRUE != SDL_Vulkan_CreateSurface( (SDL_Window*)window, _renderer->GetVulkanInstance(), &_surface ) ){
+	if ( !SDL_Vulkan_CreateSurface( (SDL_Window*)window, _renderer->GetVulkanInstance(), nullptr, &_surface ) ){
 		std::cerr << "Vulkan: SDL could not create the window surface: " << SDL_GetError() << std::endl;
 		std::exit( -1 );
 	}

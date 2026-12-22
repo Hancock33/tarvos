@@ -141,7 +141,7 @@ MenuScreen::MenuScreen( SDL_Window* pwindow, int rwidth, int rheight, const std:
         b0->setCallback([this]() { 
           MENU_LOG("Exit\n"); 
           SDL_Event quit = {};
-          quit.type = SDL_QUIT;
+          quit.type = SDL_EVENT_QUIT;
           SDL_PushEvent(&quit);
         });
 
@@ -498,7 +498,7 @@ void MenuScreen::showFileSelectDialog( Widget * parent, Widget * toback, const s
               event.user.code = 0;
               event.user.data1 = strdup( path.c_str() ); // freed by the main loop
               event.user.data2 = 0;
-              if( SDL_PushEvent(&event) != 1 ) free( event.user.data1 );
+              if( !SDL_PushEvent(&event) ) free( event.user.data1 );
               this->popActiveMenu();
               this->swindow->dispose();
               this->swindow = nullptr;
@@ -603,17 +603,14 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
   int selindex = -1;
   for( auto it = joysticks_.begin(); it != joysticks_.end() ; ++it ) {
     SDL_Joystick* joy = it->second;
-    SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
-    char guid[65];
-    SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
     string key_string;
-    InputManager::genJoyString( key_string, joyId, SDL_JoystickName(joy), guid );
+    InputManager::genJoyString( key_string, it->first, joy );
     if( selguid  == key_string ){
       selindex = index;
     }
     index++;
     items.push_back( key_string );
-    itemsShort.push_back(SDL_JoystickName(joy));
+    itemsShort.push_back(InputManager::getJoyName(joy));
   }  
   cb->setItems(itemsShort);
 
@@ -629,7 +626,7 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
   cb->setCallbackSelect([this, userid]( int idx ) {
       popActiveMenu();
 
-      SDL_JoystickID joyId = -1;
+      int joyId = -1;
       int itenindex = 0;
       std::string device_name = "Keyboard";
       string guid_only = "-1";
@@ -640,15 +637,13 @@ void MenuScreen::setupPlayerPsuhButton( int user_index, PopupButton *player, con
         for( auto it = joysticks_.begin(); it != joysticks_.end() ; ++it ) {
           if( itenindex == idx ){
             SDL_Joystick* joy = it->second;
-            joyId = SDL_JoystickInstanceID(joy);
-            char guid[65];
+            joyId = it->first;
             string joy_name_and_guid;
-            SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
-            InputManager::genJoyString( joy_name_and_guid, joyId, SDL_JoystickName(joy),  guid );
+            InputManager::genJoyString( joy_name_and_guid, joyId, joy );
             cuurent_deviceguid_ = joy_name_and_guid;
             MENU_LOG("cuurent_deviceguid_ = %s\n", cuurent_deviceguid_.c_str() );
-            device_name = SDL_JoystickName(joy);
-            guid_only = guid;
+            device_name = InputManager::getJoyName(joy);
+            guid_only = InputManager::getJoyGuid(joy);
             break;
           }
           itenindex++;
@@ -1017,7 +1012,7 @@ void MenuScreen::draw(NVGcontext *ctx){
   Screen::draw(ctx);
 }
 
-void MenuScreen::setCurrentInputDevices( std::map<SDL_JoystickID, SDL_Joystick*> & joysticks ){
+void MenuScreen::setCurrentInputDevices( std::map<int, SDL_Joystick*> & joysticks ){
 
   joysticks_ = joysticks;
   
@@ -1040,14 +1035,11 @@ void MenuScreen::setCurrentInputDevices( std::map<SDL_JoystickID, SDL_Joystick*>
 
   for( auto it = joysticks_.begin(); it != joysticks_.end() ; ++it ) {
       SDL_Joystick* joy = it->second;
-      SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
-      char guid[65];
-      SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
       string key_string;
-      InputManager::genJoyString( key_string, joyId, SDL_JoystickName(joy), guid );
+      InputManager::genJoyString( key_string, it->first, joy );
 
       items.push_back(key_string);
-      itemsShort.push_back(SDL_JoystickName(joy));
+      itemsShort.push_back(InputManager::getJoyName(joy));
   }  
   itemsShort.push_back("KeyBoard");
   items.push_back("-1_Keyboard_-1");

@@ -82,7 +82,15 @@ static const unsigned int SDL_HAT_VALUES_NUM = sizeof(SDL_HAT_VALUES) / sizeof(S
 namespace fs = std::filesystem;
 
 InputManager* InputManager::mInstance = nullptr;
-void genJoyString( string & out, SDL_JoystickID id, const string & name, const string & guid );
+// Pad number -> SDL joystick ID, 0 where the number is free
+static std::vector<SDL_JoystickID> pad_ids;
+
+static int padNumber( SDL_JoystickID id ){
+  for( size_t i = 0; i < pad_ids.size(); i++ ){
+    if( pad_ids[i] == id ) return (int)i;
+  }
+  return -1;
+}
 
 InputManager::InputManager()
 {
@@ -184,11 +192,42 @@ int setPlayerKeys( void * padbits, int user, int joyId, const json & player ){
     return 0;
 }
 
-void InputManager::genJoyString( string & out, SDL_JoystickID id, const string & name, const string & guid ){
+void InputManager::genJoyString( string & out, int id, const string & name, const string & guid ){
   std::stringstream ss;
   ss << id << "_" << name << "_" << guid;
   out = ss.str();
   //cout << out << endl;
+}
+
+string InputManager::getJoyName( SDL_Joystick * joy ){
+  const char * name = SDL_GetJoystickName(joy);
+  return name != nullptr ? name : "";
+}
+
+string InputManager::getJoyGuid( SDL_Joystick * joy ){
+  char guid[65];
+  SDL_GUIDToString(SDL_GetJoystickGUID(joy), guid, sizeof(guid));
+  return guid;
+}
+
+void InputManager::genJoyString( string & out, int id, SDL_Joystick * joy ){
+  genJoyString( out, id, getJoyName(joy), getJoyGuid(joy) );
+}
+
+// The number of the connected pad with this key map name, or -2
+static int findPad( const string & name ){
+  for( size_t i = 0; i < pad_ids.size(); i++ ){
+    SDL_Joystick * joy = pad_ids[i] ? SDL_GetJoystickFromID(pad_ids[i]) : nullptr;
+    if( joy == nullptr ) continue;
+    string joy_name_and_guid;
+    InputManager::genJoyString( joy_name_and_guid, (int)i, joy );
+    if( name == joy_name_and_guid ) return (int)i;
+  }
+  return -2;
+}
+
+static bool anyPads(){
+  return std::any_of( pad_ids.begin(), pad_ids.end(), []( SDL_JoystickID id ){ return id != 0; } );
 }
 
 int setDefalutSettings( void * padbits ){
@@ -199,14 +238,14 @@ int setDefalutSettings( void * padbits ){
     PerSetKey(SDLK_LEFT,PERPAD_LEFT, padbits);
     PerSetKey(SDLK_RIGHT,PERPAD_RIGHT, padbits);
     PerSetKey(SDLK_RETURN, PERPAD_START, padbits);
-    PerSetKey(SDLK_z,PERPAD_A, padbits);
-    PerSetKey(SDLK_x,PERPAD_B, padbits);
-    PerSetKey(SDLK_c,PERPAD_C, padbits);
-    PerSetKey(SDLK_a,PERPAD_X, padbits);
-    PerSetKey(SDLK_s,PERPAD_Y, padbits);
-    PerSetKey(SDLK_d,PERPAD_Z, padbits);
-    PerSetKey(SDLK_q,PERPAD_LEFT_TRIGGER, padbits);
-    PerSetKey(SDLK_e,PERPAD_RIGHT_TRIGGER, padbits); 
+    PerSetKey(SDLK_Z,PERPAD_A, padbits);
+    PerSetKey(SDLK_X,PERPAD_B, padbits);
+    PerSetKey(SDLK_C,PERPAD_C, padbits);
+    PerSetKey(SDLK_A,PERPAD_X, padbits);
+    PerSetKey(SDLK_S,PERPAD_Y, padbits);
+    PerSetKey(SDLK_D,PERPAD_Z, padbits);
+    PerSetKey(SDLK_Q,PERPAD_LEFT_TRIGGER, padbits);
+    PerSetKey(SDLK_E,PERPAD_RIGHT_TRIGGER, padbits); 
 
     return 0;
 }
@@ -216,7 +255,7 @@ int mapKeys( const json & configs ){
   int user = 0;
   PerPortReset();
 
-  if( SDL_NumJoysticks() == 0 ){
+  if( !anyPads() ){
 
     PADLOG("No joystick is found force to keyboard\n");
     padbits = PerPadAdd(&PORTDATA1);
@@ -243,7 +282,7 @@ int mapKeys( const json & configs ){
     if( !p1.is_null() ){
 
       string name_guid;
-      SDL_JoystickID u_joyId = p1["DeviceID"];
+      int u_joyId = p1["DeviceID"];
       string u_JoyName = p1["deviceName"];
       string u_JoyGuid = p1["deviceGUID"];
       InputManager::genJoyString( name_guid, u_joyId, u_JoyName, u_JoyGuid );
@@ -253,24 +292,8 @@ int mapKeys( const json & configs ){
         PADLOG("Player1: %s is selected\n",p1["deviceName"].get<std::string>().c_str() );
         joyId = -1;
       }else{
-        for( int i=0; i<SDL_NumJoysticks(); i++ ){
-          char cguid[65];
-          string joy_name_and_guid;
-          SDL_Joystick* joy = SDL_JoystickOpen(i);
-          if( joy != nullptr ){
-            SDL_JoystickID _joyId = SDL_JoystickInstanceID(joy);
-            SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), cguid, 65);
-            InputManager::genJoyString( joy_name_and_guid, _joyId, SDL_JoystickName(joy), cguid );
-            if( name_guid == joy_name_and_guid ){
-              PADLOG("Player1: %s(%d) is selected\n",joy_name_and_guid.c_str(), _joyId );            
-              joyId = _joyId;
-              break;
-            }
-            if (SDL_JoystickGetAttached(joy)) {
-              SDL_JoystickClose(joy);
-            }        
-          }
-        }
+        joyId = findPad( name_guid );
+        if( joyId != -2 ) PADLOG("Player1: %s(%d) is selected\n",name_guid.c_str(), joyId );
       }
       if( joyId != -2 ) {
         if( p1["padmode"].is_null() || p1["padmode"] == 0 ){
@@ -319,7 +342,7 @@ int mapKeys( const json & configs ){
     if( !p2.is_null() ){
 
       string name_guid;
-      SDL_JoystickID u_joyId = p2["DeviceID"];
+      int u_joyId = p2["DeviceID"];
       string u_JoyName = p2["deviceName"];
       string u_JoyGuid = p2["deviceGUID"];
       InputManager::genJoyString( name_guid, u_joyId, u_JoyName, u_JoyGuid );
@@ -329,24 +352,8 @@ int mapKeys( const json & configs ){
         PADLOG("Player2: %s is selected\n",p2["deviceName"].get<std::string>().c_str() );
         joyId = -1;
       }else{
-        for( int i=0; i<SDL_NumJoysticks(); i++ ){
-          char cguid[65];
-          string joy_name_and_guid;
-          SDL_Joystick* joy = SDL_JoystickOpen(i);
-          if( joy != nullptr ){
-            SDL_JoystickID _joyId = SDL_JoystickInstanceID(joy);
-            SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), cguid, 65);
-            InputManager::genJoyString( joy_name_and_guid, _joyId, SDL_JoystickName(joy), cguid );
-            if( name_guid == joy_name_and_guid ){
-              PADLOG("Player2: %s(%d) is selected\n",joy_name_and_guid.c_str(), _joyId );
-              joyId = _joyId;
-              break;
-            }
-            if (SDL_JoystickGetAttached(joy)) {
-              SDL_JoystickClose(joy);
-            }         
-          }
-        }
+        joyId = findPad( name_guid );
+        if( joyId != -2 ) PADLOG("Player2: %s(%d) is selected\n",name_guid.c_str(), joyId );
       }
       if( joyId != -2 ) {
         if( p2["padmode"].is_null() || p2["padmode"] == 0 ){
@@ -586,14 +593,16 @@ void InputManager::init( const std::string & fname )
     deinit();
 
   SDL_InitSubSystem(SDL_INIT_JOYSTICK);
-  SDL_JoystickEventState(SDL_ENABLE);
+  SDL_SetJoystickEventsEnabled(true);
 
   // first, open all currently present joysticks
-  int numJoysticks = SDL_NumJoysticks();
-  for(int i = 0; i < numJoysticks; i++)
+  int numJoysticks = 0;
+  SDL_JoystickID * ids = SDL_GetJoysticks(&numJoysticks);
+  for(int i = 0; ids != nullptr && i < numJoysticks; i++)
   {
-    addJoystickByDeviceIndex(i);
-  }  
+    addJoystick(ids[i]);
+  }
+  SDL_free(ids);
 
   json j;
   config_fname_ = fname;
@@ -646,17 +655,17 @@ void InputManager::init( const std::string & fname )
     if( j.find(player) == j.end() ) continue;
     const json & p = j[player];
     if( !p.contains("DeviceID") || !p.contains("deviceName") || !p.contains("deviceGUID") ) continue;
-    int device_index = p["DeviceID"].get<int>();
-    if( device_index < 0 || device_index >= SDL_NumJoysticks() ) continue;
+    const int pad = p["DeviceID"].get<int>();
+    if( mJoysticks.find(pad) == mJoysticks.end() ) continue;
     string key;
-    InputManager::genJoyString( key, device_index, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
+    InputManager::genJoyString( key, pad, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
     if( j.find(key) == j.end() ) continue;
     const json & dev = j[key];
     if( !dev.contains("select") ) continue;
     const json & sel = dev["select"];
     if( !sel.contains("type") || sel["type"] != "button" || !sel.contains("id") ) continue;
     MenuInput tmp;
-    tmp.select_device_ = SDL_JoystickGetDeviceInstanceID(device_index);
+    tmp.select_device_ = pad;
     tmp.select_button_ = sel["id"].get<int>();
     menu_inputs_.push_back(tmp);
   }
@@ -679,17 +688,16 @@ void InputManager::mapMenuInputsFromKeymap( const json & j )
     if( j.find(player) == j.end() ) continue;
     const json & p = j[player];
     if( !p.contains("DeviceID") || !p.contains("deviceName") || !p.contains("deviceGUID") ) continue;
-    int device_index = p["DeviceID"].get<int>();
-    if( device_index < 0 || device_index >= SDL_NumJoysticks() ) continue;
-    SDL_JoystickID joy_id = SDL_JoystickGetDeviceInstanceID(device_index);
-    auto cfg_it = mInputConfigs.find(joy_id);
+    const int pad = p["DeviceID"].get<int>();
+    if( mJoysticks.find(pad) == mJoysticks.end() ) continue;
+    auto cfg_it = mInputConfigs.find(pad);
     if( cfg_it == mInputConfigs.end() || cfg_it->second == nullptr ) continue;
     InputConfig * cfg = cfg_it->second.get();
     Input existing;
     if( cfg->getInputByName("up", &existing) ) continue; // loaded from input.cfg
 
     string key;
-    InputManager::genJoyString( key, device_index, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
+    InputManager::genJoyString( key, pad, p["deviceName"].get<string>(), p["deviceGUID"].get<string>() );
     if( j.find(key) == j.end() ) continue;
     const json & dev = j[key];
 
@@ -701,7 +709,7 @@ void InputManager::mapMenuInputsFromKeymap( const json & j )
       else if( type == "hat" ) t = TYPE_HAT;
       else if( type == "axis" ) t = TYPE_AXIS;
       else return false;
-      out = Input( joy_id, t, e["id"].get<int>(), value, true );
+      out = Input( pad, t, e["id"].get<int>(), value, true );
       return true;
     };
 
@@ -722,58 +730,57 @@ void InputManager::mapMenuInputsFromKeymap( const json & j )
   }
 }
 
-void InputManager::addJoystickByDeviceIndex(int id)
+void InputManager::addJoystick(SDL_JoystickID id)
 {
-  assert(id >= 0 && id < SDL_NumJoysticks());
-  
-  // open joystick & add to our list
-  SDL_Joystick* joy = SDL_JoystickOpen(id);
-  assert(joy);
-
-  // add it to our list so we can close it again later
-  SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
-
   // SDL also reports the pads present at start-up as added: keep the
   // InputConfig already set up for them instead of replacing it with an
   // empty one
-  if( mJoysticks.find(joyId) != mJoysticks.end() ){
-    SDL_JoystickClose(joy); // SDL_JoystickOpen took another reference
+  if( id == 0 || padNumber(id) >= 0 ) return;
+
+  // open joystick & add to our list so we can close it again later
+  SDL_Joystick* joy = SDL_OpenJoystick(id);
+  if( joy == nullptr ){
+    PADLOG("Can't open joystick: %s\n", SDL_GetError());
     return;
   }
 
-  mJoysticks[joyId] = joy;
+  // Take the lowest free number, so a pad plugged back in gets its old one
+  int pad = padNumber(0);
+  if( pad < 0 ){
+    pad = (int)pad_ids.size();
+    pad_ids.push_back(0);
+  }
+  pad_ids[pad] = id;
+  mJoysticks[pad] = joy;
 
-  PADLOG("New JoyID = %d id = %d\n",joyId, id);
-
-  char guid[65];
-  SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
+  PADLOG("New pad %d, joystick ID %u\n", pad, (unsigned)id);
 
   // create the InputConfig
-  mInputConfigs[joyId] = std::make_unique<InputConfig>(joyId, SDL_JoystickName(joy), guid);
-  loadInputConfig(mInputConfigs[joyId].get());
+  mInputConfigs[pad] = std::make_unique<InputConfig>(pad, getJoyName(joy), getJoyGuid(joy));
+  loadInputConfig(mInputConfigs[pad].get());
 
   // previous axis and hat values, all starting at 0 (SDL returns -1 on error)
-  mPrevAxisValues[joyId].assign( std::max(0, SDL_JoystickNumAxes(joy)), 0 );
-  mHatValues[joyId].assign( std::max(0, SDL_JoystickNumHats(joy)), 0 );
+  mPrevAxisValues[pad].assign( std::max(0, SDL_GetNumJoystickAxes(joy)), 0 );
+  mHatValues[pad].assign( std::max(0, SDL_GetNumJoystickHats(joy)), 0 );
 }
 
-void InputManager::removeJoystickByJoystickID(SDL_JoystickID joyId)
+void InputManager::removeJoystick(SDL_JoystickID id)
 {
-  assert(joyId != -1);
+  const int pad = id != 0 ? padNumber(id) : -1;
+  if( pad < 0 ) return;
 
-  mPrevAxisValues.erase(joyId);
-  mHatValues.erase(joyId);
-  mInputConfigs.erase(joyId);
+  mPrevAxisValues.erase(pad);
+  mHatValues.erase(pad);
+  mInputConfigs.erase(pad);
 
   // close the joystick
-  auto joyIt = mJoysticks.find(joyId);
+  auto joyIt = mJoysticks.find(pad);
   if(joyIt != mJoysticks.end())
   {
-    SDL_JoystickClose(joyIt->second);
+    SDL_CloseJoystick(joyIt->second);
     mJoysticks.erase(joyIt);
-  }else{
-//    LOG(LogError) << "Could not find joystick to close (instance ID: " << joyId << ")";
   }
+  pad_ids[pad] = 0;
 }
 
 void InputManager::deinit()
@@ -783,16 +790,17 @@ void InputManager::deinit()
 
   for(auto iter = mJoysticks.begin(); iter != mJoysticks.end(); iter++)
   {
-    SDL_JoystickClose(iter->second);
+    SDL_CloseJoystick(iter->second);
   }
   mJoysticks.clear();
+  pad_ids.clear();
 
   mInputConfigs.clear();
   mPrevAxisValues.clear();
   mHatValues.clear();
   mKeyboardInputConfig.reset();
 
-  SDL_JoystickEventState(SDL_DISABLE);
+  SDL_SetJoystickEventsEnabled(false);
   SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
 }
 
@@ -800,12 +808,12 @@ void InputManager::deinit()
 
 
 int InputManager::getNumJoysticks() { return mJoysticks.size(); }
-int InputManager::getButtonCountByDevice(SDL_JoystickID id)
+int InputManager::getButtonCountByDevice(int id)
 {
   if(id == DEVICE_KEYBOARD)
     return 120; //it's a lot, okay.
   else
-    return SDL_JoystickNumButtons(mJoysticks[id]);
+    return SDL_GetNumJoystickButtons(mJoysticks[id]);
 }
 
 InputConfig* InputManager::getInputConfigByDevice(int device)
@@ -832,20 +840,18 @@ int InputManager::handleJoyEventsMenu(void) {
   for( auto it = mJoysticks.begin(); it != mJoysticks.end() ; ++it ) {
     
     SDL_Joystick* joy = it->second;
-    SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
-    char guid[65];
+    const int joyId = it->first;
     string joy_name_and_guid;
-    SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(joy), guid, 65);
-    InputManager::genJoyString( joy_name_and_guid, joyId, SDL_JoystickName(joy), guid );
+    InputManager::genJoyString( joy_name_and_guid, joyId, joy );
 
     auto pre_info = joymap_.find(joy_name_and_guid);
     if( pre_info == joymap_.end() ){
-      joymap_[joy_name_and_guid].assign( std::max(0, SDL_JoystickNumAxes(joy)), 0x7FFFFFFF );
+      joymap_[joy_name_and_guid].assign( std::max(0, SDL_GetNumJoystickAxes(joy)), 0x7FFFFFFF );
     }
      
-    for ( i = 0; i < SDL_JoystickNumAxes( joy ); i++ )
+    for ( i = 0; i < SDL_GetNumJoystickAxes( joy ); i++ )
     {
-      cur = SDL_JoystickGetAxis( joy, i );
+      cur = SDL_GetJoystickAxis( joy, i );
 
       if( cur < -SDL_MEDIUM_AXIS_VALUE ){
         cur = -1;
@@ -864,9 +870,9 @@ int InputManager::handleJoyEventsMenu(void) {
         menu_layer_->onRawInputEvent(*this, joy_name_and_guid.c_str(), "axis", i, cur);
       }
     }
-    for ( i = 0; i < SDL_JoystickNumHats( joy ); i++ )
+    for ( i = 0; i < SDL_GetNumJoystickHats( joy ); i++ )
     {
-      newHatState = SDL_JoystickGetHat( joy, i );
+      newHatState = SDL_GetJoystickHat( joy, i );
       oldHatState = mHatValues[ joyId ][ i ];
 
       for ( j = 0 ; j < SDL_HAT_VALUES_NUM; j++ )
@@ -905,7 +911,7 @@ int InputManager::handleJoyEvents(void) {
   int hatValue;
   
   // update joysticks states
-  SDL_JoystickUpdate();
+  SDL_UpdateJoysticks();
 
   if(this->menu_layer_) {
     return handleJoyEventsMenu();
@@ -915,12 +921,12 @@ int InputManager::handleJoyEvents(void) {
   for( auto it = mJoysticks.begin(); it != mJoysticks.end() ; ++it ) {
     
     SDL_Joystick* joy = it->second;
-    SDL_JoystickID joyId = SDL_JoystickInstanceID(joy);
+    const int joyId = it->first;
 
     // check axis
-    for ( i = 0; i < SDL_JoystickNumAxes( joy ); i++ )
+    for ( i = 0; i < SDL_GetNumJoystickAxes( joy ); i++ )
     {
-      cur = SDL_JoystickGetAxis( joy, i );
+      cur = SDL_GetJoystickAxis( joy, i );
      
       PerAxisValue((joyId << 18) | SDL_MEDIUM_AXIS_VALUE | i, (u8)(((int)cur+32768) >> 8));
 
@@ -945,9 +951,9 @@ int InputManager::handleJoyEvents(void) {
     }
     
     // check buttons
-    for ( i = 0; i < SDL_JoystickNumButtons( joy ); i++ )
+    for ( i = 0; i < SDL_GetNumJoystickButtons( joy ); i++ )
     {
-      buttonState = SDL_JoystickGetButton( joy, i );
+      buttonState = SDL_GetJoystickButton( joy, i );
       
       if ( buttonState == SDL_BUTTON_PRESSED )
       {
@@ -962,9 +968,9 @@ int InputManager::handleJoyEvents(void) {
     }
 
     // check hats
-    for ( i = 0; i < SDL_JoystickNumHats( joy ); i++ )
+    for ( i = 0; i < SDL_GetNumJoystickHats( joy ); i++ )
     {
-      newHatState = SDL_JoystickGetHat( joy, i );
+      newHatState = SDL_GetJoystickHat( joy, i );
       oldHatState = mHatValues[ joyId ][ i ];
 
       for ( j = 0 ; j < SDL_HAT_VALUES_NUM; j++ )
@@ -1006,12 +1012,14 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
   std::vector<std::string> evstr;
   switch(ev.type)
   {
-  case SDL_JOYAXISMOTION:{
-    InputConfig* cfg = getInputConfigByDevice(ev.jaxis.which);
-    if( cfg == nullptr ) return false; // pad already removed
+  case SDL_EVENT_JOYSTICK_AXIS_MOTION:{
+    const int pad = padNumber(ev.jaxis.which);
+    if( pad < 0 ) return false; // pad already removed
+    InputConfig* cfg = getInputConfigByDevice(pad);
+    if( cfg == nullptr ) return false;
     //if it switched boundaries
     bool causedEvent = false;
-    if((abs(ev.jaxis.value) > DEADZONE) != (abs(mPrevAxisValues[ev.jaxis.which][ev.jaxis.axis]) > DEADZONE)) {
+    if((abs(ev.jaxis.value) > DEADZONE) != (abs(mPrevAxisValues[pad][ev.jaxis.axis]) > DEADZONE)) {
       int normValue;
       if(abs(ev.jaxis.value) <= DEADZONE)
         normValue = 0;
@@ -1020,46 +1028,40 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
           normValue = 1;
         else
           normValue = -1;
-      //window->input(getInputConfigByDevice(ev.jaxis.which), Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
-      evstr = cfg->getMappedTo(Input(ev.jaxis.which, TYPE_AXIS, ev.jaxis.axis, normValue, false));
+      //window->input(getInputConfigByDevice(pad), Input(pad, TYPE_AXIS, ev.jaxis.axis, normValue, false));
+      evstr = cfg->getMappedTo(Input(pad, TYPE_AXIS, ev.jaxis.axis, normValue, false));
       if( evstr.size() > 0 ){
         menu_layer_->keyboardEvent(evstr[0],0,normValue,0);
       }
       causedEvent = true;
     }
-    mPrevAxisValues[ev.jaxis.which][ev.jaxis.axis] = ev.jaxis.value;
+    mPrevAxisValues[pad][ev.jaxis.axis] = ev.jaxis.value;
     return causedEvent;    
   }
-  case SDL_JOYBUTTONDOWN:
-  case SDL_JOYBUTTONUP:{
-      InputConfig* cfg = getInputConfigByDevice(ev.jbutton.which);
+  case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+  case SDL_EVENT_JOYSTICK_BUTTON_UP:{
+      const int pad = padNumber(ev.jbutton.which);
+      if( pad < 0 ) return false; // pad already removed
+      InputConfig* cfg = getInputConfigByDevice(pad);
       if( cfg == nullptr ) return false;
-      evstr = cfg->getMappedTo(Input(ev.jbutton.which, TYPE_BUTTON, ev.jbutton.button, ev.jbutton.state == SDL_PRESSED, false));
+      evstr = cfg->getMappedTo(Input(pad, TYPE_BUTTON, ev.jbutton.button, ev.jbutton.down, false));
       if( evstr.size() ) {
         // In the menu, pad B selects and pad A goes back.
         if( evstr[0] == "a" ) evstr[0] = "b";
         else if( evstr[0] == "b" ) evstr[0] = "a";
-        menu_layer_->keyboardEvent(evstr[0],0,ev.jbutton.state == SDL_PRESSED,0);
+        menu_layer_->keyboardEvent(evstr[0],0,ev.jbutton.down,0);
       }
       {
-        char guid[65];
         string joy_name_and_guid;
-        SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(mJoysticks[ev.jbutton.which]), guid, 65);
+        InputManager::genJoyString( joy_name_and_guid, pad, mJoysticks[pad] );
 
-        InputManager::genJoyString( 
-          joy_name_and_guid, 
-          SDL_JoystickInstanceID(mJoysticks[ev.jbutton.which]), 
-          SDL_JoystickName(mJoysticks[ev.jbutton.which]), 
-          guid 
-        );
-
-        if( SDL_JOYBUTTONDOWN == ev.type ){
+        if( SDL_EVENT_JOYSTICK_BUTTON_DOWN == ev.type ){
           if( menu_layer_->onRawInputEvent(*this,joy_name_and_guid.c_str(),"button",ev.jbutton.button,1) != -1 ){
             return true;
           }
         }
       }
-    if( SDL_JOYBUTTONUP == ev.type && 
+    if( SDL_EVENT_JOYSTICK_BUTTON_UP == ev.type && 
        ( evstr.size() > 0 && (evstr[0]=="b" || evstr[0]=="select") )  ){
       if( menu_layer_->onBackButtonPressed() == 0 ){
         SDL_Event event = {};
@@ -1073,21 +1075,23 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
       return true;
   }
   break;
-  case SDL_JOYHATMOTION:{
-      InputConfig* cfg = getInputConfigByDevice(ev.jhat.which);
+  case SDL_EVENT_JOYSTICK_HAT_MOTION:{
+      const int pad = padNumber(ev.jhat.which);
+      if( pad < 0 ) return false; // pad already removed
+      InputConfig* cfg = getInputConfigByDevice(pad);
       if( cfg == nullptr ) return false;
-      evstr = cfg->getMappedTo( Input(ev.jhat.which, TYPE_HAT, ev.jhat.hat, ev.jhat.value, false));
+      evstr = cfg->getMappedTo( Input(pad, TYPE_HAT, ev.jhat.hat, ev.jhat.value, false));
       if( evstr.size() != 0 ){
         menu_layer_->keyboardEvent(evstr[0],0, (ev.jhat.value != 0) ,0);
       }
       return true;
   }
   break;
-  case SDL_KEYDOWN:
+  case SDL_EVENT_KEY_DOWN:
     if(ev.key.repeat)
       return false;  
     
-    if(ev.key.keysym.sym == SDLK_ESCAPE){
+    if(ev.key.key == SDLK_ESCAPE){
       //if( menu_layer_->onBackButtonPressed() == 0 ){
         SDL_Event event = {};
         event.type = showmenu_;
@@ -1098,10 +1102,10 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
       //}
     }
 
-    menu_layer_->onRawInputEvent(*this,"-1_Keyboard_-1", "key",ev.key.keysym.sym,1);
+    menu_layer_->onRawInputEvent(*this,"-1_Keyboard_-1", "key",ev.key.key,1);
 
     if( mKeyboardInputConfig )  {
-      evstr = mKeyboardInputConfig->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.keysym.sym, 1, false));
+      evstr = mKeyboardInputConfig->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.key, 1, false));
       if( evstr.size() != 0 ){
         menu_layer_->keyboardEvent(evstr[0],0,1,0);
       }
@@ -1110,9 +1114,9 @@ bool InputManager::parseEventMenu(const SDL_Event& ev ){
       return false;
     }
     break;
-  case SDL_KEYUP:
+  case SDL_EVENT_KEY_UP:
     if( mKeyboardInputConfig )  {
-      evstr = mKeyboardInputConfig->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.keysym.sym, 0, false));
+      evstr = mKeyboardInputConfig->getMappedTo(Input(DEVICE_KEYBOARD, TYPE_KEY, ev.key.key, 0, false));
       if( evstr.size() != 0 ){
         menu_layer_->keyboardEvent(evstr[0],0,0,0);
       }
@@ -1133,10 +1137,11 @@ bool InputManager::parseEvent(const SDL_Event& ev)
   bool causedEvent = false;
   switch(ev.type)
   {
-  case SDL_JOYBUTTONUP:{
-    for( int i=0; i<menu_inputs_.size(); i++  ){
+  case SDL_EVENT_JOYSTICK_BUTTON_UP:{
+    const int pad = padNumber(ev.jbutton.which);
+    for( int i=0; pad >= 0 && i<menu_inputs_.size(); i++  ){
          if( ev.jbutton.button == menu_inputs_[i].select_button_ && 
-             ev.jbutton.which == menu_inputs_[i].select_device_ ){
+             pad == menu_inputs_[i].select_device_ ){
         SDL_Event event = {};
         event.type = showmenu_;
         event.user.code = 0;
@@ -1148,10 +1153,10 @@ bool InputManager::parseEvent(const SDL_Event& ev)
     }
     return true;
   }    
-  case SDL_KEYDOWN:
+  case SDL_EVENT_KEY_DOWN:
     if(ev.key.repeat)
       return false;
-    if(ev.key.keysym.sym == SDLK_ESCAPE)
+    if(ev.key.key == SDLK_ESCAPE)
     {
       SDL_Event event = {};
       event.type = showmenu_;
@@ -1161,19 +1166,19 @@ bool InputManager::parseEvent(const SDL_Event& ev)
       SDL_PushEvent(&event);
       return false;
     }
-    PerKeyDown( ev.key.keysym.sym | KEYBOARD_MASK );
-    //printf("PerKeyDown %d\n", ev.key.keysym.sym);
+    PerKeyDown( ev.key.key | KEYBOARD_MASK );
+    //printf("PerKeyDown %d\n", ev.key.key);
     return true;
-  case SDL_KEYUP:
-     PerKeyUp( ev.key.keysym.sym | KEYBOARD_MASK );
+  case SDL_EVENT_KEY_UP:
+     PerKeyUp( ev.key.key | KEYBOARD_MASK );
     return true;
-  case SDL_JOYDEVICEADDED:
-    addJoystickByDeviceIndex(ev.jdevice.which); // ev.jdevice.which is a device index
+  case SDL_EVENT_JOYSTICK_ADDED:
+    addJoystick(ev.jdevice.which);
     updateConfig(); // maps the new pad, menu controls included
     return true;
-  case SDL_JOYDEVICEREMOVED:
-    updateConfig();  
-    removeJoystickByJoystickID(ev.jdevice.which); // ev.jdevice.which is an SDL_JoystickID (instance ID)
+  case SDL_EVENT_JOYSTICK_REMOVED:
+    removeJoystick(ev.jdevice.which);
+    updateConfig(); // falls back to the keyboard when no pad is left
     return false;
   }
   return false;
@@ -1312,7 +1317,5 @@ std::string InputManager::getDeviceGUIDString(int deviceId)
     return "something went horribly wrong";
   }
 
-  char guid[65];
-  SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(it->second), guid, 65);
-  return std::string(guid);
+  return getJoyGuid(it->second);
 }
