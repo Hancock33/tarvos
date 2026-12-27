@@ -492,6 +492,8 @@ protected:
                         VkRenderPass targetRenderPass,
                         const VkViewport &viewport, const VkRect2D &scissor);
 
+  int getSpriteBlendLimit(int level);
+
   // issue #22 (T-008 population path): render every enabled VDP2 background
   // layer (NBG0-3 / RBG0) into its dedicated Vdp2GBuffer slice using the
   // gbufferOutput pipeline variant (color at location 0, packed attr at

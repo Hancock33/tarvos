@@ -1228,6 +1228,34 @@ VdpPipeline *VIDVulkan::getGBufferLayerPipelineAs(VdpPipeline *src,
   return gb;
 }
 
+// Returns the priority up to which sprites are blended with the own colour of
+// this level (see Vdp2SpriteNeedsLayerColor), or 0 if nothing has to be done.
+int VIDVulkan::getSpriteBlendLimit(int level) {
+  bool blended = false;
+  for (VdpPipeline *prg : layers[level]) {
+    if (prg->vertexSize == 0) continue;
+    if (prg->prgid != PG_NORMAL && prg->prgid != PG_VDP2_NORMAL_CRAM &&
+        prg->prgid != PG_VDP2_NOBLEND && prg->prgid != PG_VDP2_NOBLEND_CRAM) return 0;
+    if (prg->mosaic[0] != 1 || prg->mosaic[1] != 1) return 0;
+    if (prg->lineTexture != VK_NULL_HANDLE) return 0;
+    if ((prg->blendmode & VDP2_CC_BLUR) != 0) return 0;
+    if ((prg->blendmode & 0x03) == VDP2_CC_RATE) blended = true;
+  }
+  if (!blended) return 0;
+
+  // Sprites above the next level are blended with that one instead
+  int next = level + 1;
+  for (; next < (int)layers.size() && next < 8; next++) {
+    bool used = false;
+    for (VdpPipeline *prg : layers[next]) {
+      if (prg->vertexSize > 0) used = true;
+    }
+    if (used) break;
+  }
+  if (next > 8 || next >= (int)layers.size()) next = 8;
+  return Vdp2SpriteNeedsLayerColor(fixVdp2Regs, level, next) ? next : 0;
+}
+
 // issue #22 (T-008 population path): render each enabled VDP2 background layer
 // into its dedicated G-buffer slice. Called from Vdp2DrawEnd() BEFORE the main
 // render pass begins. Only the normal (non-mosaic, non-per-line) draw path is
@@ -2080,6 +2108,11 @@ void VIDVulkan::Vdp2DrawEnd(void) {
       // memcpy(data, &ubo, sizeof(ubo));
       // vkUnmapMemory(device, _uniformBufferMemory);
 
+      const int spriteLimit =
+          (drawVdp1Fb && _vdp2StepLimit < 0 && _vdp2IsolateLayer < 0 && !isDestinationAlpha &&
+           (Vdp1External.disptoggle & 0x01)) ? getSpriteBlendLimit(i) : 0;
+      vector<std::pair<VdpPipeline *, UniformBufferObject>> spriteLayers;
+
       fbRendered = false;
       for (uint32_t j = 0; j < layers[i].size(); j++) {
         if (layers[i][j]->vertexSize > 0) {
@@ -2306,8 +2339,41 @@ void VIDVulkan::Vdp2DrawEnd(void) {
                                  layers[i][j]->indexOffset, VK_INDEX_TYPE_UINT16);
 
             vkCmdDrawIndexed(commandBuffer, layers[i][j]->indexSize, 1, 0, 0, 0);
+
+            if (spriteLimit != 0) {
+              spriteLayers.push_back({layers[i][j], ubo});
+            }
           }
         }
+      }
+
+      // Draw the sprites up to the next layer on top of the own colour of this
+      // one. They go to the depth buffer first, so that the layer is only
+      // painted again where a sprite will cover it.
+      if (!spriteLayers.empty()) {
+        fbRender->draw(fixVdp2Regs, commandBuffer, i, spriteLimit, pre_rotate_mat, true);
+        for (auto &entry : spriteLayers) {
+          VdpPipeline *src = entry.first;
+          VdpPipeline *under = pipleLineFactory->getPipeline(src->prgid, this, this->tm, this->vm,
+                                                            src->getWinFlg(), false, true);
+          for (int s = 0; s < 32; s++) {
+            under->samplers[s] = src->samplers[s];
+          }
+          under->setUBO(&entry.second, sizeof(entry.second));
+          under->updateDescriptorSets();
+          vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, under->getPipelineLayout(),
+                                  0, 1, under->getDescriptorSet(), 0, nullptr);
+          vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, under->getGraphicsPipeline());
+          VkBuffer vertexBuffers[] = {vm->getVertexBuffer(src->vectexBlock)};
+          VkDeviceSize offsets[] = {src->vertexOffset};
+          vkCmdBindVertexBuffers(commandBuffer, 0, 1, vertexBuffers, offsets);
+          vkCmdBindIndexBuffer(commandBuffer, vm->getIndexBuffer(src->vectexBlock), src->indexOffset,
+                               VK_INDEX_TYPE_UINT16);
+          vkCmdDrawIndexed(commandBuffer, src->indexSize, 1, 0, 0, 0);
+          onFramePipelines.push_back(under);
+        }
+        fbRender->draw(fixVdp2Regs, commandBuffer, i, spriteLimit, pre_rotate_mat);
+        from = spriteLimit;
       }
       model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.1));
     }

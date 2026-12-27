@@ -45,7 +45,8 @@ public:
     TextureManager * tm,
     VertexManager * vm,
     uint32_t winflag,
-    bool gbufferOutput = false
+    bool gbufferOutput = false,
+    bool underSprite = false
   );
 
   void setRenderPath(VkRenderPass renderPass) {
@@ -65,7 +66,7 @@ protected:
 
   VkPipelineCache threadPipelineCache{ VK_NULL_HANDLE };
 
-  VdpPipeline * findInGarbage(YglPipelineId id, uint32_t winflg, bool gbufferOutput);
+  VdpPipeline * findInGarbage(YglPipelineId id, uint32_t winflg, bool gbufferOutput, bool underSprite);
   vector<VdpPipeline*> garbageCollction;
 
   VkRenderPass renderPass;

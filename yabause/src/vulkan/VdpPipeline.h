@@ -198,6 +198,11 @@ public:
   // existing alpha discard kills transparent texels, and discarded fragments
   // write neither attachment, leaving the attr clear value = 0 = transparent).
   bool gbufferOutput = false;
+
+  // Paints the layer without blending, and only where something closer is
+  // already in the depth buffer. Used to put the own colour of a layer behind
+  // blended sprites, see Vdp2SpriteNeedsLayerColor().
+  bool underSprite = false;
   int gbAttrPriority = 0;   // 0..31
   int gbAttrCcEnable = 0;   // 0 / 1
   int gbAttrCcRatio = 0;    // 0..0x3F

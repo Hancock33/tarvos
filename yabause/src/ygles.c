@@ -3994,6 +3994,100 @@ void YglSetClearColor(float r, float g, float b)
   _Ygl->clear_b = b;
 }
 
+// Returns the priority up to which sprites are blended with the own colour of
+// this level (see Vdp2SpriteNeedsLayerColor), or 0 if nothing has to be done.
+static int YglSpriteBlendLimit(int index)
+{
+  const YglLevel *level = &_Ygl->levels[index];
+  int blended = 0;
+  int next, j;
+
+  if (level->blendmode == 0 || (Vdp1External.disptoggle & 0x01) == 0)
+    return 0;
+
+  for (j = 0; j < (level->prgcurrent + 1); j++)
+  {
+    const YglProgram *prg = &level->prg[j];
+    if (prg->currentQuad == 0)
+      continue;
+    if (prg->prgid != PG_NORMAL && prg->prgid != PG_VDP2_NORMAL_CRAM)
+      return 0;
+    if ((prg->blendmode & VDP2_CC_BLUR) != 0)
+      return 0;
+    if ((prg->blendmode & 0x03) == VDP2_CC_RATE)
+      blended = 1;
+  }
+  if (!blended)
+    return 0;
+
+  // Sprites above the next level are blended with that one instead
+  for (next = index + 1; next < (int)_Ygl->depth && next < 8; next++)
+  {
+    for (j = 0; j < (_Ygl->levels[next].prgcurrent + 1); j++)
+    {
+      if (_Ygl->levels[next].prg[j].currentQuad != 0)
+        return Vdp2SpriteNeedsLayerColor(fixVdp2Regs, index, next) ? next : 0;
+    }
+  }
+  return Vdp2SpriteNeedsLayerColor(fixVdp2Regs, index, 8) ? 8 : 0;
+}
+
+// Draws the sprites from this level up to "next" on top of the own colour of
+// the level. The sprites go to the depth buffer first, so that the level is
+// only painted again where a sprite will cover it.
+static void YglRenderSpritesOnLevel(YglLevel *level, int index, int next, YglMatrix *mtx)
+{
+  int j;
+
+  glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+  YglRenderFrameBuffer(index, next);
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
+  glDepthMask(GL_FALSE);
+  glDepthFunc(GL_LESS);
+  glBindTexture(GL_TEXTURE_2D, YglTM->textureID_in[YglTM->current]);
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+
+  for (j = 0; j < (level->prgcurrent + 1); j++)
+  {
+    YglProgram *prg = &level->prg[j];
+    if (prg->currentQuad == 0)
+      continue;
+
+    glUseProgram(prg->prg);
+    if (prg->setupUniform)
+      prg->setupUniform((void *)prg);
+
+    glDisable(GL_BLEND);
+    if (prg->bwin0 != 0 || prg->bwin1 != 0)
+      YglSetupWindow(prg);
+
+    glUniformMatrix4fv(prg->mtxModelView, 1, GL_FALSE, (GLfloat *)&mtx->m[0][0]);
+    glVertexAttribPointer(prg->vertexp, 2, GL_FLOAT, GL_FALSE, 0, (GLvoid *)prg->quads);
+    glVertexAttribPointer(prg->texcoordp, 4, GL_FLOAT, GL_FALSE, 0, (GLvoid *)prg->textcoords);
+    glDrawArrays(GL_TRIANGLES, 0, prg->currentQuad / 2);
+
+    if (prg->bwin0 != 0 || prg->bwin1 != 0)
+      YglCleanUpWindow(prg);
+
+    if (prg->cleanupUniform)
+    {
+      prg->matrix = (GLfloat *)mtx->m;
+      prg->cleanupUniform((void *)prg);
+    }
+  }
+
+  glDepthFunc(GL_GEQUAL);
+  glDepthMask(GL_TRUE);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  YglRenderFrameBuffer(index, next);
+
+  glUseProgram(0);
+  glBindTexture(GL_TEXTURE_2D, YglTM->textureID_in[YglTM->current]);
+  glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+}
+
 void YglRender(void)
 {
   YglLevel *level;
@@ -4129,6 +4223,8 @@ void YglRender(void)
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
       }
 
+      const int spriteLimit = YglSpriteBlendLimit(i);
+
       glDisable(GL_STENCIL_TEST);
       for (j = 0; j < (level->prgcurrent + 1); j++)
       {
@@ -4220,7 +4316,8 @@ void YglRender(void)
             YglCleanUpWindow(&level->prg[j]);
           }
 
-          level->prg[j].currentQuad = 0;
+          if (spriteLimit == 0)
+            level->prg[j].currentQuad = 0;
         }
 
         if (level->prg[j].cleanupUniform)
@@ -4228,6 +4325,15 @@ void YglRender(void)
           level->prg[j].matrix = (GLfloat *)dmtx.m;
           level->prg[j].cleanupUniform((void *)&level->prg[j]);
         }
+      }
+      if (spriteLimit != 0)
+      {
+        YglMatrixMultiply(&dmtx, &mtx, &_Ygl->mtxModelView);
+        YglRenderSpritesOnLevel(level, i, spriteLimit, &dmtx);
+        from = spriteLimit;
+        cprg = -1;
+        for (j = 0; j < (level->prgcurrent + 1); j++)
+          level->prg[j].currentQuad = 0;
       }
       level->prgcurrent = 0;
       YglTranslatef(&mtx, 0.0f, 0.0f, 0.1f);

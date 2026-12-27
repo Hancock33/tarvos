@@ -115,12 +115,13 @@ VdpPipeline * VdpPipelineFactory::getPipeline(
   TextureManager * tm,
   VertexManager * vm,
   uint32_t winflag,
-  bool gbufferOutput
+  bool gbufferOutput,
+  bool underSprite
 ) {
 
   VdpPipeline * current = nullptr;
 
-  current = findInGarbage(id, winflag, gbufferOutput);
+  current = findInGarbage(id, winflag, gbufferOutput, underSprite);
   if (current != NULL) {
     return current;
   }
@@ -257,6 +258,7 @@ VdpPipeline * VdpPipelineFactory::getPipeline(
   // issue #22 T-004: enable GBuffer MRT output before the pipeline is built so
   // createGraphicsPipeline rewrites the fragment shader and disables blend.
   current->gbufferOutput = gbufferOutput;
+  current->underSprite = underSprite;
   current->createGraphicsPipeline();
   return current;
 }
@@ -282,13 +284,14 @@ void VdpPipelineFactory::garbage(VdpPipeline * p) {
   garbageCollction.push_back(p);
 }
 
-VdpPipeline * VdpPipelineFactory::findInGarbage(YglPipelineId id, uint32_t winflg, bool gbufferOutput) {
+VdpPipeline * VdpPipelineFactory::findInGarbage(YglPipelineId id, uint32_t winflg, bool gbufferOutput, bool underSprite) {
 
   VdpPipeline * p;
   int removeIndex = -1;
   for (int i = 0; i < garbageCollction.size(); i++) {
     if (garbageCollction[i]->prgid == id && garbageCollction[i]->getWinFlg() == winflg
-        && garbageCollction[i]->gbufferOutput == gbufferOutput) {
+        && garbageCollction[i]->gbufferOutput == gbufferOutput
+        && garbageCollction[i]->underSprite == underSprite) {
       p = garbageCollction[i];
       removeIndex = i;
       break;

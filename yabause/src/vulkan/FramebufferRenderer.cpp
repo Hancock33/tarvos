@@ -561,7 +561,7 @@ void FramebufferRenderer::drawWithDestAlphaMode(Vdp2 * fixVdp2Regs, VkCommandBuf
   }
 }
 
-void FramebufferRenderer::draw(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat ) {
+void FramebufferRenderer::draw(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat, bool depthOnly) {
 
   const VkDevice device = vulkan->getDevice();
 
@@ -611,7 +611,11 @@ void FramebufferRenderer::draw(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer
 
 
   int blend = 1;
-  if (blend && SPCCN) {
+  if (depthOnly) {
+    pgid = findShader(lineTexture != VK_NULL_HANDLE ? "hblank" : "no_color_col",
+      Vkprg_vdp2_drawfb_cram_no_color_col_f, DEPTH_ONLY);
+  }
+  else if (blend && SPCCN) {
     const int SPCCCS = (fixVdp2Regs->SPCTL >> 12) & 0x3;
     if (CCMD == 0) {  // Calculate Rate mode
       if (CCRTMD == 0) {  // Source Alpha Mode
@@ -1390,6 +1394,13 @@ VkPipeline FramebufferRenderer::compileShader(const char * code, const char * na
   pipelineInfo.subpass = 0;
   pipelineInfo.basePipelineHandle = VK_NULL_HANDLE; // Optional
   pipelineInfo.basePipelineIndex = -1; // Optional
+
+  VkPipelineColorBlendAttachmentState depthOnlyAttachment = {};
+  VkPipelineColorBlendStateCreateInfo depthOnlyBlending = colorBlendingNone;
+  if (c == DEPTH_ONLY) {
+    depthOnlyBlending.pAttachments = &depthOnlyAttachment;
+    pipelineInfo.pColorBlendState = &depthOnlyBlending;
+  }
 
   VkPipeline graphicsPipeline;;
   if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &graphicsPipeline) != VK_SUCCESS) {

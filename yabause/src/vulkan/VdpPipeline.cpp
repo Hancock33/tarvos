@@ -602,6 +602,11 @@ void VdpPipeline::createGraphicsPipeline() {
   VkPipelineColorBlendAttachmentState colorBlendAttachment = {};
   createColorAttachment(colorBlendAttachment);
 
+  if (underSprite) {
+    depthStencil.depthWriteEnable = VK_FALSE;
+    depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
+    colorBlendAttachment.blendEnable = VK_FALSE;
+  }
 
   VkPipelineColorBlendStateCreateInfo colorBlending = {};
   createColorBlending(colorBlending, colorBlendAttachment);

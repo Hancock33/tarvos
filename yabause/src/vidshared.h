@@ -1022,6 +1022,35 @@ int PixelIsSpecialPriority(int specialcode, int dot);
 
 void VDP2genVRamCyclePattern();
 
+// A blended sprite is mixed with the own colour of the layer below it, not
+// with what that layer became after its own blending (that needs EXCCEN).
+// The renderers paint from back to front, so they have to put that colour back
+// first. Returns nonzero if sprites with a priority from "from" up to, but not
+// including, "to" are blended that way.
+static INLINE int Vdp2SpriteNeedsLayerColor(const Vdp2 *regs, int from, int to)
+{
+  const u8 *prilist = (const u8 *)&regs->PRISA;
+  const int cond = (regs->SPCTL >> 12) & 0x3;
+  const int number = (regs->SPCTL >> 8) & 0x7;
+  int i;
+
+  if ((regs->CCCTL & 0x40) == 0) return 0;   // sprites are not blended
+  if ((regs->CCCTL & 0x8700) != 0) return 0; // BOKEN, EXCCEN, CCRTMD, CCMD
+  if ((regs->LNCLEN & 0x20) != 0) return 0;  // blended with the line colour
+  if ((regs->WCTLD & 0x2A00) != 0) return 0; // colour calculation window
+
+  for (i = 0; i < 8; i++)
+  {
+    const int pri = prilist[i] & 0x7;
+    if (pri == 0 || pri < from || pri >= to) continue;
+    if (cond == 0 && pri > number) continue;
+    if (cond == 1 && pri != number) continue;
+    if (cond == 2 && pri < number) continue;
+    return 1;
+  }
+  return 0;
+}
+
 #if defined (__cplusplus)
 }
 #endif

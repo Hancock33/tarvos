@@ -53,7 +53,8 @@ public:
     ADD,
     DST_ALPHA,
 	  WINDOW,
-    NONE
+    NONE,
+    DEPTH_ONLY
   };
 
   // Holds the packed window key; winmode is packed at bit 8 (see the two
@@ -102,7 +103,7 @@ public:
 
 
   void onStartFrame(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer, const  vk::Viewport & viewport, int resolutionMode);
-  void draw(Vdp2 * fixVdp2Reg, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat );
+  void draw(Vdp2 * fixVdp2Reg, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat, bool depthOnly = false);
   void drawWithDestAlphaMode(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat);
   void drawShadow(Vdp2 * fixVdp2Reg, VkCommandBuffer commandBuffer, int from, int to, const glm::mat4 & pre_rotate_mat);
   void drawSpriteWindow(Vdp2 * fixVdp2Regs, VkCommandBuffer commandBuffer, int from, int to);
