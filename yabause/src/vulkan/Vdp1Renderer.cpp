@@ -4400,7 +4400,11 @@ void Vdp1Renderer::readTexture(vdp1cmd_struct *cmd, YglSprite *sprite, CharTextu
           if ((colorindex & 0x8000) && (fixVdp2Regs->SPCTL & 0x20)) {
             *texture->textdata++ = VDP1COLOR(0, colorcl, priority, 0, 0, VDP1COLOR16TO24(colorindex));
           } else {
-            maskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &colorindex, &colorcl); // ToDo
+            // Types 0-7 have the color calculation ratio in the color bank.
+            // readPriority() already took it from there and cleared it.
+            if ((fixVdp2Regs->SPCTL & 0xF) >= 8) {
+              maskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &colorindex, &colorcl);
+            }
             *texture->textdata++ = VDP1COLOR(1, colorcl, priority, 0, sprite_window, colorindex);
           }
         }

@@ -541,7 +541,6 @@ static u32 FASTCALL Vdp1ReadPolygonColor(vdp1cmd_struct *cmd)
         color = VDP1COLOR(0, colorcl, priority, 0, VDP1COLOR16TO24(dot));
       }
       else {
-        Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &dot, &colorcl);
         color = VDP1COLOR(1, colorcl, priority, 0, dot);
       }
     }
@@ -866,9 +865,13 @@ static void FASTCALL Vdp1ReadTexture(vdp1cmd_struct *cmd, YglSprite *sprite, Ygl
           if ((colorindex & 0x8000) && (fixVdp2Regs->SPCTL & 0x20)) {
             *texture->textdata++ = VDP1COLOR(0, colorcl, priority, 0, VDP1COLOR16TO24(colorindex));
           } else {
-            u16 pixel = (u16)colorindex;
-            Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &pixel, &colorcl);
-            colorindex = (colorindex & ~0xFFFF) | pixel;
+            // Types 0-7 have the color calculation ratio in the color bank.
+            // Vdp1ReadPriority() already took it from there and cleared it.
+            if ((fixVdp2Regs->SPCTL & 0xF) >= 8) {
+              u16 pixel = (u16)colorindex;
+              Vdp1MaskSpritePixel(fixVdp2Regs->SPCTL & 0xF, &pixel, &colorcl);
+              colorindex = (colorindex & ~0xFFFF) | pixel;
+            }
             *texture->textdata++ = VDP1COLOR(1, colorcl, priority, 0, colorindex);
           }
         }
