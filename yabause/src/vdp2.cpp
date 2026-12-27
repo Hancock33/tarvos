@@ -1541,10 +1541,10 @@ void vdp2VBlankOUT(void) {
     }
   }
 
-  // Even if the display is off now: it may be turned on later in this frame.
-  // Vdp2VBlankIN decides whether the frame is shown.
-  FRAMELOG("Vdp2DrawScreens");
-  VIDCore->Vdp2DrawScreens();
+  if (Vdp2Regs->TVMD & 0x8000) {
+     FRAMELOG("Vdp2DrawScreens");
+    VIDCore->Vdp2DrawScreens();
+  }
 
   if (isrender){
      FRAMELOG("Vdp1DrawEnd");
