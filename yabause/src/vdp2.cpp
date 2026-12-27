@@ -1010,9 +1010,30 @@ using std::atomic;
 extern atomic<int> vdp1_clock;
 
 
+// Erase the frame buffer on display just before it is swapped out: always in one
+// cycle mode, or when a manual erase (FCM1 FCT0) was asked for. Settle it together
+// with the change, not on the render thread: an erase asked for right after the
+// change is for the next one. When this change used it up, the next list was drawn
+// over an old picture.
+static int vdp1_erase_on_change = 0;
+
+static void Vdp1LatchEraseOnChange(void) {
+  vdp1_erase_on_change = 0;
+  if (Vdp1External.swap_frame_buffer == 1) {
+    if ((Vdp1Regs->FBCR & 2) == 0 || Vdp1External.manualerase)
+      vdp1_erase_on_change = 1;
+    Vdp1External.manualerase = 0;
+  }
+}
+
 #if defined(YAB_ASYNC_RENDERING)
 // Set when Vdp2VBlankOUT already latched the coming frame change
 static int vdp1_latched_this_frame = 0;
+
+// A manual change asked for between VBlank-OUT and the hand-off is made a field
+// early: the VDP1 would do its VBlank erase and the change at the next VBlank.
+static int vdp1_change_was_armed = 0; // manualchange at VBlank-OUT
+static int vdp1_early_change = 0;     // this field's change was made early
 
 // Latch the VDP1 frame change: consume manual change / one cycle mode,
 // derive the plot trigger, shift EDSR on a swap and schedule the modelled
@@ -1045,6 +1066,14 @@ static int vdp1_latched_this_frame = 0;
 static void Vdp1FrameChangeLatch(void) {
   // Manual change armed by an FBCR write before this point.
   if (Vdp1External.manualchange == 1) {
+    if (!vdp1_change_was_armed) {
+      // Bring the VBlank erase that belongs to this change forward with it.
+      // Without it the next list is drawn over an old picture. Vdp2VBlankOUT
+      // then leaves it out of the next field, where it would blank the new one.
+      vdp1_early_change = 1;
+      if (Vdp1Regs->TVMR & 0x08)
+        Vdp1External.vbalnk_erase = 1;
+    }
     Vdp1External.swap_frame_buffer = 1;
     Vdp1External.manualchange = 0;
   }
@@ -1054,6 +1083,8 @@ static void Vdp1FrameChangeLatch(void) {
     (Vdp1Regs->FBCR & 0x03) == 0x01) {  // 0x01 is treated as one cyscle mode in Sonic R.
     Vdp1External.swap_frame_buffer = 1;
   }
+
+  Vdp1LatchEraseOnChange();
 
   // Plot trigger mode = Draw when frame is changed
   if (Vdp1Regs->PTMR == 2) {
@@ -1468,29 +1499,18 @@ void vdp2VBlankOUT(void) {
   VIDCore->Vdp2DrawStart();
 
   // VBlank Erase
-  if ((Vdp1Regs->FBCR & 2) == 0){  // One cycle mode
+#if !defined(YAB_ASYNC_RENDERING)
+  Vdp1LatchEraseOnChange();
+#endif
+  if (Vdp1External.vbalnk_erase || vdp1_erase_on_change) {
     VIDCore->Vdp1EraseWrite();
-  }
-  else if (Vdp1External.vbalnk_erase) {  // VBlank Erace (VBE1)
-    // This erases the frame buffer on display, which is meant to be swapped out
-    // right after. A change asked for just after VBlank-OUT is made a field early
-    // here, so VBE can still be set in a field without one, and erasing then
-    // blanks the picture. Keep the erase for the next change.
-    if (Vdp1External.swap_frame_buffer == 1)
-      VIDCore->Vdp1EraseWrite();
-    else
-      Vdp1External.manualerase = 1;
+    vdp1_erase_on_change = 0;
   }
 
   // Frame Change
   if (Vdp1External.swap_frame_buffer == 1)
   {
     vdp1_frame++;
-    if (Vdp1External.manualerase){  // Manual Erace (FCM1 FCT0) Just before frame changing
-      VIDCore->Vdp1EraseWrite();
-      Vdp1External.manualerase = 0;
-    }
-
     FRAMELOG("Vdp1FrameChange swap=%d,plot=%d*****", Vdp1External.swap_frame_buffer, Vdp1External.frame_change_plot);
     VIDCore->Vdp1FrameChange();
     Vdp1External.current_frame = !Vdp1External.current_frame;
@@ -1603,6 +1623,13 @@ void Vdp2VBlankOUT(void) {
   }else{
     Vdp1External.vbalnk_erase = 0;
   }
+#if defined(YAB_ASYNC_RENDERING)
+  // Already done, together with a change that was made early
+  if (vdp1_early_change)
+    Vdp1External.vbalnk_erase = 0;
+  vdp1_early_change = 0;
+  vdp1_change_was_armed = Vdp1External.manualchange;
+#endif
 
 #ifdef _VDP_PROFILE_
   FrameProfileShow();
