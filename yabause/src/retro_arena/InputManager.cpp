@@ -165,6 +165,72 @@ static void setAnalogTrigger( void * padbits, int user, int joyId, const json & 
   }
 }
 
+// The digital pad has no stick, so the left stick works as a second D-pad there.
+// Each direction gets a key of its own, which updateStickDpads() presses for as
+// long as either the D-pad or the stick is held.
+#define STICK_DPAD_KEY 0x40000000
+
+struct StickDpad {
+  struct Direction {
+    u32 key = 0;
+    string type; // of the D-pad input, empty if it has none
+    int id = 0;
+    int value = 0;
+    int axis = -1; // of the stick
+    int sign = 0;
+  };
+  int joyId = 0;
+  Direction directions[4];
+};
+static std::vector<StickDpad> stick_dpads;
+
+static bool isDirectionHeld( SDL_Joystick * joy, const StickDpad::Direction & dir ){
+  const auto pushed = [joy]( int axis, int sign ){
+    return SDL_GetJoystickAxis( joy, axis ) * sign > SDL_MEDIUM_AXIS_VALUE;
+  };
+  if( dir.axis >= 0 && pushed( dir.axis, dir.sign ) ) return true;
+  if( dir.type == "axis" ) return pushed( dir.id, dir.value < 0 ? -1 : 1 );
+  if( dir.type == "hat" ) return ( SDL_GetJoystickHat( joy, dir.id ) & dir.value ) != 0;
+  if( dir.type == "button" ) return SDL_GetJoystickButton( joy, dir.id );
+  return false;
+}
+
+static void updateStickDpads( const std::map<int, SDL_Joystick*> & joysticks ){
+  for( const auto & pad : stick_dpads ){
+    const auto it = joysticks.find( pad.joyId );
+    for( const auto & dir : pad.directions ){
+      if( it != joysticks.end() && isDirectionHeld( it->second, dir ) ) PerKeyDown( dir.key );
+      else PerKeyUp( dir.key );
+    }
+  }
+}
+
+static void addStickDpad( void * padbits, int user, int joyId, const json & player ){
+  static const struct { const char * dpad; const char * stick; int sign; u8 name; } inputs[4] = {
+    { "up", "analogy", -1, PERPAD_UP }, { "down", "analogy", 1, PERPAD_DOWN },
+    { "left", "analogx", -1, PERPAD_LEFT }, { "right", "analogx", 1, PERPAD_RIGHT },
+  };
+  StickDpad pad;
+  pad.joyId = joyId;
+  for( int i = 0; i < 4; i++ ){
+    StickDpad::Direction & dir = pad.directions[i];
+    dir.key = STICK_DPAD_KEY | (user << 2) | i;
+    const auto dpad = player.find( inputs[i].dpad );
+    if( dpad != player.end() ){
+      dir.type = (*dpad)["type"].get<string>();
+      dir.id = (*dpad)["id"].get<int>();
+      dir.value = (*dpad)["value"].get<int>();
+    }
+    const auto stick = player.find( inputs[i].stick );
+    if( stick != player.end() && (*stick)["type"] == "axis" ){
+      dir.axis = (*stick)["id"].get<int>();
+      dir.sign = inputs[i].sign;
+    }
+    PerSetKey( dir.key, inputs[i].name, padbits );
+  }
+  stick_dpads.push_back( pad );
+}
+
 int setPlayerKeys( void * padbits, int user, int joyId, const json & player ){
 
     if( player.find("up") != player.end()) PerSetKey(genidjson(user,joyId,player["up"]),PERPAD_UP, padbits);
@@ -189,6 +255,9 @@ int setPlayerKeys( void * padbits, int user, int joyId, const json & player ){
     }
     setAnalogTrigger( padbits, user, joyId, player, "l", "analogleft", PERANALOG_AXIS4 );
     setAnalogTrigger( padbits, user, joyId, player, "r", "analogright", PERANALOG_AXIS3 );
+
+    // After the keys above, to take over the four directions
+    if( joyId >= 0 && ((PerPad_struct *)padbits)->perid == PERPAD ) addStickDpad( padbits, user, joyId, player );
     return 0;
 }
 
@@ -254,6 +323,7 @@ int mapKeys( const json & configs ){
   void * padbits;
   int user = 0;
   PerPortReset();
+  stick_dpads.clear();
 
   if( !anyPads() ){
 
@@ -1020,6 +1090,8 @@ int InputManager::handleJoyEvents(void) {
       mHatValues[ joyId ][ i ] = newHatState;
     }
   }
+
+  updateStickDpads( mJoysticks );
 
   // return success
   return 0;
