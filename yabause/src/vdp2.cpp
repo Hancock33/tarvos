@@ -86,6 +86,7 @@ static int throttlespeed=0;
 s64 lastticks=0;
 static int fps;
 int vdp2_is_odd_frame = 0;
+int vdp2_display_on = 0;
 // Asyn rendering
 YabEventQueue * evqueue = NULL; // Event Queue for async rendring
 YabEventQueue * rcv_evqueue = NULL;
@@ -929,8 +930,22 @@ void vdp2VBlankIN(void) {
 }
 
 //////////////////////////////////////////////////////////////////////////////
+// The display can be turned off and on in the middle of a frame, but a frame is
+// shown or blanked as a whole here. Go by what most of its lines had, not by the
+// register at the end of the frame: a game that turns the display off for the
+// last few lines would lose the whole picture.
+static int Vdp2FrameDisplayOn(void) {
+  int on = 0;
+  for (int i = 0; i < yabsys.VBlankLineCount; i++) {
+    if (Vdp2Lines[i].TVMD & 0x8000) on++;
+  }
+  return on * 2 > yabsys.VBlankLineCount;
+}
+
+//////////////////////////////////////////////////////////////////////////////
 void Vdp2VBlankIN(void) {
   FRAMELOG("***** VIN *****");
+  vdp2_display_on = Vdp2FrameDisplayOn();
 
 #if defined(YAB_ASYNC_RENDERING)
 
@@ -995,9 +1010,30 @@ using std::atomic;
 extern atomic<int> vdp1_clock;
 
 
+// Erase the frame buffer on display just before it is swapped out: always in one
+// cycle mode, or when a manual erase (FCM1 FCT0) was asked for. Settle it together
+// with the change, not on the render thread: an erase asked for right after the
+// change is for the next one. When this change used it up, the next list was drawn
+// over an old picture.
+static int vdp1_erase_on_change = 0;
+
+static void Vdp1LatchEraseOnChange(void) {
+  vdp1_erase_on_change = 0;
+  if (Vdp1External.swap_frame_buffer == 1) {
+    if ((Vdp1Regs->FBCR & 2) == 0 || Vdp1External.manualerase)
+      vdp1_erase_on_change = 1;
+    Vdp1External.manualerase = 0;
+  }
+}
+
 #if defined(YAB_ASYNC_RENDERING)
 // Set when Vdp2VBlankOUT already latched the coming frame change
 static int vdp1_latched_this_frame = 0;
+
+// A manual change asked for between VBlank-OUT and the hand-off is made a field
+// early: the VDP1 would do its VBlank erase and the change at the next VBlank.
+static int vdp1_change_was_armed = 0; // manualchange at VBlank-OUT
+static int vdp1_early_change = 0;     // this field's change was made early
 
 // Latch the VDP1 frame change: consume manual change / one cycle mode,
 // derive the plot trigger, shift EDSR on a swap and schedule the modelled
@@ -1030,6 +1066,14 @@ static int vdp1_latched_this_frame = 0;
 static void Vdp1FrameChangeLatch(void) {
   // Manual change armed by an FBCR write before this point.
   if (Vdp1External.manualchange == 1) {
+    if (!vdp1_change_was_armed) {
+      // Bring the VBlank erase that belongs to this change forward with it.
+      // Without it the next list is drawn over an old picture. Vdp2VBlankOUT
+      // then leaves it out of the next field, where it would blank the new one.
+      vdp1_early_change = 1;
+      if (Vdp1Regs->TVMR & 0x08)
+        Vdp1External.vbalnk_erase = 1;
+    }
     Vdp1External.swap_frame_buffer = 1;
     Vdp1External.manualchange = 0;
   }
@@ -1039,6 +1083,8 @@ static void Vdp1FrameChangeLatch(void) {
     (Vdp1Regs->FBCR & 0x03) == 0x01) {  // 0x01 is treated as one cyscle mode in Sonic R.
     Vdp1External.swap_frame_buffer = 1;
   }
+
+  Vdp1LatchEraseOnChange();
 
   // Plot trigger mode = Draw when frame is changed
   if (Vdp1Regs->PTMR == 2) {
@@ -1453,20 +1499,18 @@ void vdp2VBlankOUT(void) {
   VIDCore->Vdp2DrawStart();
 
   // VBlank Erase
-  if (Vdp1External.vbalnk_erase ||  // VBlank Erace (VBE1) 
-    ((Vdp1Regs->FBCR & 2) == 0)){  // One cycle mode
+#if !defined(YAB_ASYNC_RENDERING)
+  Vdp1LatchEraseOnChange();
+#endif
+  if (Vdp1External.vbalnk_erase || vdp1_erase_on_change) {
     VIDCore->Vdp1EraseWrite();
+    vdp1_erase_on_change = 0;
   }
 
   // Frame Change
   if (Vdp1External.swap_frame_buffer == 1)
   {
     vdp1_frame++;
-    if (Vdp1External.manualerase){  // Manual Erace (FCM1 FCT0) Just before frame changing
-      VIDCore->Vdp1EraseWrite();
-      Vdp1External.manualerase = 0;
-    }
-
     FRAMELOG("Vdp1FrameChange swap=%d,plot=%d*****", Vdp1External.swap_frame_buffer, Vdp1External.frame_change_plot);
     VIDCore->Vdp1FrameChange();
     Vdp1External.current_frame = !Vdp1External.current_frame;
@@ -1579,6 +1623,13 @@ void Vdp2VBlankOUT(void) {
   }else{
     Vdp1External.vbalnk_erase = 0;
   }
+#if defined(YAB_ASYNC_RENDERING)
+  // Already done, together with a change that was made early
+  if (vdp1_early_change)
+    Vdp1External.vbalnk_erase = 0;
+  vdp1_early_change = 0;
+  vdp1_change_was_armed = Vdp1External.manualchange;
+#endif
 
 #ifdef _VDP_PROFILE_
   FrameProfileShow();

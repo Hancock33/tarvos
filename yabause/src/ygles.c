@@ -4008,7 +4008,7 @@ void YglRender(void)
   YGLLOG("YglRender\n");
 
   FrameProfileAdd("YglRender start");
-  if ((Vdp2Regs->TVMD & 0x8000) == 0)
+  if (!vdp2_display_on)
   {
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);

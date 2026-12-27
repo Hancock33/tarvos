@@ -391,6 +391,7 @@ typedef struct {
 extern Vdp2Internal_struct Vdp2Internal;
 extern s64 lastticks;
 extern int vdp2_is_odd_frame;
+extern int vdp2_display_on; // set at VBlank-IN for the frame just scanned out
 extern Vdp2 Vdp2Lines[270];
 
 struct CellScrollData
