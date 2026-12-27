@@ -335,6 +335,7 @@ int yabauseinit()
     return -1;
   }
 
+  inputmng->applyAutoPads( Cs2SupportsAnalogPad() != 0 );
   padmode = inputmng->getCurrentPadMode( 0 );
   OSDInit(0);
 #if HAVE_VULKAN
@@ -364,7 +365,7 @@ static bool isValueOption( const std::string & x ){
   static const char * const names[] = {
     "-b", "--bios", "-i", "--iso", "-r", "--resolution_mode", "-rr", "--rotate_resolution_mode",
     "-s", "--scps_sync_per_frame", "--g_scsp_sync", "-sm", "--scsp_mode", "-R", "--renderer",
-    "-vf", "--video", "-c", "--check"
+    "-vf", "--video", "-p1", "--pad1", "-p2", "--pad2", "-c", "--check"
   };
   for( const char * name : names ) if( x == name ) return true;
   return false;
@@ -410,8 +411,10 @@ int main(int argc, char** argv)
       printf("  -sm NUMBER  --scsp_mode NUMBER           pace the sound CPU by: 0 .. emulated time, 1 .. real time\n");
       printf("  -nf         --no_frame_skip              disable frame skip\n");    
       printf("  -R STRING  --renderer STRING             opengl (default) or vulkan\n");
-      printf("  -a1        --analog1                     player 1 starts with the analog pad (default digital)\n");
-      printf("  -a2        --analog2                     player 2 starts with the analog pad (default digital)\n");
+      printf("  -p1 NAME   --pad1 NAME                   player 1's pad: digital (default), analog or auto (from the disc)\n");
+      printf("  -p2 NAME   --pad2 NAME                   player 2's pad: digital (default), analog or auto (from the disc)\n");
+      printf("  -a1        --analog1                     same as --pad1 analog\n");
+      printf("  -a2        --analog2                     same as --pad2 analog\n");
       printf("  -vf NAME   --video NAME                  ntsc (60 Hz, default), pal (50 Hz) or auto (from the disc's region)\n");
       printf("  -c SECONDS --check SECONDS               play on its own that long, report speed, sound and saves, then quit\n");
       printf("  -v         --version\n");    
@@ -467,10 +470,24 @@ int main(int argc, char** argv)
       }
     }
 		else if(( x == "-a1" || x == "--analog1") ) {
-      inputmng->start_analog_[0] = true;
+      inputmng->start_pad_[0] = InputManager::PadType::ANALOG;
     }
 		else if(( x == "-a2" || x == "--analog2") ) {
-      inputmng->start_analog_[1] = true;
+      inputmng->start_pad_[1] = InputManager::PadType::ANALOG;
+    }
+		else if(( x == "-p1" || x == "--pad1" || x == "-p2" || x == "--pad2") && has_value ) {
+      InputManager::PadType & pad = inputmng->start_pad_[ x.back() == '1' ? 0 : 1 ];
+      const string & name = all_args[++i];
+      if( name == "auto" ){
+        pad = InputManager::PadType::AUTO;
+      }else if( name == "analog" ){
+        pad = InputManager::PadType::ANALOG;
+      }else if( name == "digital" ){
+        pad = InputManager::PadType::DIGITAL;
+      }else{
+        printf("Unknown pad type %s, use auto, digital or analog\n", name.c_str());
+        return -1;
+      }
     }
 		else if(( x == "-vf" || x == "--video") && has_value ) {
       const string & name = all_args[++i];

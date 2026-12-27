@@ -4234,7 +4234,8 @@ u8 Cs2GetIP(int autoregion) {
          sprintf(cdip->date, "%c%c/%c%c/%c%c%c%c", buf[0x34], buf[0x35], buf[0x36], buf[0x37], buf[0x30], buf[0x31], buf[0x32], buf[0x33]);
          sscanf((const char *)buf+0x38, "%8s", cdip->cdinfo);
          sscanf((const char *)buf+0x40, "%10s", cdip->region);
-         sscanf((const char *)buf+0x50, "%16s", cdip->peripheral);
+         memcpy(cdip->peripheral, buf+0x50, 16);
+         cdip->peripheral[16]='\0';
          memcpy(cdip->gamename, buf+0x60, 112);
          cdip->gamename[112]='\0';
 #ifdef WORDS_BIGENDIAN
@@ -4295,6 +4296,14 @@ u8 Cs2GetIP(int autoregion) {
    }
 
    return ret;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+// Nonzero if the disc lists the 3D Control Pad among the controllers it supports
+int Cs2SupportsAnalogPad(void)
+{
+   return cdip != NULL && strchr(cdip->peripheral, 'E') != NULL;
 }
 
 //////////////////////////////////////////////////////////////////////////////

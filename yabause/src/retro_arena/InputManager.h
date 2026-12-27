@@ -117,8 +117,11 @@ public:
 
 	std::vector<MenuInput> menu_inputs_;
 
-	// Pad type each player starts with: true for the analog 3D Control Pad
-	bool start_analog_[2] = { false, false };
+	// Pad type each player starts with. ANALOG is the 3D Control Pad, AUTO picks
+	// it for the games that support it
+	enum class PadType { DIGITAL, ANALOG, AUTO };
+	PadType start_pad_[2] = { PadType::DIGITAL, PadType::DIGITAL };
+	void applyAutoPads( bool analog );
 
 public:
 	static void genJoyString( string & out, int id, const string & name, const string & guid );

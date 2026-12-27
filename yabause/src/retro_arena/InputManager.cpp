@@ -388,6 +388,31 @@ void InputManager::updateConfig(){
   mapMenuInputsFromKeymap(j);
 }
 
+// Gives the players whose pad type is auto the one that suits the disc
+void InputManager::applyAutoPads( bool analog ){
+  std::ifstream fin( config_fname_ );
+  if( !fin ) return;
+  json j;
+  fin >> j;
+  fin.close();
+
+  bool changed = false;
+  for( int i = 0; i < 2; i++ ){
+    const string player = "player" + std::to_string(i+1);
+    if( start_pad_[i] != PadType::AUTO ) continue;
+    if( j.find(player) == j.end() || !j[player].is_object() ) continue;
+    j[player]["padmode"] = analog ? 1 : 0;
+    printf("Player %d pad: %s (auto)\n", i+1, analog ? "analog" : "digital");
+    changed = true;
+  }
+  if( !changed ) return;
+
+  std::ofstream out( config_fname_ );
+  out << j.dump(2);
+  out.close();
+  mapKeys(j);
+}
+
 int InputManager::getCurrentPadMode( int user ){
   json j;
   std::ifstream fin( config_fname_ );
@@ -617,12 +642,13 @@ void InputManager::init( const std::string & fname )
   fin.close();
 
   // The command line picks each player's pad type. Store it in the key map,
-  // which is where the menu reads and changes it.
+  // which is where the menu reads and changes it. Auto is digital until the
+  // disc has been read, see applyAutoPads().
   bool changed = false;
   for( int i = 0; i < 2; i++ ){
     const string player = "player" + std::to_string(i+1);
     if( j.find(player) == j.end() || !j[player].is_object() ) continue;
-    const int mode = start_analog_[i] ? 1 : 0;
+    const int mode = start_pad_[i] == PadType::ANALOG ? 1 : 0;
     if( j[player].contains("padmode") && j[player]["padmode"] == mode ) continue;
     j[player]["padmode"] = mode;
     changed = true;

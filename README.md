@@ -80,8 +80,10 @@ tarvos -i /path/to/game.chd
 | `-nf`, `--no_frame_skip` | Disable frame skipping |
 | `-R`, `--renderer NAME` | `opengl` (default) or `vulkan` |
 | `-vf`, `--video NAME` | `ntsc` 60 Hz (default), `pal` 50 Hz, or `auto` to follow the first region on the disc |
-| `-a1`, `--analog1` | Player 1 starts with the analog pad (default digital) |
-| `-a2`, `--analog2` | Player 2 starts with the analog pad (default digital) |
+| `-p1`, `--pad1 NAME` | Player 1's pad: `digital` (default), `analog` for the 3D Control Pad, or `auto` to use analog only if the disc lists that pad |
+| `-p2`, `--pad2 NAME` | The same for player 2 |
+| `-a1`, `--analog1` | Same as `--pad1 analog` |
+| `-a2`, `--analog2` | Same as `--pad2 analog` |
 | `-c`, `--check SECONDS` | Play unattended that long, report speed, sound, picture and save states, then quit |
 | `-v`, `--version` | Print the version |
 | `-h`, `--help` | Print the option list. Must be the first option |
