@@ -43,6 +43,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
 
 #include <stdlib.h>
+#include <string.h>
 #include "cs0.h"
 #include "error.h"
 #include "japmodem.h"
@@ -1204,6 +1205,11 @@ int CartInit(const char * filename, int type)
       {
          if ((CartridgeArea->dram = T1MemoryInit(0x400000)) == NULL)
             return -1;
+
+         // Start with what an empty slot reads as. This cartridge is always
+         // plugged in, and Die Hard Trilogy reads here by mistake: it waits
+         // for a bit that is set when there is no cartridge.
+         memset(CartridgeArea->dram, 0xFF, 0x400000);
 
          CartridgeArea->cartid = 0x5C;
 
