@@ -431,6 +431,11 @@ void Vdp1MarkRenderDispatched(void);
 // sum an approximate cycle cost (fixed fetch overhead plus filled
 // bounding-box area) and convert it to scanlines. The result is clamped
 // to MAX_LINES below.
+//
+// Returns -1 for a list that never ends: a first command that jumps to
+// itself. Die Hard Trilogy parks its list like this while it has nothing to
+// draw, and the real VDP1 then raises no draw-end interrupt. Raising one
+// landed in the middle of its slave SH2 restart and locked up both CPUs.
 extern "C" int Vdp1EstimateDrawLines(u8 * ram, Vdp1 * regs) {
    const u32 CYCLES_PER_LINE = 1700; // ~26.8MHz / (263 lines * 60Hz)
    // Keep the legacy 50-line cap: the estimate must stay well below one
@@ -445,6 +450,10 @@ extern "C" int Vdp1EstimateDrawLines(u8 * ram, Vdp1 * regs) {
    u32 addr = (Vdp1External.status == VDP1_STATUS_IDLE) ? 0 : (regs->addr & 0x7FFFF);
    u32 returnAddr = 0xFFFFFFFF;
    u32 cycles = 0;
+
+   if (addr == 0 && (T1ReadWord(ram, 0) & 0xB000) == 0x1000 && T1ReadWord(ram, 2) == 0)
+      return -1;
+
    int count = 0;
 
    while (count < 2000) {

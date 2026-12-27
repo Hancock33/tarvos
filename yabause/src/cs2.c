@@ -4147,6 +4147,57 @@ char * Cs2GetCurrentGmaecode(){
 }
 
 //////////////////////////////////////////////////////////////////////////////
+// Pick the console region from the disc's area codes. The header can list areas
+// that the disc has no security code for: Die Hard Trilogy says "TUK" but only
+// has the code for the USA. The BIOS and some games refuse to run on a console
+// from one of the others, so take the first area that has its code. If none do,
+// take the first one listed.
+static u8 Cs2FindRegion(const char *areas) {
+   static const struct { char code; u8 id; const char *text; } regions[] = {
+      { 'J', REGION_JAPAN,                  "For JAPAN" },
+      { 'T', REGION_ASIANTSC,               "For TAIWAN" },
+      { 'U', REGION_NORTHAMERICA,           "For USA" },
+      { 'B', REGION_CENTRALSOUTHAMERICANTSC, "For BRAZIL" },
+      { 'K', REGION_KOREA,                  "For KOREA" },
+      { 'A', REGION_ASIAPAL,                "For ASIA PAL" },
+      { 'E', REGION_EUROPE,                 "For EUROPE" },
+      { 'L', REGION_CENTRALSOUTHAMERICAPAL, "For LATIN" },
+   };
+   const int count = sizeof(regions) / sizeof(regions[0]);
+   // The codes start at 0xE00 in the disc's first 32 KB, 32 bytes each. That is
+   // 0x600 into the second sector, after the 16 bytes of its raw header.
+   const int start = 16 + 0x600;
+   u8 sector[2448];
+   u8 first = 0;
+
+   memset(sector, 0, sizeof(sector));
+   if (!Cs2Area->cdi->ReadSectorFAD(151, sector))
+      memset(sector, 0, sizeof(sector));
+
+   for (; *areas != '\0'; areas++)
+   {
+      for (int i = 0; i < count; i++)
+      {
+         if (regions[i].code != *areas)
+            continue;
+
+         if (first == 0)
+            first = regions[i].id;
+
+         // Each code is a branch and a nop, then the text
+         for (int j = 0; j < count; j++)
+         {
+            if (memcmp(sector + start + j * 32 + 4, regions[i].text, strlen(regions[i].text)) == 0)
+               return regions[i].id;
+         }
+      }
+   }
+
+   return first;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 u8 Cs2GetIP(int autoregion) {
    partition_struct * gripartition;
    u8 ret = 0;
@@ -4228,35 +4279,7 @@ u8 Cs2GetIP(int autoregion) {
 
          if (autoregion)
          {
-            // Read first available region, that'll be what we'll use
-            switch (cdip->region[0])
-            {
-               case 'J':
-                         ret = 1;
-                         break;
-               case 'T':
-                         ret = 2;
-                         break;
-               case 'U':
-                         ret = 4;
-                         break;
-               case 'B':
-                         ret = 5;
-                         break;
-               case 'K':
-                         ret = 6;
-                         break;
-               case 'A':
-                         ret = 0xA;
-                         break;
-               case 'E':
-                         ret = 0xC;
-                         break;
-               case 'L':
-                         ret = 0xD;
-                         break;
-               default: break;
-            }
+            ret = Cs2FindRegion(cdip->region);
          }
       }
 
