@@ -1792,7 +1792,7 @@ void VIDVulkan::Vdp2DrawEnd(void) {
   int deviceHeight = _renderer->getWindow()->GetVulkanSurfaceSize().height;
   int deviceOriginX = originx;
   int deviceOriginY = originy;
-  if (resolutionMode != RES_NATIVE && (Vdp2Regs->TVMD & 0x8000) != 0) {
+  if (resolutionMode != RES_NATIVE && vdp2_display_on) {
     deviceWidth = renderWidth;
     deviceHeight = renderHeight;
     deviceOriginX = 0;
@@ -1879,7 +1879,7 @@ void VIDVulkan::Vdp2DrawEnd(void) {
 
   fbRender->onStartFrame(fixVdp2Regs, commandBuffer, viewport, resolutionMode);
 
-  if ((Vdp2Regs->TVMD & 0x8000) == 0) {
+  if (!vdp2_display_on) {
     VkRenderPassBeginInfo render_pass_begin_info{};
     render_pass_begin_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     render_pass_begin_info.renderPass = _renderer->getWindow()->GetVulkanRenderPass();

@@ -86,6 +86,7 @@ static int throttlespeed=0;
 s64 lastticks=0;
 static int fps;
 int vdp2_is_odd_frame = 0;
+int vdp2_display_on = 0;
 // Asyn rendering
 YabEventQueue * evqueue = NULL; // Event Queue for async rendring
 YabEventQueue * rcv_evqueue = NULL;
@@ -929,8 +930,22 @@ void vdp2VBlankIN(void) {
 }
 
 //////////////////////////////////////////////////////////////////////////////
+// The display can be turned off and on in the middle of a frame, but a frame is
+// shown or blanked as a whole here. Go by what most of its lines had, not by the
+// register at the end of the frame: a game that turns the display off for the
+// last few lines would lose the whole picture.
+static int Vdp2FrameDisplayOn(void) {
+  int on = 0;
+  for (int i = 0; i < yabsys.VBlankLineCount; i++) {
+    if (Vdp2Lines[i].TVMD & 0x8000) on++;
+  }
+  return on * 2 > yabsys.VBlankLineCount;
+}
+
+//////////////////////////////////////////////////////////////////////////////
 void Vdp2VBlankIN(void) {
   FRAMELOG("***** VIN *****");
+  vdp2_display_on = Vdp2FrameDisplayOn();
 
 #if defined(YAB_ASYNC_RENDERING)
 
@@ -1453,9 +1468,18 @@ void vdp2VBlankOUT(void) {
   VIDCore->Vdp2DrawStart();
 
   // VBlank Erase
-  if (Vdp1External.vbalnk_erase ||  // VBlank Erace (VBE1) 
-    ((Vdp1Regs->FBCR & 2) == 0)){  // One cycle mode
+  if ((Vdp1Regs->FBCR & 2) == 0){  // One cycle mode
     VIDCore->Vdp1EraseWrite();
+  }
+  else if (Vdp1External.vbalnk_erase) {  // VBlank Erace (VBE1)
+    // This erases the frame buffer on display, which is meant to be swapped out
+    // right after. A change asked for just after VBlank-OUT is made a field early
+    // here, so VBE can still be set in a field without one, and erasing then
+    // blanks the picture. Keep the erase for the next change.
+    if (Vdp1External.swap_frame_buffer == 1)
+      VIDCore->Vdp1EraseWrite();
+    else
+      Vdp1External.manualerase = 1;
   }
 
   // Frame Change
@@ -1497,10 +1521,10 @@ void vdp2VBlankOUT(void) {
     }
   }
 
-  if (Vdp2Regs->TVMD & 0x8000) {
-     FRAMELOG("Vdp2DrawScreens");
-    VIDCore->Vdp2DrawScreens();
-  }
+  // Even if the display is off now: it may be turned on later in this frame.
+  // Vdp2VBlankIN decides whether the frame is shown.
+  FRAMELOG("Vdp2DrawScreens");
+  VIDCore->Vdp2DrawScreens();
 
   if (isrender){
      FRAMELOG("Vdp1DrawEnd");
